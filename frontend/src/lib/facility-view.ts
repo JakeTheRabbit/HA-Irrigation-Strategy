@@ -179,6 +179,9 @@ export interface FacilityRoom {
   /** The last batch's mix check when it did not pass (and no batch is running): what it was and
    * when, else null. */
   mixFailed: { title: string; at: string | null } | null;
+  /** switch.crop_steering_<prefix>steer_on_room_average is on: every zone steers on the room's mean
+   * moisture, over the zones that are switched on and read (null when none does). Null with it off. */
+  roomAverage: { vwc: number | null } | null;
 }
 
 /** The mix check's failure, as Feed & dosing names it; null when it passed or a batch runs. */
@@ -201,6 +204,11 @@ const known = (entity: EntityState | undefined) =>
 const numberOf = (state: string | null) => {
   const value = state === null || state.trim() === "" ? NaN : Number(state);
   return Number.isFinite(value) ? value : null;
+};
+
+const mean = (values: (number | null | undefined)[]) => {
+  const read = values.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  return read.length ? read.reduce((sum, value) => sum + value, 0) / read.length : null;
 };
 
 const digitsOf = (value: number) => (String(value).split(".")[1] ?? "").length;
@@ -410,6 +418,10 @@ export function facilityView(
       feedCalibrationDue: states[`binary_sensor.crop_steering_${prefix}calibration_due`]?.state === "on",
       alertCount: alerts.filter((alert) => alert.roomId === room.id).length,
       mixFailed: mixFailed(readStatus(states[dosingStatusId(prefix)])),
+      roomAverage:
+        states[`switch.crop_steering_${prefix}steer_on_room_average`]?.state === "on"
+          ? { vwc: mean(zones.filter((z) => z.item.mode !== "paused").map((z) => z.item.zone.vwc.value)) }
+          : null,
     };
   });
 }
