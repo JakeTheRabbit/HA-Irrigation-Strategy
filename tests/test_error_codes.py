@@ -326,7 +326,10 @@ def test_the_alerts_point_at_a_page_the_dashboard_has():
         encoding="utf-8"
     )
     system = nav[nav.index('label: "System"') :]
-    assert '{ page: "help", label: "Help & codes", short: "Help" }' in system[: system.index("]")]
+    assert (
+        '{ page: "help", label: "Help & codes", short: "Help" }'
+        in system[: system.index("]")]
+    )
     page = (ROOT / "frontend" / "src" / "pages" / "help.tsx").read_text(
         encoding="utf-8"
     )
