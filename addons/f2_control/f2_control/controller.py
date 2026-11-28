@@ -4535,7 +4535,7 @@ class Controller:
         log("ALERT", title, "-", " ".join(message.split()))
         message = (
             f"{message}\n\nCode {code}. What it means and what to do: "
-            "Crop Steering → Settings → Help → Alert codes."
+            "Crop Steering → System → Help & codes → Alert codes."
         )
         # The 30-minute quiet period starts only once Home Assistant HAS the notification: an alert
         # raised while it is unreachable (the moment a close fails, typically) is raised again on the

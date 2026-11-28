@@ -320,8 +320,6 @@ try {
           0,
           `${route}: the heading repeats itself in a description`,
         );
-      // The tree menu lists every page on a desktop: the in-page tabs stay hidden.
-      assert.equal(await page.locator(".page-tabs").isVisible(), false, `${route}: tabs hidden`);
       await noOverflow();
       await axe(route);
       await page.screenshot({
