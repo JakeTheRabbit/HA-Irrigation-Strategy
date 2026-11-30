@@ -53,11 +53,34 @@ def test_the_ramp_hands_over_on_real_salt_because_maintenance_flushes_it():
 
 def test_the_ramp_judge_waits_for_p1_min_shots_before_asking():
     j = RampJudge()
-    p = K.params(p1_min_shots=8, p1_max_shots=12)
-    early = K.ctx("P1", p=p, s=K.snap(phase="P1", vwc=50.0, shot_count=3, minutes_since_shot=15.0))
-    ready = K.ctx("P1", p=p, s=K.snap(phase="P1", vwc=50.0, shot_count=8, minutes_since_shot=15.0))
+    p = K.params(p1_min_shots=8, p1_max_shots=18, p1_target=50.0, field_capacity=53.0, p1_rise_pts=0.3)
+    early = K.ctx("P1", p=p, s=K.snap(phase="P1", vwc=46.0, shot_count=3, minutes_since_shot=15.0))
+    ready = K.ctx("P1", p=p, s=K.snap(phase="P1", vwc=49.0, shot_count=8, minutes_since_shot=15.0))
     assert not j.due(early, None)
     assert j.due(ready, None)
+
+
+def test_the_ramp_judge_does_not_end_p1_while_extra_shots_still_raise_vwc():
+    j = RampJudge()
+    p = K.params(p1_min_shots=8, p1_max_shots=18, p1_target=50.0, field_capacity=53.0, p1_rise_pts=0.3)
+    # Shot that reached ceiling still lifted VWC by +1.5 pts (>= 0.3): must let P1 fire extra shots
+    at_target = K.ctx("P1", p=p, s=K.snap(
+        phase="P1", vwc=50.5, shot_count=8, minutes_since_shot=15.0,
+        p1_reached=True, p1_extra_shots=0, vwc_settled=50.5, p1_settled_before_shot=49.0,
+    ))
+    assert not j.due(at_target, None)
+    # Extra shot still lifted settled VWC by +0.9 pts (>= 0.3): keep pushing higher!
+    still_rising = K.ctx("P1", p=p, s=K.snap(
+        phase="P1", vwc=51.4, shot_count=9, minutes_since_shot=15.0,
+        p1_reached=True, p1_extra_shots=1, vwc_settled=51.4, p1_settled_before_shot=50.5,
+    ))
+    assert not j.due(still_rising, None)
+    # Extra shot flattened (+0.1 pts < 0.3): now RampJudge may confirm handover to P2
+    flat = K.ctx("P1", p=p, s=K.snap(
+        phase="P1", vwc=51.5, shot_count=10, minutes_since_shot=15.0,
+        p1_reached=True, p1_extra_shots=2, vwc_settled=51.5, p1_settled_before_shot=51.4,
+    ))
+    assert j.due(flat, None)
 
 
 def test_salt_holds_below_its_band_in_a_vegetative_stage():

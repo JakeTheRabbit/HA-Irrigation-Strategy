@@ -68,11 +68,11 @@
       "tokens_est_high": 2250
     },
     "sections/05-doctrine.md": {
-      "sha256": "72f0c2e2a079f2c10a9610aeb453400ee61f468d3761b7437909121b53805a82",
-      "chars": 36976,
-      "words": 5895,
-      "tokens_est_low": 9244,
-      "tokens_est_high": 11205
+      "sha256": "2387d8f11f1457ab512a378e5e5b72a23d101dee2139898e29b37e1825b6eb00",
+      "chars": 37031,
+      "words": 5905,
+      "tokens_est_low": 9258,
+      "tokens_est_high": 11222
     },
     "substrates/coco.md": {
       "sha256": "66bae098fdcff5875d44051359c76bf889b48c392126d472049c74fd7c5d651a",
@@ -98,47 +98,47 @@
   },
   "estimates": {
     "block_a": {
-      "chars": 83038,
-      "words": 13510,
-      "tokens_est_low": 20760,
-      "tokens_est_high": 25163
+      "chars": 83093,
+      "words": 13520,
+      "tokens_est_low": 20773,
+      "tokens_est_high": 25180
     },
     "block_a_plus_b": {
       "slab_default+generic": {
-        "chars": 86013,
-        "words": 14016,
-        "tokens_est_low": 21503,
-        "tokens_est_high": 26065
+        "chars": 86068,
+        "words": 14026,
+        "tokens_est_low": 21517,
+        "tokens_est_high": 26081
       },
       "slab_default+rockwool": {
-        "chars": 87795,
-        "words": 14286,
-        "tokens_est_low": 21949,
-        "tokens_est_high": 26605
+        "chars": 87850,
+        "words": 14296,
+        "tokens_est_low": 21962,
+        "tokens_est_high": 26621
       },
       "slab_default+coco": {
-        "chars": 87783,
-        "words": 14278,
-        "tokens_est_low": 21946,
-        "tokens_est_high": 26601
+        "chars": 87838,
+        "words": 14288,
+        "tokens_est_low": 21960,
+        "tokens_est_high": 26618
       },
       "rockwool_default+generic": {
-        "chars": 85913,
-        "words": 13993,
-        "tokens_est_low": 21478,
-        "tokens_est_high": 26034
+        "chars": 85968,
+        "words": 14003,
+        "tokens_est_low": 21492,
+        "tokens_est_high": 26051
       },
       "rockwool_default+rockwool": {
-        "chars": 87695,
-        "words": 14263,
-        "tokens_est_low": 21924,
-        "tokens_est_high": 26574
+        "chars": 87750,
+        "words": 14273,
+        "tokens_est_low": 21938,
+        "tokens_est_high": 26591
       },
       "rockwool_default+coco": {
-        "chars": 87683,
-        "words": 14255,
-        "tokens_est_low": 21921,
-        "tokens_est_high": 26571
+        "chars": 87738,
+        "words": 14265,
+        "tokens_est_low": 21934,
+        "tokens_est_high": 26587
       }
     }
   },

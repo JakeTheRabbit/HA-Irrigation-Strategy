@@ -47,9 +47,11 @@ TARGET_QUESTIONS = with_doctrine({
         "code writes the values you give as they are, clamped only to each setting's own range. Follow the goal and "
         "the rules for the owner's powers in your doctrine: keep the order rescue floor < re-water point < peak target "
         "<= field capacity with the doctrine's gaps, change gradually, never set a peak above what the zone reached on "
-        "trusted days, move the rescue floor only with a clear reason, respect the steering mode and the grow plan. "
-        "Judge from the scorecard and your earlier changes. Give only the settings you change, each with its reason "
-        "and the result you expect tomorrow, or none to keep them.",
+        "trusted days — and when extra P1 shots push the zone's settled peak higher than the current peak target or "
+        "field capacity during probe calibration, step p1_target_vwc and field_capacity up gradually (+1 to +2 points "
+        "a day) until the slab stops climbing — move the rescue floor only with a clear reason, respect the steering "
+        "mode and the grow plan. Judge from the scorecard and your earlier changes. Give only the settings you change, "
+        "each with its reason and the result you expect tomorrow, or none to keep them.",
         {k: MEANINGS[k] for k in (FC, P1, THR, RESCUE, VEG_DB, GEN_DB)})],
 }, doctrine("ramp", "dryback", "maintenance", limit=4))
 

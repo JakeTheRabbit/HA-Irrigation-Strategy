@@ -13,9 +13,9 @@ from ..doctrine import doctrine
 from .base import Judge, choice, common, with_doctrine
 
 STATES = {
-    "keep_ramping": "The slab is still taking water: each ramp shot still lifts moisture that stays. Keep ramping.",
-    "slab_full": "The slab is full: the last shots barely lifted moisture that stays, or it spiked and fell straight back, and moisture is at or near the ramp ceiling. Hand over to maintenance.",
-    "ec_is_feed_front": "Moisture has reached the ceiling; pore EC is up because fresh feed is passing the probe after the shots, not because salt is building. Hand over to maintenance.",
+    "keep_ramping": "The slab is still taking water: each ramp or extra shot still lifts moisture that stays. Keep ramping and let extra shots push VWC higher until moisture stops rising.",
+    "slab_full": "The slab is full: the last extra shot(s) at or above the ceiling stopped lifting moisture that stays (or spiked and fell straight back). Hand over to maintenance.",
+    "ec_is_feed_front": "Moisture has reached the ceiling AND stopped rising after extra shots; pore EC is up only because fresh feed is passing the probe, not because salt is building. Hand over to maintenance.",
     "real_salt": "Pore EC is genuinely high and not falling after the shots: salt is built up. The ramp only refills the slab; salt leaves in the runoff of the maintenance shots once the slab is full, so hand over and let maintenance flush it.",
     "probe_lagging": "The probe has not caught up with the last shot yet (it reads late): wait before judging.",
     "insufficient_evidence": "The facts do not support any of the other answers.",
@@ -26,13 +26,16 @@ HANDOVER = ("slab_full", "ec_is_feed_front", "real_salt")  # answers that all me
 QUESTIONS = with_doctrine({
     "ramp_state": [
         choice("You are the head grower watching one zone's morning ramp (P1) of rockwool or coco irrigation. "
-               "Judge only from the facts given. Doctrine: a ramp is done when the slab is full, meaning "
-               "shots no longer raise the moisture that stays; pore EC read in the first 45 minutes after a "
-               "shot is the fresh feed passing the probe, not the slab.", STATES),
+               "Judge only from the facts given. Doctrine: do NOT switch over to P2 just because moisture touched "
+               "the target — give extra P1 shots while settled moisture is still climbing so the slab and probe "
+               "slowly find the true saturation peak each day; a ramp is done only when shots no longer raise "
+               "the moisture that stays. Pore EC read in the first 45 minutes after a shot is fresh feed passing "
+               "the probe, not the slab.", STATES),
         choice("Decide what this zone's ramp should do next. The ramp's job is to bring the substrate up to "
-               "full after the night's dryback. A shot that spikes the reading and then drops back means the "
-               "water ran through. EC that rose right after shots with feed EC below it is feed passing by, "
-               "and falls again as the slab settles.", STATES),
+               "true full after the night's dryback, giving extra shots past the target until VWC stops rising. "
+               "A shot that spikes the reading and then drops back with no retained gain means the water ran "
+               "through. EC that rose right after shots with feed EC below it is feed passing by, and falls "
+               "again as the slab settles.", STATES),
     ],
 }, doctrine("ramp", "probe", "ec", limit=4))
 
@@ -59,6 +62,13 @@ class RampJudge(Judge):
         min_shots = max(1, int(getattr(p, "p1_min_shots", 0) or 0))
         if s is None or s.shot_count < min_shots:
             return False
+        ceiling = min(p.p1_target, p.field_capacity)
+        reached = bool(getattr(s, "p1_reached", False)) or s.vwc >= ceiling
+        if reached:
+            # At/above the ceiling, let extra P1 shots keep pushing VWC higher while settled VWC is still rising.
+            rise, need = p1_rise(s, p)
+            if rise is not None and rise >= need:
+                return False
         if ctx.phase in self.phases and s.minutes_since_shot >= 10.0 and stalling(ctx):
             # A ramp shot that did not rise: asked once about it, whatever the cadence. Hand over now, or let the
             # engine give the one more shot after which it ends P1 itself (core.p1_stall).

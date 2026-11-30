@@ -177,7 +177,7 @@
    "id": "POW-03",
    "topic": "powers",
    "priority": 1,
-   "text": "The goal for P1: the zone climbs smoothly to its peak target across 8-10 smaller micro-pulse shots in rockwool (respecting p1_min_shots, around 1.5-3.5% of substrate volume spaced 15-20 min apart) so water spreads laterally without channeling, without finishing prematurely in 3 big shots, and without a stalled ramp or runoff surprise.",
+   "text": "The goal for P1: the zone climbs smoothly across 8-10 smaller micro-pulse shots in rockwool (respecting p1_min_shots, around 1.5-3.5% spaced 15-20 min apart) and, once it reaches the target, keeps giving extra shots until settled VWC stops rising so the true saturation peak creeps up gradually each day during probe calibration — never switching over early while moisture is still climbing.",
    "evidence": "product-rule",
    "params": []
   },

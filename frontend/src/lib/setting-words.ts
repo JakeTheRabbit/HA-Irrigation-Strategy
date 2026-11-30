@@ -106,7 +106,17 @@ const WORDS: Record<string, SettingWords> = {
   p1_maximum_shots: {
     label: "Most P1 shots",
     short: "Most P1 shots",
-    help: "The ramp ends after this many shots, even below the peak VWC target.",
+    help: "The ramp ends after this many total shots (ramp plus extra shots), even if VWC is still climbing.",
+  },
+  p1_maximum_extra_shots: {
+    label: "Maximum extra P1 shots",
+    short: "Max extra P1 shots",
+    help: "After reaching the peak target, P1 keeps giving extra shots while settled VWC keeps rising, up to this many.",
+  },
+  p1_rise_pts: {
+    label: "Extra shot minimum rise",
+    short: "Extra shot min rise",
+    help: "Extra P1 shots keep firing until a shot lifts settled VWC by less than this many points.",
   },
   p2_vwc_threshold: {
     label: "Maintenance shot when below",
@@ -302,8 +312,19 @@ const DETAILS: Record<string, SettingDetail> = {
       "Set to 8–10 with small 1.5–2.0% initial shots so the morning ramp saturates the slab evenly instead of ending early in 3 big shots.",
   },
   p1_maximum_shots: {
-    what: "The most shots the ramp fires.",
+    what: "The most total shots the ramp fires (including extra shots above the peak target).",
     when: "After this many ramp shots P1 hands over to P2, wherever moisture is. P2 then waters whenever moisture reads below the re-water point.",
+    practice: "Set high enough (e.g. 16 to 20) to fit both your morning ramp pulses and extra probe-calibration shots past the peak target.",
+  },
+  p1_maximum_extra_shots: {
+    what: "How many extra P1 shots can fire after moisture reaches the peak target while VWC is still rising.",
+    when: "Once VWC reaches the peak target, P1 gives an extra shot and keeps giving another whenever settled moisture rises by at least “Extra shot minimum rise”, until moisture stops rising or this limit (or “Most P1 shots”) is reached.",
+    practice: "Keep high (e.g. 8 to 12) during probe calibration so P1 pushes VWC higher each day until the slab truly stops taking water instead of cutting over early.",
+  },
+  p1_rise_pts: {
+    what: "The smallest settled VWC rise that earns another extra P1 shot above the peak target.",
+    when: "After each extra P1 shot settles, if moisture rose by less than this (or less than 30% of the expected shot gain), P1 treats the slab as full and hands over to P2.",
+    practice: "Lower values (e.g. 0.3%) let P1 keep pushing gently until VWC truly flattens out.",
   },
   p2_vwc_threshold: {
     what: "The level that triggers a daytime maintenance shot. The peak VWC target minus this is how far the substrate dries back during the day.",
