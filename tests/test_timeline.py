@@ -760,3 +760,27 @@ def test_summarise_skips_info_alerts_and_failed_shot_duplicates():
             "queued": 0,
         }
     ]
+
+
+def test_aborted_shot_prefers_stop_reason_over_start_reason():
+    since, until = _day(22)
+    at = datetime(2026, 10, 22, 8, 0, tzinfo=NZ)
+    intent = new_id()
+    stop = "Stopped after 412 s of 560 s — batch tank filling / dosing started (input_boolean.nutrient_dosing_active)"
+    events = [
+        _ev("shot.started", at, zone=3, intent=intent, reason="dilution shot: EC 5.1"),
+        _ev(
+            "shot.aborted",
+            at + timedelta(seconds=412),
+            zone=3,
+            intent=intent,
+            outcome="aborted",
+            code="CS-307",
+            stop_reason=stop,
+        ),
+    ]
+    out = timeline.build([_room()], events, [], since, until, now=NOW, tz=NZ)
+    (block,) = _blocks(out)
+    assert block["status"] == "error"
+    assert block["code"] == "CS-307"
+    assert block["reason"] == stop

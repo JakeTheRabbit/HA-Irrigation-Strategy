@@ -153,6 +153,35 @@ export function statusLine(block: TimelineBlock): string {
   return wait > 0 ? `${WORD[block.glyph]} · waited ${Math.max(1, Math.round(wait / 60))} min for pump` : WORD[block.glyph];
 }
 
+function holdLabel(rawName: string): string {
+  const lower = rawName.toLowerCase();
+  if (/(dosing|dose|injecting)/.test(lower)) return "batch tank filling / dosing";
+  if (lower.includes("fill")) return "batch tank filling";
+  if (lower.includes("flush")) return "tank flushing";
+  return rawName.replace(/_/g, " ").trim() || "external hold";
+}
+
+/** Plain-English explanation of why a shot held, stopped early, or warned on the Watering timeline. */
+export function humanReason(block: Pick<TimelineBlock, "glyph" | "code" | "reason">): string | null {
+  const raw = block.reason?.trim() ?? "";
+  const extHold = /^external hold \(([^)]+)\)/i.exec(raw);
+  if (extHold) return `Didn't water — ${holdLabel(extHold[1])}`;
+  if (/disabled \(kill switch off\)/i.test(raw)) return "Didn't water — controller kill switch is off";
+  if (block.code === "CS-214" && /waited long for its pump/i.test(raw)) {
+    return "Waited in queue behind other zones for the shared pump";
+  }
+  if (block.glyph === "failed") {
+    if (/^(Stopped|Cancelled|Didn't water)\b/.test(raw)) return raw;
+    const detail = raw ? ` (${raw})` : "";
+    if (block.code === "CS-307") return `Stopped early — tank filling / dosing or external switch${detail}`;
+    if (block.code === "CS-305") return `Stopped early — switch turned off${detail}`;
+    if (block.code === "CS-302") return `Cancelled — pump did not start${detail}`;
+    if (block.code === "CS-303") return `Cancelled — main-line valve did not open${detail}`;
+    if (block.code === "CS-304") return `Cancelled — zone valve did not open${detail}`;
+  }
+  return raw || null;
+}
+
 /** A Journal event the timeline draws, in a room it shows, inside its span. */
 export function liveMatch(e: CsEvent, rooms: string[], span: { start: number; end: number }): boolean {
   if (!e.kind.startsWith("shot.") && !e.kind.startsWith("intent.")) return false;

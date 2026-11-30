@@ -6286,6 +6286,27 @@ class Controller:
                     time.sleep(min(step, remaining))
         return time.monotonic() - started, None
 
+    @staticmethod
+    def _hold_label(entity):
+        name = str(entity or "").split(".")[-1].lower()
+        if any(w in name for w in ("dosing", "dose", "injecting")):
+            return "batch tank filling / dosing"
+        if "fill" in name:
+            return "batch tank filling"
+        if "flush" in name:
+            return "tank flushing"
+        return name.replace("_", " ") or "external hold"
+
+    def _cut_short_reason(self, room, zone, by, open_s, duration_s):
+        valve = room.hw.get("valves", {}).get(zone)
+        if by == valve:
+            cause = f"valve closed externally ({by})"
+        elif by == getattr(room, "waste", None):
+            cause = f"waste valve opened ({by})"
+        else:
+            cause = f"{self._hold_label(by)} started ({by})"
+        return f"Stopped after {open_s:.0f} s of {duration_s:.0f} s — {cause}"
+
     def _close_cut_short(self, room, zone, by, elapsed, duration_s, valve_opened, unconfirmed=None):
         """Close a shot that something else cut short (see _wait_shot) -> seconds its valve was open.
 
@@ -6533,6 +6554,7 @@ class Controller:
             when = (f"after {elapsed:.0f} s of {duration_s:.0f} s" if elapsed is not None
                     else f"before its valve opened (a {duration_s:.0f} s shot)")
             if aborted[0] == "refused":
+                journaled["stop_reason"] = f"Stopped {when} — Home Assistant refused controller token"
                 log(f"[{room.slug}] Z{zone} shot ended {when}: Home Assistant refused this controller's token")
                 return
             by = aborted[1]
@@ -6541,6 +6563,7 @@ class Controller:
                 f"switch.crop_steering_{room.prefix}room_active": "Room Active was set to off",
                 f"switch.crop_steering_{room.prefix}zone_{zone}_enabled": "this zone was set to off",
             }.get(by, "manual override was set to on")
+            journaled["stop_reason"] = f"Stopped {when} — {why}"
             self._alert(
                 f"killshot_{room.slug}_z{zone}",
                 "CS-305",
@@ -6603,6 +6626,7 @@ class Controller:
                 hw_call(pump, False)  # it may be on all the same: off before the alert
                 message, quiet = cancelled(why, f"Pump: {pump}", tally=tally)
                 journaled["end"] = ("failed", "CS-302")
+                journaled["stop_reason"] = f"Cancelled — pump did not start ({why})"
                 self._alert(f"hw_{room.slug}_z{zone}", "CS-302", "shot cancelled, the pump did not start",
                             message, room=room, zone=zone, quiet=quiet, entity_id=pump)
                 return
@@ -6614,6 +6638,7 @@ class Controller:
                     hw_call(pump, False)
                 message, quiet = cancelled(why, f"Main-line valve: {mainline}", tally=tally)
                 journaled["end"] = ("failed", "CS-303")
+                journaled["stop_reason"] = f"Cancelled — main-line valve did not open ({why})"
                 self._alert(f"hw_{room.slug}_z{zone}", "CS-303", "shot cancelled, the main-line valve did not open",
                             message, room=room, zone=zone, quiet=quiet, entity_id=mainline)
                 return
@@ -6639,6 +6664,7 @@ class Controller:
                     count_water_so_far()
                 message, quiet = cancelled(why, f"Valve: {valve}", delivered_s, tally)
                 journaled["end"] = ("failed", "CS-304")
+                journaled["stop_reason"] = f"Cancelled — zone valve did not open ({why})"
                 self._alert(f"hw_{room.slug}_z{zone}", "CS-304", "shot cancelled, the zone valve did not open",
                             message, room=room, zone=zone, quiet=quiet, entity_id=valve)
                 return
@@ -6659,6 +6685,7 @@ class Controller:
                 self._advance_shot_counters(room, zone, size_pct * run, delivered_l=nominal_l * run,
                                             steering=steering, learn=learn)
                 journaled["end"], journaled["elapsed"] = ("aborted", "CS-307"), elapsed
+                journaled["stop_reason"] = self._cut_short_reason(room, zone, aborted[1], elapsed, duration_s)
                 return
             # CLOSE sequence. A failed close (e.g. HA went unreachable mid-shot) leaves the valve
             # OPEN and the SOFTWARE CANNOT fix it — only the hardware fail-safe (NC valve /
@@ -6743,6 +6770,8 @@ class Controller:
                     # As _wait_shot's: only what is still this shot's is closed, never a pump a hold now owns.
                     elapsed = self._close_cut_short(room, zone, stopped.by[1], elapsed or 0.0, duration_s,
                                                     valve_opened or datetime.now(timezone.utc), pending[0])
+                    journaled["elapsed"] = elapsed
+                    journaled["stop_reason"] = self._cut_short_reason(room, zone, stopped.by[1], elapsed, duration_s)
                     shutdown_checked = True
                 if valve_started is not None and not counted:
                     counted = True
@@ -6875,17 +6904,20 @@ class Controller:
             commanded_l = round(max(0.0, litres), 3)
             metered = journaled.get("metered_l")
             metered_l = round(metered, 3) if completed and metered is not None else None
+            end_data = {
+                "elapsed_s": round(elapsed, 1) if elapsed is not None else 0.0,
+                "commanded_l": commanded_l,
+                "metered_l": metered_l,
+                "vwc_before": journaled["vwc_before"],
+                "ec_before": journaled["ec_before"],
+            }
+            if not completed and journaled.get("stop_reason"):
+                end_data["stop_reason"] = journaled["stop_reason"]
             self._journal(
                 room.prefix, "shot.completed" if completed else "shot.aborted", zone=zone,
                 outcome=outcome, code=code,
                 correlation={"intent_id": journaled["intent_id"]},
-                data={
-                    "elapsed_s": round(elapsed, 1) if elapsed is not None else 0.0,
-                    "commanded_l": commanded_l,
-                    "metered_l": metered_l,
-                    "vwc_before": journaled["vwc_before"],
-                    "ec_before": journaled["ec_before"],
-                },
+                data=end_data,
                 readback={"status": status, "entities": list(on),
                           "at": datetime.now().astimezone().isoformat(timespec="milliseconds")},
             )

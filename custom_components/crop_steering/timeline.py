@@ -166,6 +166,8 @@ def _shot(started, ended, metered, now) -> dict:
     )
     for key in STARTED_FIELDS:
         block[key] = begun.get(key)
+    if done.get("stop_reason"):
+        block["reason"] = done["stop_reason"]
     return block
 
 

@@ -29,6 +29,7 @@ import {
   dayStart,
   defaultSpan,
   failedTap,
+  humanReason,
   keepProblems,
   keptData,
   liveMatch,
@@ -566,7 +567,7 @@ export function Watering({
                   </strong>{" "}
                   <span>
                     {clock(block.start, timeZone)} · {block.glyph === "failed" ? "failed" : "warning"}
-                    {block.reason ? ` — ${block.reason.replace(/\s*\(CS-\d{3}\)/g, "")}` : ""}
+                    {humanReason(block) ? ` — ${humanReason(block)!.replace(/\s*\(CS-\d{3}\)/g, "")}` : ""}
                   </span>
                 </button>
                 {extractAlertCodes(`${block.reason ?? ""} ${block.code ?? ""}`).map((code) => (
@@ -731,9 +732,9 @@ function BlockDetails({
       <p className="wt-pop-status" data-glyph={block.glyph} data-running={block.running || undefined}>
         {statusLine(block)}
       </p>
-      {block.reason && (
+      {humanReason(block) && (
         <p className="wt-pop-reason">
-          <AlertCodeText text={block.reason} />
+          <AlertCodeText text={humanReason(block)!} />
         </p>
       )}
       <dl className="wt-pop-rows">
