@@ -55,14 +55,17 @@ class RampJudge(Judge):
     questions = QUESTIONS
 
     def due(self, ctx, last_asked):
-        s = ctx.snap
-        if ctx.phase in self.phases and s is not None and s.minutes_since_shot >= 10.0 and stalling(ctx):
+        s, p = ctx.snap, ctx.params
+        min_shots = max(1, int(getattr(p, "p1_min_shots", 0) or 0))
+        if s is None or s.shot_count < min_shots:
+            return False
+        if ctx.phase in self.phases and s.minutes_since_shot >= 10.0 and stalling(ctx):
             # A ramp shot that did not rise: asked once about it, whatever the cadence. Hand over now, or let the
             # engine give the one more shot after which it ends P1 itself (core.p1_stall).
             return last_asked is None or ctx.now - last_asked >= timedelta(minutes=s.minutes_since_shot)
         if not super().due(ctx, last_asked):
             return False
-        return s.shot_count >= 1 and s.minutes_since_shot >= 10.0  # a shot to judge, past its spike
+        return s.minutes_since_shot >= 10.0  # a shot to judge, past its spike
 
     def evidence(self, ctx):
         s, p = ctx.snap, ctx.params

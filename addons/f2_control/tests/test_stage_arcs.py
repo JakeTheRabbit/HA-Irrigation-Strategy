@@ -126,9 +126,11 @@ def test_an_arc_the_judges_could_not_read_is_refused_with_a_reason(tmp_path, cha
         stage_rows("planted", pack=str(tmp_path))
 
 
-def test_the_packs_rockwool_arc_is_refused_as_it_stands():
-    with pytest.raises(ArcInvalid):
-        stage_rows("rockwool_default")
+def test_the_packs_rockwool_arc_parses_cleanly():
+    rows = stage_rows("rockwool_default")
+    assert [r["steering"] for r in rows] == ["vegetative", "vegetative", "generative", "ripening"]
+    assert [r["days"] for r in rows] == [None, (1, 21), (22, 42), (43, 56)]
+    assert rows[2]["dryback_points"] == (20, 30) and rows[2]["pore_ec_range"] == (4.5, 6)
     with pytest.raises(ArcInvalid, match="no stage arc"):
         stage_rows("none")
     assert doctrine.DEFAULT_ARC == "slab_default"

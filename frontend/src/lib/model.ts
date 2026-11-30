@@ -20,6 +20,7 @@ import { roomDisplay } from "./display";
 import { volumeToLitres } from "./units";
 import { numberLimits, registeredControl } from "./features";
 import { ageText, controllerZoneLabel, readHeartbeat, RESTING } from "./controller-health";
+import { humanHoldOrBlock } from "./plain-english";
 import { unreadableState } from "./utils";
 
 const ROOT = "crop_steering_";
@@ -29,6 +30,7 @@ export const ZONE_PARAMETERS = new Set([
   "p2_shot_size",
   "p1_initial_shot_size",
   "p1_shot_size_increment",
+  "p1_minimum_shots",
   "p1_maximum_shots",
   "p1_time_between_shots",
   "vegetative_dryback_target",
@@ -1017,14 +1019,14 @@ export function roomStatus(states: States, room: Room, now = Date.now()): RoomSt
     return say(
       "stopped",
       "Not watering",
-      blocked.join(" · ") || "The controller reports an error. Check its log.",
+      blocked.map(humanHoldOrBlock).join(" · ") || "The controller reports an error. Check its log.",
     );
-  if (blocked.length) return say("holding", "Holding", blocked.join(" · "));
+  if (blocked.length) return say("holding", "Holding", blocked.map(humanHoldOrBlock).join(" · "));
   return say(
     "holding",
     "Holding",
     readable(decision)
-      ? decision!.state.replace(/^Holding\s*[—-]\s*/, "")
+      ? humanHoldOrBlock(decision!.state.replace(/^Holding\s*[—-]\s*/, ""))
       : "No decision reported yet.",
   );
 }

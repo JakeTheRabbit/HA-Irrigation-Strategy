@@ -26,11 +26,11 @@
   },
   "files": {
     "arcs/rockwool_default.md": {
-      "sha256": "d1b1e26f44412014fff0b887af000f7cad0933607d1b7164206ff1c301791f2a",
-      "chars": 1179,
-      "words": 211,
-      "tokens_est_low": 295,
-      "tokens_est_high": 357
+      "sha256": "6be441ae387494225c81cda4c461fdc80b89648bbbd7ccd899ebafb61392f7f1",
+      "chars": 1618,
+      "words": 276,
+      "tokens_est_low": 404,
+      "tokens_est_high": 490
     },
     "arcs/slab_default.md": {
       "sha256": "6573a91d97f2295827e9bd3f3209dfc70f4bf3193570a826daadd1d4c9e90643",
@@ -68,11 +68,11 @@
       "tokens_est_high": 2250
     },
     "sections/05-doctrine.md": {
-      "sha256": "b736e9ae41caa521f9a4745f8346c413bb3196145dd0b0b28af505b7827d7d8c",
-      "chars": 36591,
-      "words": 5843,
-      "tokens_est_low": 9148,
-      "tokens_est_high": 11088
+      "sha256": "72f0c2e2a079f2c10a9610aeb453400ee61f468d3761b7437909121b53805a82",
+      "chars": 36976,
+      "words": 5895,
+      "tokens_est_low": 9244,
+      "tokens_est_high": 11205
     },
     "substrates/coco.md": {
       "sha256": "66bae098fdcff5875d44051359c76bf889b48c392126d472049c74fd7c5d651a",
@@ -89,56 +89,56 @@
       "tokens_est_high": 381
     },
     "substrates/rockwool.md": {
-      "sha256": "bbea11ff3eedd7936ebcd20f11818c21c2d3a46efe82fcde62443dbd641001f0",
-      "chars": 3011,
-      "words": 475,
-      "tokens_est_low": 753,
-      "tokens_est_high": 912
+      "sha256": "06b122b23fb4f33fe7b145030d09afbe46d25d7c6c798f4729c89ea94daf3969",
+      "chars": 3039,
+      "words": 477,
+      "tokens_est_low": 760,
+      "tokens_est_high": 921
     }
   },
   "estimates": {
     "block_a": {
-      "chars": 82653,
-      "words": 13458,
-      "tokens_est_low": 20663,
-      "tokens_est_high": 25046
+      "chars": 83038,
+      "words": 13510,
+      "tokens_est_low": 20760,
+      "tokens_est_high": 25163
     },
     "block_a_plus_b": {
       "slab_default+generic": {
-        "chars": 85628,
-        "words": 13964,
-        "tokens_est_low": 21407,
-        "tokens_est_high": 25948
+        "chars": 86013,
+        "words": 14016,
+        "tokens_est_low": 21503,
+        "tokens_est_high": 26065
       },
       "slab_default+rockwool": {
-        "chars": 87382,
-        "words": 14232,
-        "tokens_est_low": 21846,
-        "tokens_est_high": 26479
+        "chars": 87795,
+        "words": 14286,
+        "tokens_est_low": 21949,
+        "tokens_est_high": 26605
       },
       "slab_default+coco": {
-        "chars": 87398,
-        "words": 14226,
-        "tokens_est_low": 21850,
-        "tokens_est_high": 26484
+        "chars": 87783,
+        "words": 14278,
+        "tokens_est_low": 21946,
+        "tokens_est_high": 26601
       },
       "rockwool_default+generic": {
-        "chars": 85089,
-        "words": 13876,
-        "tokens_est_low": 21272,
-        "tokens_est_high": 25785
+        "chars": 85913,
+        "words": 13993,
+        "tokens_est_low": 21478,
+        "tokens_est_high": 26034
       },
       "rockwool_default+rockwool": {
-        "chars": 86843,
-        "words": 14144,
-        "tokens_est_low": 21711,
-        "tokens_est_high": 26316
+        "chars": 87695,
+        "words": 14263,
+        "tokens_est_low": 21924,
+        "tokens_est_high": 26574
       },
       "rockwool_default+coco": {
-        "chars": 86859,
-        "words": 14138,
-        "tokens_est_low": 21715,
-        "tokens_est_high": 26321
+        "chars": 87683,
+        "words": 14255,
+        "tokens_est_low": 21921,
+        "tokens_est_high": 26571
       }
     }
   },

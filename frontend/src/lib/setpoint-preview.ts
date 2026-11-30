@@ -16,6 +16,7 @@ const steeringKeys = [
   "p2_shot_size",
   "p1_initial_shot_size",
   "p1_shot_size_increment",
+  "p1_minimum_shots",
   "p1_maximum_shots",
   "p1_time_between_shots",
   "p0_maximum_wait_time",

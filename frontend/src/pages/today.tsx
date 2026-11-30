@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type MouseEvent } from "react";
-import { ArrowRight, ChevronDown, Pause, TriangleAlert } from "lucide-react";
+import { ArrowRight, Calendar, ChevronDown, Droplets, Pause, SlidersHorizontal, Sparkles, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Empty, number, type Page } from "@/components/dashboard";
@@ -30,8 +30,10 @@ import { pickKey } from "@/lib/facility";
 import { drinkLine, excludedProbes, isRescue, readingIssue, roomAttention, ZONE_MODE, zoneHref } from "@/lib/facility-view";
 import type { GaugeModel } from "@/lib/hmi";
 import { probeGaps } from "@/lib/hmi";
+import { decisionEntry } from "@/lib/controller-health";
 import { jevIds, parseJevSetpoints, readJev } from "@/lib/jev";
 import { numeric, roomStatus, staleBanner } from "@/lib/model";
+import { isActiveHold, zoneNowSummary } from "@/lib/plain-english";
 import { useParity } from "@/lib/parity-api";
 import type { TimelineGetData } from "@/lib/parity-types";
 import { buildSetpointPreview } from "@/lib/setpoint-preview";
@@ -188,6 +190,24 @@ export function Today({
   return (
     <div className="today" data-today>
       <RoomHead controller={controller} view={view} day={day} now={now} navigate={navigate} />
+      <div className="today-quick-actions" role="group" aria-label="Quick actions" data-today-quick-actions>
+        <button type="button" className="today-quick-btn" onClick={() => navigate("plan/targets")}>
+          <SlidersHorizontal size={15} aria-hidden="true" />
+          <span>Edit P1 &amp; targets</span>
+        </button>
+        <button type="button" className="today-quick-btn" onClick={() => navigate("plan/watering")}>
+          <Droplets size={15} aria-hidden="true" />
+          <span>Watering log</span>
+        </button>
+        <button type="button" className="today-quick-btn" onClick={() => navigate("plan/schedule")}>
+          <Calendar size={15} aria-hidden="true" />
+          <span>Grow plan</span>
+        </button>
+        <button type="button" className="today-quick-btn" onClick={() => navigate("today/ai")}>
+          <Sparkles size={15} aria-hidden="true" />
+          <span>AI assistant</span>
+        </button>
+      </div>
       <TodayStrip controller={controller} view={view} day={day} now={now} navigate={navigate} />
       {/* The header owns the run's day; the grow plan and today's feed stay here. */}
       <PlanAndFeed controller={controller} />
@@ -429,6 +449,24 @@ function RoomHead({
               </button>
             )}
           </span>
+        </p>
+      )}
+      {room.roomActive && status.tone === "holding" && !banner && isActiveHold(status.detail) && (
+        <p className="today-hold" role="status" data-today-hold>
+          <Pause size={16} aria-hidden="true" />
+          <span>
+            <strong>Watering paused.</strong> {status.detail}
+          </span>
+          <button
+            type="button"
+            className="inline-action"
+            onClick={() =>
+              navigate(/tank|dosing|feed/i.test(status.detail) ? "equipment/dosing" : "plan/watering")
+            }
+          >
+            {/tank|dosing|feed/i.test(status.detail) ? "Tank & dosing" : "Watering log"}{" "}
+            <ArrowRight size={14} aria-hidden="true" />
+          </button>
         </p>
       )}
       {critical.map((notice) => (
@@ -756,13 +794,19 @@ function ZoneRow({
   poreEc: [number, number] | null;
   now: number;
   open: () => void;
-  navigate: (page: Page) => void;
+  navigate: (page: Page, zone?: number) => void;
 }) {
-  const { timeZone, roomId } = controller;
+  const { timeZone, roomId, room, states } = controller;
   const z = row.view;
   const { zone } = z;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const savedParams = buildSetpointPreview(room, states, zone.id, {}).saved.parameters;
+  const heldReason = decisionEntry(
+    states[`sensor.crop_steering_${room.room.prefix}current_decision`],
+    zone.id,
+    "blocked",
+  );
   const level = reasons.reduce<AttentionLevel | null>(
     (worst, reason) => (worst === "critical" || reason.level === "critical" ? "critical" : "warning"),
     null,
@@ -817,6 +861,22 @@ function ZoneRow({
   };
   const ecText = (value: number | null) =>
     value === null ? "—" : formatEc(value, 1).replace(/ mS\/cm$/, "");
+  const nowLine = zoneNowSummary({
+    phase: zone.phase,
+    timer: z.timer,
+    paused: zone.enabled === false,
+    valveOn: zone.valveOn,
+    shots,
+    p1Min: savedParams.p1_minimum_shots ?? null,
+    p1Max: savedParams.p1_maximum_shots ?? null,
+    rewater: z.rewater,
+    waiting: zone.waiting,
+    heldReason,
+    format: {
+      number: (value, digits = 1) => number(value, digits),
+      clock: (time) => clock(time, timeZone),
+    },
+  });
   return (
     <article
       className="today-zone"
@@ -844,6 +904,11 @@ function ZoneRow({
             {ZONE_MODE[z.mode]}
           </span>
         </p>
+        {nowLine && (
+          <p className="today-zone-now" data-zone-now={zone.id}>
+            {nowLine}
+          </p>
+        )}
         <p className="today-zone-vwc">
           <span className="today-zone-vwc-value">{zone.vwc.value === null ? "—" : number(zone.vwc.value, 0)}</span>
           <span className="today-zone-vwc-unit">% VWC</span>
@@ -876,6 +941,13 @@ function ZoneRow({
             {drinkDelta(row.drink)}
           </p>
         )}
+        <button
+          type="button"
+          className="inline-action today-zone-edit"
+          onClick={() => navigate("plan/targets", zone.id)}
+        >
+          Edit targets <ArrowRight size={13} aria-hidden="true" />
+        </button>
       </div>
       <div className="today-zone-lane">
         {steer ? (

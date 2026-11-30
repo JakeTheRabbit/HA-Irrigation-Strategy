@@ -51,6 +51,15 @@ def test_the_ramp_hands_over_on_real_salt_because_maintenance_flushes_it():
     assert (d.kind, d.value) == ("advance", "P2")
 
 
+def test_the_ramp_judge_waits_for_p1_min_shots_before_asking():
+    j = RampJudge()
+    p = K.params(p1_min_shots=8, p1_max_shots=12)
+    early = K.ctx("P1", p=p, s=K.snap(phase="P1", vwc=50.0, shot_count=3, minutes_since_shot=15.0))
+    ready = K.ctx("P1", p=p, s=K.snap(phase="P1", vwc=50.0, shot_count=8, minutes_since_shot=15.0))
+    assert not j.due(early, None)
+    assert j.due(ready, None)
+
+
 def test_salt_holds_below_its_band_in_a_vegetative_stage():
     assert MODE["below_band_vegetative"] == "hold"
     h = K.history([(m, 36.0, 3.0) for m in range(0, 400)])

@@ -331,9 +331,10 @@ export function createDemo(now = Date.now()): States {
       const late = !index && id === 1;
       number(prefix, `${key}p1_target_vwc`, late ? 70 : 64 + index * 2, 20, 90, 0.5, "%");
       number(prefix, `${key}p2_vwc_threshold`, late ? 60 : 61 + index * 2, 10, 90, 0.5, "%");
-      number(prefix, `${key}p1_initial_shot_size`, 6, 0.5, 20, 0.5, "%");
-      number(prefix, `${key}p1_shot_size_increment`, 0.5, 0.05, 10, 0.05, "%");
-      number(prefix, `${key}p1_maximum_shots`, 6, 1, 30, 1);
+      number(prefix, `${key}p1_initial_shot_size`, 1.6, 0.5, 20, 0.1, "%");
+      number(prefix, `${key}p1_shot_size_increment`, 0.1, 0.05, 10, 0.05, "%");
+      number(prefix, `${key}p1_minimum_shots`, 8, 1, 20, 1);
+      number(prefix, `${key}p1_maximum_shots`, 12, 1, 30, 1);
       number(prefix, `${key}p1_time_between_shots`, 15, 5, 120, 1, "min");
       number(prefix, `${key}p2_shot_size`, 4, 0.5, 20, 0.5, "%");
       number(prefix, `${key}vegetative_dryback_target`, 8, 1, 30, 0.5, "% of peak");

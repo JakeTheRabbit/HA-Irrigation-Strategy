@@ -1,5 +1,6 @@
 import { decisionEntry } from "./controller-health";
 import type { JevZoneJudge } from "./jev";
+import { humanHoldOrBlock } from "./plain-english";
 import type { EntityState, Zone } from "./types";
 
 /** Why a zone is doing what it is doing, in the controller's own words from its decision record: its
@@ -16,7 +17,7 @@ export function zoneReasons(
       ? `${zone.stale ? "Last report: " : ""}${zone.status}`
       : "",
     fired === null ? "" : `Watered at this check: ${fired}`,
-    held === null ? "" : `Held at this check: ${held}`,
+    held === null ? "" : `Held at this check: ${humanHoldOrBlock(held)}`,
   ].filter(Boolean);
 }
 

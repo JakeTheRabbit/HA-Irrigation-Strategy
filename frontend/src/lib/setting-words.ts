@@ -96,7 +96,12 @@ const WORDS: Record<string, SettingWords> = {
   p1_time_between_shots: {
     label: "Time between P1 shots",
     short: "Time between P1 shots",
-    help: "Lets each ramp shot soak in before the next: commonly 15 to 30 minutes.",
+    help: "Lets each ramp shot soak in before the next: commonly 15 to 20 minutes in rockwool.",
+  },
+  p1_minimum_shots: {
+    label: "Minimum P1 shots",
+    short: "Min P1 shots",
+    help: "At least this many morning ramp shots fire before P1 can hand over to P2 (8 to 10 small pulses in rockwool).",
   },
   p1_maximum_shots: {
     label: "Most P1 shots",
@@ -265,7 +270,7 @@ const DETAILS: Record<string, SettingDetail> = {
   },
   p1_target_vwc: {
     what: "The moisture the morning ramp brings the substrate up to: the top of the day’s range.",
-    when: "In P1, a ramp shot fires while moisture is below it (or below full saturation, if that is lower) and the time between P1 shots has passed. P1 hands over to P2 once moisture has reached it, the P1 minimum shots have fired (3 by default, set in Home Assistant) and substrate EC is no more than 15% above the P1 target; or after the most P1 shots.",
+    when: "In P1, a ramp shot fires while moisture is below it (or below full saturation, if that is lower) and the time between P1 shots has passed. P1 hands over to P2 once moisture has reached it, at least the “Minimum P1 shots” have fired, and settled moisture stops rising; or after “Most P1 shots”.",
     affects:
       "Where the day peaks, which the P3 dryback target is measured from, and how much runoff the ramp makes. The re-water point is always kept at least 1 point below it.",
     auto: AUTO,
@@ -274,11 +279,11 @@ const DETAILS: Record<string, SettingDetail> = {
   },
   p1_initial_shot_size: {
     what: `The size of the ramp’s first shot, ${OF_SUBSTRATE}.`,
-    when: "The first shot of P1. Each later ramp shot adds “Each P1 shot adds” to the one before, until the most P1 shots.",
+    when: "The first shot of P1. Each later ramp shot adds “Each P1 shot adds” to the one before, until “Most P1 shots”.",
     affects:
       "Ramp shots are sized by substrate EC against the P1 target: up to twice this while EC is well above it, as little as half while it is well below.",
     practice:
-      "Small shots of a few percent, 15 to 30 minutes apart, wet the substrate evenly and avoid channelling. A 1% shot of a 4 L pot is 40 mL.",
+      "Small micro-pulses (1.5 to 3.5% in rockwool, 8 to 10 shots spaced 15 to 20 minutes apart) wet the slab laterally and prevent channeling. A 1.6% shot of an 8.3 L slab is about 133 mL.",
   },
   p1_shot_size_increment: {
     what: `How much bigger each ramp shot is than the one before, ${OF_SUBSTRATE}.`,
@@ -288,7 +293,13 @@ const DETAILS: Record<string, SettingDetail> = {
     what: "The wait between ramp shots.",
     when: "A ramp shot fires only once this long has passed since the last shot, so each one can soak in.",
     practice:
-      "15 to 30 minutes between ramp shots lets the substrate build up to the peak gradually.",
+      "15 to 20 minutes between ramp shots lets water spread sideways through rockwool before the next pulse.",
+  },
+  p1_minimum_shots: {
+    what: "The minimum number of morning ramp shots before P1 can end.",
+    when: "Neither the engine nor the AI assistant hands over from P1 to P2 until at least this many ramp shots have run, unless “Most P1 shots” is lower.",
+    practice:
+      "Set to 8–10 with small 1.5–2.0% initial shots so the morning ramp saturates the slab evenly instead of ending early in 3 big shots.",
   },
   p1_maximum_shots: {
     what: "The most shots the ramp fires.",

@@ -111,42 +111,51 @@
       ]
     },
     "rockwool_default": {
-      "title": "Rockwool / one-law arc: deepest dryback and highest EC mid-flower (a preview: some rows are words, not numbers, so code cannot use it yet)",
+      "title": "Rockwool / one-law arc: wet early flower bulk (weeks 1-3), deepest generative dryback and highest EC mid-flower (weeks 4-6), easing ripening finish (weeks 7-8+)",
       "stages": [
         {
           "stage": "veg",
           "flower_days": null,
           "steering": "vegetative",
+          "peak": "high (at or near full mark)",
           "dryback_points": [
             5,
             15
           ],
-          "pore_ec": "about 3.0",
+          "pore_ec": [
+            2.5,
+            3.2
+          ],
           "runoff_pct": [
             10,
             20
-          ]
+          ],
+          "move_on_when": "roots established and daily uptake repeats"
         },
         {
-          "stage": "flower weeks 1-3",
+          "stage": "flower weeks 1-3 (early bulk)",
           "flower_days": [
             1,
             21
           ],
-          "steering": "building",
+          "steering": "vegetative",
           "peak": "high",
           "dryback_points": [
             10,
             18
           ],
-          "pore_ec": "stepping up",
+          "pore_ec": [
+            3.5,
+            4.5
+          ],
           "runoff_pct": [
             10,
             15
-          ]
+          ],
+          "move_on_when": "stretch slows and flower sites are set"
         },
         {
-          "stage": "flower weeks 4-6",
+          "stage": "flower weeks 4-6 (generative peak)",
           "flower_days": [
             22,
             42
@@ -164,22 +173,28 @@
           "runoff_pct": [
             15,
             20
-          ]
+          ],
+          "move_on_when": "flower expansion slows and ripening signs dominate"
         },
         {
-          "stage": "flower weeks 7-8",
-          "flower_days": [
-            43,
-            56
-          ],
-          "steering": "easing",
+          "stage": "flower weeks 7-8+ (ripening)",
+          "flower_days": "last 10-14 days",
+          "steering": "ripening",
           "peak": "mid, steady",
           "dryback_points": [
             18,
             25
           ],
-          "pore_ec": "easing or as planned",
-          "runoff_pct": "maintained"
+          "pore_ec": [
+            3.5,
+            5.0
+          ],
+          "runoff_pct": [
+            12,
+            18
+          ],
+          "notes": "keep RH 45-55% (max 58% botrytis cutoff); gentle EC taper without plain-water crash",
+          "move_on_when": "mid-cola calyx trichomes match harvest objective (never calendar or sugar leaves)"
         }
       ]
     }

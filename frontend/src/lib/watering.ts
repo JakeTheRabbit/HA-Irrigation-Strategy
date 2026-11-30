@@ -1,5 +1,6 @@
 import { callV2 } from "./parity-api";
 import type { CsEvent, TimelineSummary } from "./parity-types";
+import { humanHoldName } from "./plain-english";
 import type { TimelineBlock, TimelineRow } from "./shot-timeline";
 import { dayKey, startOfDay } from "./time";
 import type { Controller } from "./types";
@@ -153,19 +154,11 @@ export function statusLine(block: TimelineBlock): string {
   return wait > 0 ? `${WORD[block.glyph]} · waited ${Math.max(1, Math.round(wait / 60))} min for pump` : WORD[block.glyph];
 }
 
-function holdLabel(rawName: string): string {
-  const lower = rawName.toLowerCase();
-  if (/(dosing|dose|injecting)/.test(lower)) return "batch tank filling / dosing";
-  if (lower.includes("fill")) return "batch tank filling";
-  if (lower.includes("flush")) return "tank flushing";
-  return rawName.replace(/_/g, " ").trim() || "external hold";
-}
-
 /** Plain-English explanation of why a shot held, stopped early, or warned on the Watering timeline. */
 export function humanReason(block: Pick<TimelineBlock, "glyph" | "code" | "reason">): string | null {
   const raw = block.reason?.trim() ?? "";
   const extHold = /^external hold \(([^)]+)\)/i.exec(raw);
-  if (extHold) return `Didn't water — ${holdLabel(extHold[1])}`;
+  if (extHold) return `Didn't water — ${humanHoldName(extHold[1])}`;
   if (/disabled \(kill switch off\)/i.test(raw)) return "Didn't water — controller kill switch is off";
   if (block.code === "CS-214" && /waited long for its pump/i.test(raw)) {
     return "Waited in queue behind other zones for the shared pump";

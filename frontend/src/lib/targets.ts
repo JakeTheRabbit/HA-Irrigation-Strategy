@@ -37,6 +37,7 @@ export const TARGET_GROUPS: readonly TargetGroup[] = [
       { key: "p1_target_vwc", label: "Peak target", unit: "%" },
       { key: "p1_initial_shot_size", label: "First shot", unit: "%" },
       { key: "p1_shot_size_increment", label: "Each shot adds", unit: "%", digits: 2 },
+      { key: "p1_minimum_shots", label: "Min shots", unit: "shots", digits: 0 },
       { key: "p1_maximum_shots", label: "Most shots", unit: "shots", digits: 0 },
       { key: "p1_time_between_shots", label: "Time between shots", unit: "min", digits: 0 },
       { key: "ec_target_p1", label: "EC target", unit: "mS/cm", digits: 2 },

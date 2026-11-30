@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowRight, Check, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, SlidersHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
 import { CanonicalControls } from "@/components/canonical-controls";
 import { Button } from "@/components/ui/button";
@@ -34,7 +34,9 @@ import {
   readJev,
   type JevSetpoints,
 } from "@/lib/jev";
+import { decisionEntry } from "@/lib/controller-health";
 import { numeric } from "@/lib/model";
+import { zoneNowSummary } from "@/lib/plain-english";
 import { overlayLabel, readsValue, undoKept, zoneOverlays, type Overlay, type OverlayDocument } from "@/lib/overlays";
 import { pagedQuery } from "@/lib/parity-api";
 import { smoothRecorded } from "@/lib/planning-curve";
@@ -183,6 +185,45 @@ export function ZonePage({
       /* The choice still applies on this page. */
     }
   };
+  const savedParams = buildSetpointPreview(room, states, zone.id, {}).saved.parameters;
+  const heldReason = decisionEntry(
+    states[`sensor.crop_steering_${prefix}current_decision`],
+    zone.id,
+    "blocked",
+  );
+  const nowLine = zoneNowSummary({
+    phase: zone.phase,
+    timer: row?.view.timer ?? false,
+    paused: zone.enabled === false,
+    valveOn: zone.valveOn,
+    shots: zone.shots.value === null ? null : Math.round(zone.shots.value),
+    p1Min: savedParams.p1_minimum_shots ?? null,
+    p1Max: savedParams.p1_maximum_shots ?? null,
+    rewater: savedParams.p2_vwc_threshold ?? null,
+    waiting: zone.waiting,
+    heldReason,
+    format: {
+      number: (value, digits = 1) => number(value, digits),
+      clock: (time) => wallClock(time, timeZone),
+    },
+  });
+  const p1Range =
+    savedParams.p1_minimum_shots && savedParams.p1_maximum_shots
+      ? `${Math.round(savedParams.p1_minimum_shots)}–${Math.round(savedParams.p1_maximum_shots)} shots`
+      : savedParams.p1_maximum_shots
+        ? `up to ${Math.round(savedParams.p1_maximum_shots)} shots`
+        : null;
+  const p1Pulse = [
+    p1Range,
+    savedParams.p1_initial_shot_size !== undefined
+      ? `${number(savedParams.p1_initial_shot_size, 1)}%`
+      : null,
+    savedParams.p1_time_between_shots !== undefined
+      ? `every ${Math.round(savedParams.p1_time_between_shots)}m`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <div className="zone-page" data-zone-page={zone.id}>
       <div className="zone-page-title">
@@ -232,6 +273,42 @@ export function ZonePage({
           </p>
         )}
       </div>
+      <section className="panel zone-quick-strip" aria-label="Zone status and key targets" data-zone-quick-strip>
+        <div className="zone-quick-main">
+          {nowLine && <p className="zone-quick-now">{nowLine}</p>}
+          <div className="zone-quick-pills">
+            {p1Pulse && (
+              <span className="zone-quick-pill">
+                <strong>P1 ramp:</strong> {p1Pulse}
+              </span>
+            )}
+            {savedParams.p1_target_vwc !== undefined && (
+              <span className="zone-quick-pill">
+                <strong>Peak:</strong> {number(savedParams.p1_target_vwc, 0)}%
+              </span>
+            )}
+            {savedParams.p2_vwc_threshold !== undefined && (
+              <span className="zone-quick-pill">
+                <strong>Re-water:</strong> {number(savedParams.p2_vwc_threshold, 0)}%
+              </span>
+            )}
+            {savedParams.dryback_target !== undefined && (
+              <span className="zone-quick-pill">
+                <strong>Dryback:</strong> {number(savedParams.dryback_target, 0)}%
+              </span>
+            )}
+          </div>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="zone-quick-edit"
+          onClick={() => navigate("plan/targets", zone.id)}
+        >
+          <SlidersHorizontal size={14} aria-hidden="true" />
+          Edit P1 &amp; targets
+        </Button>
+      </section>
       <div className="zone-layout">
         <ZoneDay
           key={zone.id}

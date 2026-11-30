@@ -862,3 +862,97 @@
 .today-zones {
   gap: 8px;
 }
+
+/* Plain-English hold banner (e.g. tank filling / dosing) — clear, calm, actionable. */
+.today-hold {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--warning-mark) 35%, transparent);
+  border-radius: var(--radius);
+  background: var(--warning-bg);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.today-hold > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warning);
+}
+.today-hold > span {
+  flex: 1 1 200px;
+}
+.today-hold strong {
+  font-weight: 600;
+}
+
+/* Mobile-first 1-tap quick actions strip on Today. */
+.today-quick-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.today-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.today-quick-btn:hover {
+  background: var(--muted);
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+}
+.today-quick-btn > svg {
+  color: var(--primary-strong);
+  flex: none;
+}
+
+/* Plain-English "Right now" status line & quick Targets link on each zone card. */
+.today-zone-now {
+  margin: 2px 0 0;
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.today-zone-edit {
+  justify-self: start;
+  margin-top: 2px;
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 720px) {
+  .today-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .today-quick-btn {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: var(--radius);
+    font-size: var(--text-xs);
+  }
+  .today-zone-edit {
+    min-height: 32px;
+  }
+}

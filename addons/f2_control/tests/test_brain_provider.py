@@ -122,9 +122,12 @@ def test_a_haiku_brain_is_built_with_its_hook_meter_and_prompt(tmp_path):
 
 
 def test_an_arc_this_release_refuses_runs_no_arc_and_says_why(tmp_path):
-    brain = brain_bridge.build({"brain_provider": "claude_haiku", **KEY, "stage_arc": "rockwool_default"},
+    brain = brain_bridge.build({"brain_provider": "claude_haiku", **KEY, "stage_arc": "no_such_arc"},
                              str(tmp_path / "s.json"), lambda *a: None)
-    assert brain.arc_rows == () and "rockwool_default is not complete" in brain.arc_note
+    assert brain.arc_rows == () and "no_such_arc" in brain.arc_note
+    rw = brain_bridge.build({"brain_provider": "claude_haiku", **KEY, "stage_arc": "rockwool_default"},
+                            str(tmp_path / "rw.json"), lambda *a: None)
+    assert len(rw.arc_rows) == 4 and rw.arc_note is None
 
 
 # ------------------------------------------------------------------ which judges
