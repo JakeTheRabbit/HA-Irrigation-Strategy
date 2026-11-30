@@ -222,6 +222,15 @@
   margin-bottom: 12px;
 }
 @media (max-width: 720px) {
+  /* Hide desktop prose walls on mobile so Arm + Schedule Blocks sit cleanly at the top. */
+  .plan-state-why,
+  .irrigation-workspace .irrigation-editor-actions > p {
+    display: none;
+  }
+  .plan-head {
+    margin: 4px 0 6px;
+    gap: 10px;
+  }
   .plan-advanced > summary {
     display: flex;
     align-items: center;
@@ -229,7 +238,10 @@
   }
   .plan-draft-bar {
     width: 100%;
-    padding: 8px 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: var(--card-shadow);
   }
   .plan-draft-bar > button {
     flex: 1 1 auto;

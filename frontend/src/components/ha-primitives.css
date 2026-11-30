@@ -96,13 +96,16 @@
 @media (max-width: 720px) {
   .ha-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 10px;
     margin-bottom: 12px;
   }
   .ha-kpi-card {
-    gap: 9px;
-    padding: 10px 11px;
+    gap: 10px;
+    padding: 12px 13px;
     align-items: flex-start;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    box-shadow: var(--card-shadow);
   }
   .ha-kpi-icon {
     width: 32px;

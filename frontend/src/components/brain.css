@@ -503,26 +503,7 @@
 }
 @media (max-width: 720px) {
   .brain-mobile-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
     margin-bottom: 12px;
-  }
-  .brain-mobile-tabs button {
-    min-height: 44px;
-    padding: 0 8px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--surface);
-    color: var(--muted-foreground);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .brain-mobile-tabs button[aria-selected="true"] {
-    border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 14%, var(--surface));
-    color: var(--primary-strong);
   }
   .brain-demo select {
     min-height: 44px;

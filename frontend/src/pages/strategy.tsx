@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, Download, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Empty, number, type Page } from "@/components/dashboard";
 import { WorkspaceHeading } from "@/components/irrigation-workspace";
 import { CanonicalControls } from "@/components/canonical-controls";
@@ -853,27 +854,26 @@ export function Strategy({
             </div>
           )}
           {zone && (
-            <div className="targets-phase-filter" role="group" aria-label="Filter targets by phase" data-phase-filter>
-              <button
-                type="button"
-                className="targets-phase-chip"
-                aria-pressed={phaseFilter === "all"}
-                onClick={() => setPhaseFilter("all")}
+            <div className="targets-phase-filter" data-phase-filter>
+              <SegmentedControl
+                data-full=""
+                aria-label="Filter targets by phase"
+                value={phaseFilter}
+                onValueChange={(next) => {
+                  if (next) setPhaseFilter(next as typeof phaseFilter);
+                }}
               >
-                All
-              </button>
-              {TARGET_GROUPS.map((group) => (
-                <button
-                  key={group.phase}
-                  type="button"
-                  className="targets-phase-chip"
-                  data-phase={group.phase}
-                  aria-pressed={phaseFilter === group.phase}
-                  onClick={() => setPhaseFilter(group.phase)}
-                >
-                  {group.phase}
-                </button>
-              ))}
+                <SegmentedControlItem value="all">All</SegmentedControlItem>
+                {TARGET_GROUPS.map((group) => (
+                  <SegmentedControlItem
+                    key={group.phase}
+                    value={group.phase}
+                    data-phase={group.phase}
+                  >
+                    {group.phase}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
             </div>
           )}
           {zone && !planEngaged && (

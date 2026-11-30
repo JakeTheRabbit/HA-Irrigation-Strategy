@@ -166,13 +166,14 @@
 .controller-settings .setpoint-water {
   margin-top: 16px;
 }
-/* A phone: label with help/history on top, full-width 44px touch stepper below it so thumbs never mis-tap. */
+/* A phone: crisp single-row shadcn setting item — label on the left, compact inline stepper on the right. */
 @media (max-width: 720px) {
   .targets-table tbody tr:not(.targets-phase):not(.targets-note):not(.targets-missing) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    row-gap: 6px;
+    column-gap: 10px;
+    row-gap: 4px;
     padding: 10px 14px;
     border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
   }
@@ -184,33 +185,38 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
+    gap: 2px 4px;
+    min-width: 0;
   }
   .targets-table tbody tr:not(.targets-phase):not(.targets-note):not(.targets-missing) > th label {
-    margin-right: auto;
     font-size: var(--text-sm);
     font-weight: 600;
+    line-height: 1.25;
   }
   .targets-table .setting-help-trigger,
   .targets-table .setting-history-trigger {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 36px;
-    min-height: 36px;
+    min-width: 32px;
+    min-height: 32px;
     margin-left: 0;
     border-radius: 8px;
+    color: var(--muted-foreground);
+  }
+  .targets-table .setting-history-trigger {
+    display: none;
   }
   .targets-table .targets-input {
-    width: 100%;
-    white-space: normal;
+    width: auto;
+    white-space: nowrap;
   }
   .targets-table .targets-input .touch-stepper {
-    width: 100%;
+    width: auto;
   }
   .targets-table .targets-input input {
     width: 100%;
-    min-height: 40px;
+    min-height: 36px;
   }
   .targets-table
     tbody

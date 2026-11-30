@@ -1,4 +1,11 @@
 import { Minus, Plus } from "lucide-react";
+import {
+  NumberInput,
+  NumberInputControl,
+  NumberInputDecrement,
+  NumberInputGroup,
+  NumberInputIncrement,
+} from "@ui-sdk/react/number-input";
 import "./touch-stepper.css";
 
 function decimalsOf(step: number): number {
@@ -47,17 +54,22 @@ export function TouchStepper({
   const num = Number(value);
   const valid = value.trim() !== "" && Number.isFinite(num);
   const digits = decimalsOf(step);
-  const bump = (dir: -1 | 1) => {
-    const base = valid ? num : min;
-    const raw = Math.min(max, Math.max(min, base + dir * step));
-    const aligned = min + Math.round((raw - min) / step) * step;
-    const clamped = Math.min(max, Math.max(min, Number(aligned.toFixed(digits))));
-    onChange(String(clamped));
-  };
 
   return (
-    <div
+    <NumberInput
       className="touch-stepper"
+      value={valid ? num : null}
+      min={min}
+      max={max}
+      step={step}
+      disabled={disabled}
+      onValueChange={(next) => {
+        if (next === null) {
+          onChange("");
+          return;
+        }
+        onChange(String(Number(next.toFixed(digits))));
+      }}
       data-compact={compact || undefined}
       data-changed={changed || undefined}
       data-invalid={error || ariaInvalid ? "" : undefined}
@@ -71,49 +83,36 @@ export function TouchStepper({
           {help && <p className="touch-stepper-help">{help}</p>}
         </div>
       )}
-      <div className="touch-stepper-controls">
-        <button
-          type="button"
+      <NumberInputGroup className="touch-stepper-controls">
+        <NumberInputDecrement
           className="touch-stepper-btn"
           aria-label={`Decrease ${label}`}
-          disabled={disabled || (valid && num <= min + 1e-9)}
-          onClick={() => bump(-1)}
         >
           <Minus size={16} aria-hidden="true" />
-        </button>
+        </NumberInputDecrement>
         <div className="touch-stepper-input-wrap">
-          <input
+          <NumberInputControl
             id={id}
-            type="number"
-            inputMode="decimal"
-            min={min}
-            max={max}
-            step={step}
             title={title}
             placeholder={placeholder}
+            aria-label={compact ? label : undefined}
             aria-invalid={ariaInvalid ?? Boolean(error)}
             aria-describedby={ariaDescribedBy}
-            disabled={disabled}
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
           />
           {unit && <span className="touch-stepper-unit">{unit}</span>}
         </div>
-        <button
-          type="button"
+        <NumberInputIncrement
           className="touch-stepper-btn"
           aria-label={`Increase ${label}`}
-          disabled={disabled || (valid && num >= max - 1e-9)}
-          onClick={() => bump(1)}
         >
           <Plus size={16} aria-hidden="true" />
-        </button>
-      </div>
+        </NumberInputIncrement>
+      </NumberInputGroup>
       {error && (
         <p className="touch-stepper-error" role="alert">
           {error}
         </p>
       )}
-    </div>
+    </NumberInput>
   );
 }

@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { ArrowRight, Clock, Coins, SlidersHorizontal, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { ChartKey } from "@/components/chart-key";
 import { Heading, time as clock, type Page } from "@/components/dashboard";
 import { KpiCard, KpiGrid, type HaTone } from "@/components/ha-primitives";
@@ -298,32 +299,21 @@ export function BrainPage({
       </KpiGrid>
       {controller.demo && <DemoSwitcher demo={demo} />}
       {narrow && (
-        <div className="brain-mobile-tabs" role="tablist" aria-label="AI assistant sections">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={section === "overview"}
-            onClick={() => setSection("overview")}
-          >
-            Overview
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={section === "decisions"}
-            onClick={() => setSection("decisions")}
-          >
+        <SegmentedControl
+          className="brain-mobile-tabs"
+          data-full=""
+          aria-label="AI assistant sections"
+          value={section}
+          onValueChange={(next) => {
+            if (next) setSection(next as "overview" | "decisions" | "permissions");
+          }}
+        >
+          <SegmentedControlItem value="overview">Overview</SegmentedControlItem>
+          <SegmentedControlItem value="decisions">
             Decisions{log?.entries.length ? ` (${Math.min(log.entries.length, 20)})` : ""}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={section === "permissions"}
-            onClick={() => setSection("permissions")}
-          >
-            Powers
-          </button>
-        </div>
+          </SegmentedControlItem>
+          <SegmentedControlItem value="permissions">Powers</SegmentedControlItem>
+        </SegmentedControl>
       )}
       {(!narrow || section === "overview") && (
       <>

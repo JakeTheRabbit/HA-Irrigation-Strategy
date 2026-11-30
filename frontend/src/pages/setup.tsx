@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import {
   Dialog,
   DialogContent,
@@ -589,35 +590,46 @@ export function Setup({
           </Button>
         }
       />
-      <div className="workspace-tabs" role="tablist" aria-label="Setup view">
-        <button role="tab" aria-selected={tab === "rooms"} onClick={() => setTab("rooms")}>
-          Rooms &amp; mappings
-        </button>
-        <button role="tab" aria-selected={tab === "install"} onClick={() => setTab("install")}>
-          Installation
-        </button>
-      </div>
-      {tab === "rooms" && narrow && (
-        <div className="setup-mobile-sections" role="tablist" aria-label="Setup sections">
+      {!narrow && (
+        <div className="workspace-tabs" role="tablist" aria-label="Setup view">
+          <button role="tab" aria-selected={tab === "rooms"} onClick={() => setTab("rooms")}>
+            Rooms &amp; mappings
+          </button>
+          <button role="tab" aria-selected={tab === "install"} onClick={() => setTab("install")}>
+            Installation
+          </button>
+        </div>
+      )}
+      {narrow && (
+        <SegmentedControl
+          className="setup-mobile-sections"
+          data-full=""
+          aria-label="Setup sections"
+          value={tab === "install" ? "install" : section}
+          onValueChange={(next) => {
+            if (!next) return;
+            if (next === "install") {
+              setTab("install");
+            } else {
+              setTab("rooms");
+              setSection(next as "room" | "hardware" | "zones" | "settings");
+            }
+          }}
+        >
           {(
             [
               ["room", "Room"],
               ["hardware", "Hardware"],
               ["zones", "Zones"],
               ["settings", "Settings"],
+              ["install", "Install"],
             ] as const
           ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={section === id}
-              onClick={() => setSection(id)}
-            >
+            <SegmentedControlItem key={id} value={id}>
               {label}
-            </button>
+            </SegmentedControlItem>
           ))}
-        </div>
+        </SegmentedControl>
       )}
       {tab === "rooms" && connected && (!narrow || section === "room") && (
         <SupplyEditor key={controller.roomId} controller={controller} onDirtyChange={setSupplyDirty} />

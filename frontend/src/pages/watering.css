@@ -384,10 +384,54 @@
 @media (max-width: 720px) {
   .watering {
     gap: 10px;
+    padding: 12px !important;
+  }
+  .wt-phone-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .wt-phone-bar .wt-dayline {
+    flex: 1 1 auto;
+    min-width: 0;
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+  }
+  .wt-phone-bar .wt-dayline > button {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--muted);
+  }
+  .wt-phone-bar .wt-dayline strong {
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wt-phone-bar .wt-dayline span {
+    font-size: var(--text-xs);
+  }
+  .wt-span-seg {
+    flex: none;
+  }
+  .wt-span-seg .ui-seg-item {
+    min-width: 38px;
+    min-height: 36px;
+    padding: 0 8px;
+  }
+  .wt-mode-seg .ui-seg-item {
+    min-height: 36px;
+    padding: 0 10px;
+  }
+  .wt-filters {
+    gap: 6px;
   }
   .wt-chip {
-    min-height: 40px;
-    padding: 0 12px;
+    min-height: 36px;
+    padding: 0 11px;
+    border-radius: 10px;
+    font-size: var(--text-xs);
   }
   .wt-problem-strip li button {
     min-height: 40px;
@@ -485,12 +529,13 @@ button.wt-phone-stat.is-error {
   gap: 5px;
   width: 100%;
   min-height: 60px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
-  border-left: 4px solid var(--primary);
-  border-radius: var(--radius);
+  border-left: 3px solid var(--primary);
+  border-radius: 14px;
   background: var(--surface);
   color: var(--foreground);
+  box-shadow: var(--card-shadow);
   text-align: left;
   font: inherit;
   cursor: pointer;

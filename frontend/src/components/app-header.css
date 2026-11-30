@@ -264,32 +264,37 @@
 @media (max-width: 720px) {
   header.topbar {
     flex-wrap: nowrap;
-    height: 52px;
-    min-height: 52px;
+    height: 54px;
+    min-height: 54px;
     gap: 8px;
-    padding: 0 10px;
+    padding: 0 12px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
   }
   .topbar .mobile-menu {
     display: none;
   }
   .topbar .topbar-ha-menu {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     flex: none;
   }
   .topbar-room-pill {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    min-height: 40px;
-    max-width: 165px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--muted);
+    gap: 7px;
+    min-height: 38px;
+    max-width: 170px;
+    padding: 0 12px;
+    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    border-radius: 10px;
+    background: var(--surface);
     color: var(--foreground);
     font-size: var(--text-sm);
     font-weight: 600;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
     flex: none;
     cursor: pointer;
   }
@@ -381,14 +386,15 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 40px;
+    min-height: 38px;
     padding: 0 11px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    border-radius: 10px;
     background: var(--surface);
     color: var(--foreground);
     font-size: var(--text-xs);
     font-weight: 600;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
     white-space: nowrap;
     cursor: pointer;
   }

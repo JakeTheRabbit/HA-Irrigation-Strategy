@@ -9,6 +9,7 @@ import { KpiCard, KpiGrid } from "@/components/ha-primitives";
 import { NeedsIntegration } from "@/components/needs-integration";
 import { ShotTimeline } from "@/components/shot-timeline";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { formatVolume } from "@/lib/display-units";
 import { useCsEvents } from "@/lib/events";
 import { irrigationMode, pickKey } from "@/lib/facility";
@@ -344,7 +345,22 @@ export function Watering({
   const stageCount = (stage: string) => controller.rooms.filter((room) => stages.get(room.id) === stage).length;
 
   const spanChoices: (12 | 24 | 48)[] = phone ? [12, 24] : [12, 24, 48];
-  const spanToggle = (
+  const spanToggle = phone ? (
+    <SegmentedControl
+      className="wt-span-seg"
+      aria-label="Hours shown"
+      value={String(spanHours)}
+      onValueChange={(next) => {
+        if (next) change({ span: Number(next) as 12 | 24 | 48 });
+      }}
+    >
+      {spanChoices.map((hours) => (
+        <SegmentedControlItem key={hours} value={String(hours)}>
+          {hours}h
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  ) : (
     <div className="wt-span" role="group" aria-label="Hours shown">
       {spanChoices.map((hours) => (
         <button
@@ -424,23 +440,8 @@ export function Watering({
   }, [rows, names]);
   return (
     <>
-      <Heading title="Timeline" description={phone ? undefined : undefined} action={phone ? spanToggle : undefined} />
-      {phone ? (
-        <div className="wt-phone-summary" role="status" data-watering-phone-summary>
-          <span>
-            <strong>{totalShots}</strong> {totalShots === 1 ? "shot" : "shots"}
-          </span>
-          {failedInView > 0 ? (
-            <button type="button" className="wt-phone-stat is-error" onClick={tapFailed}>
-              {failedInView} failed
-            </button>
-          ) : (
-            <span className="wt-phone-stat is-ok">0 failed</span>
-          )}
-          {warnInView > 0 && <span className="wt-phone-stat is-warn">{warnInView} warnings</span>}
-          <span className="wt-phone-stat">{rooms.length === 1 ? rooms[0].name : `${rooms.length} rooms`}</span>
-        </div>
-      ) : (
+      {!phone && <Heading title="Timeline" />}
+      {!phone && (
         <KpiGrid>
           <KpiCard
             icon={Droplets}
@@ -475,26 +476,32 @@ export function Watering({
       )}
       <section className="panel watering" aria-label="Watering timeline" data-watering>
         {phone ? (
-          <div className="wt-dayline" data-watering-day>
-            <button type="button" aria-label="Day before" onClick={() => change({ date: shiftDate(date, -1) })}>
-              <ChevronLeft size={20} />
-            </button>
-            <p>
-              <strong>{dayWords(date)}</strong>
-              <span data-tone={problemWords.length ? "problem" : undefined}>
-                {problems.failed > 0 && (
-                  <button type="button" className="wt-dayfailed" onClick={tapFailed} data-watering-day-failed>
-                    {problems.failed} failed
-                  </button>
-                )}
-                {problems.failed > 0 && problems.warnings > 0 && " · "}
-                {problems.warnings > 0 && `${problems.warnings} warning${problems.warnings === 1 ? "" : "s"}`}
-                {!problemWords.length && (summary.data ? "No problems" : " ")}
-              </span>
-            </p>
-            <button type="button" aria-label="Day after" onClick={() => change({ date: shiftDate(date, 1) })}>
-              <ChevronRight size={20} />
-            </button>
+          <div className="wt-phone-bar" data-watering-day>
+            <div className="wt-dayline">
+              <button type="button" aria-label="Day before" onClick={() => change({ date: shiftDate(date, -1) })}>
+                <ChevronLeft size={18} />
+              </button>
+              <p>
+                <strong>{dayWords(date)}</strong>
+                <span data-tone={problemWords.length ? "problem" : undefined}>
+                  {totalShots} {totalShots === 1 ? "shot" : "shots"}
+                  {problems.failed > 0 && (
+                    <>
+                      {" · "}
+                      <button type="button" className="wt-dayfailed" onClick={tapFailed} data-watering-day-failed>
+                        {problems.failed} failed
+                      </button>
+                    </>
+                  )}
+                  {problems.warnings > 0 && ` · ${problems.warnings} warn`}
+                  {!problemWords.length && " · 0 failed"}
+                </span>
+              </p>
+              <button type="button" aria-label="Day after" onClick={() => change({ date: shiftDate(date, 1) })}>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+            {spanToggle}
           </div>
         ) : (
           <div className="wt-days">
@@ -531,24 +538,24 @@ export function Watering({
 
         <div className="wt-filters">
           {phone && (
-            <div className="wt-mode-toggle" role="group" aria-label="View mode" data-watering-mode>
-              <button
-                type="button"
-                aria-pressed={mobileMode === "feed"}
-                onClick={() => setMobileMode("feed")}
-              >
+            <SegmentedControl
+              className="wt-mode-seg"
+              aria-label="View mode"
+              data-watering-mode=""
+              value={mobileMode}
+              onValueChange={(next) => {
+                if (next === "feed" || next === "timeline") setMobileMode(next);
+              }}
+            >
+              <SegmentedControlItem value="feed">
                 <List size={14} aria-hidden="true" />
                 Feed
-              </button>
-              <button
-                type="button"
-                aria-pressed={mobileMode === "timeline"}
-                onClick={() => setMobileMode("timeline")}
-              >
+              </SegmentedControlItem>
+              <SegmentedControlItem value="timeline">
                 <SlidersHorizontal size={14} aria-hidden="true" />
                 Strip
-              </button>
-            </div>
+              </SegmentedControlItem>
+            </SegmentedControl>
           )}
           {!linked.length && controller.rooms.length > 1 && (
             <button type="button" className="wt-chip" aria-pressed={!!q.all} onClick={() => change({ all: !q.all })} data-watering-all>

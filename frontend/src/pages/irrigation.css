@@ -79,18 +79,13 @@
     padding: 6px 12px;
     font-size: var(--text-base, 15px);
   }
-  /* PageTabs already switches between Targets and Grow plan on mobile; hide the duplicate inner switcher. */
-  .irrigation-context .zone-switcher {
+  /* PageTabs already switches between Targets and Grow plan on mobile; hide the duplicate inner switcher & prose boilerplate. */
+  .irrigation-context .zone-switcher,
+  .irrigation-source {
     display: none;
   }
   .irrigation-canvas {
     margin-bottom: 10px;
-  }
-  .irrigation-source {
-    padding: 6px 10px;
-    margin-bottom: 8px;
-    font-size: var(--text-xs);
-    line-height: 1.35;
   }
 }
 
