@@ -267,7 +267,7 @@
 .wt-pop {
   z-index: 60;
   width: min(360px, calc(100vw - 24px));
-  max-height: var(--radix-popover-content-available-height);
+  max-height: min(75vh, var(--available-height, 75vh));
   overflow: auto;
   padding: 16px;
   border: 1px solid var(--border);

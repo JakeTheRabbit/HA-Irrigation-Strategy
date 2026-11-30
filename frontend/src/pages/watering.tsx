@@ -1,5 +1,5 @@
 import { AlertTriangle, ChevronLeft, ChevronRight, Droplets, Layers, TriangleAlert, X } from "lucide-react";
-import { Popover } from "radix-ui";
+import { Popover, PopoverClose, PopoverContent } from "@/components/ui/popover";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { toast } from "sonner";
 import { AlertCodeText, CodeLink, extractAlertCodes } from "@/components/alert-code-text";
@@ -636,42 +636,37 @@ export function Watering({
         </div>
       </section>
 
-      <Popover.Root open={!!open} onOpenChange={(next) => !next && setOpen(null)}>
-        <Popover.Anchor virtualRef={{ current: open?.anchor ?? null }} />
-        <Popover.Portal>
-          {shown && open && (
-            <Popover.Content
-              className="wt-pop"
-              aria-label={`${where(shown)}, ${clock(shown.start, timeZone)}`}
-              side={phone ? "bottom" : "right"}
-              align="start"
-              sideOffset={8}
-              collisionPadding={12}
-              onCloseAutoFocus={(event) => {
+      <Popover open={!!open} onOpenChange={(next) => !next && setOpen(null)}>
+        {shown && open && (
+          <PopoverContent
+            className="wt-pop"
+            aria-label={`${where(shown)}, ${clock(shown.start, timeZone)}`}
+            anchor={open.anchor}
+            side={phone ? "bottom" : "right"}
+            align="start"
+            sideOffset={8}
+            collisionPadding={12}
+            finalFocus={() => (open.anchor.isConnected ? open.anchor : null)}
+          >
+            <BlockDetails
+              block={shown}
+              where={where(shown)}
+              when={dayKey(shown.start, timeZone) === today ? "Today" : dayLabel(shown.start, timeZone)}
+              timeZone={timeZone}
+              href={zoneHref(window.location.search, shown.roomId, shown.zone)}
+              busy={busy}
+              note={note}
+              onOpenZone={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
                 event.preventDefault();
-                open.anchor.isConnected && open.anchor.focus();
+                goZone(shown, "zone");
               }}
-            >
-              <BlockDetails
-                block={shown}
-                where={where(shown)}
-                when={dayKey(shown.start, timeZone) === today ? "Today" : dayLabel(shown.start, timeZone)}
-                timeZone={timeZone}
-                href={zoneHref(window.location.search, shown.roomId, shown.zone)}
-                busy={busy}
-                note={note}
-                onOpenZone={(event) => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-                  event.preventDefault();
-                  goZone(shown, "zone");
-                }}
-                onSkip={() => void skip(shown)}
-                onHistory={() => goZone(shown, "history/explorer")}
-              />
-            </Popover.Content>
-          )}
-        </Popover.Portal>
-      </Popover.Root>
+              onSkip={() => void skip(shown)}
+              onHistory={() => goZone(shown, "history/explorer")}
+            />
+          </PopoverContent>
+        )}
+      </Popover>
     </>
   );
 }
@@ -729,9 +724,9 @@ function BlockDetails({
           </small>
           <strong>{time}</strong>
         </div>
-        <Popover.Close className="wt-pop-close" aria-label="Close">
+        <PopoverClose className="wt-pop-close" aria-label="Close">
           <X size={18} />
-        </Popover.Close>
+        </PopoverClose>
       </div>
       <p className="wt-pop-status" data-glyph={block.glyph} data-running={block.running || undefined}>
         {statusLine(block)}

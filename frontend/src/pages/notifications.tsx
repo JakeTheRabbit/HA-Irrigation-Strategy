@@ -4,7 +4,7 @@ import { NotificationPredictions } from "@/components/notification-predictions";
 import { CanonicalControls } from "@/components/canonical-controls";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AlertTriangle, ChevronDown, LoaderCircle, Plus, Send, Trash2 } from "lucide-react";
-import { Popover } from "radix-ui";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -150,29 +150,26 @@ function KindCoverage({ kind }: { kind: NotifyKind }) {
 /** A column heading: opened by a click or tap, it says what the kind covers. */
 function KindHeading({ kind }: { kind: NotifyKind }) {
   return (
-    <Popover.Root>
-      <Popover.Trigger asChild>
+    <Popover>
+      <PopoverTrigger asChild>
         <button type="button" className="notify-kind-trigger">
           {kind.name}
           <ChevronDown size={10} aria-hidden="true" />
         </button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        {/* Long enough to scroll on a short screen: keyboard-focusable so arrow keys can scroll it. */}
-        <Popover.Content
-          className="notify-kind-popover"
-          aria-label={kind.name}
-          tabIndex={0}
-          side="bottom"
-          align="center"
-          sideOffset={6}
-          collisionPadding={12}
-        >
-          <strong className="notify-kind-name">{kind.name}</strong>
-          <KindCoverage kind={kind} />
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverTrigger>
+      <PopoverContent
+        className="notify-kind-popover"
+        aria-label={kind.name}
+        tabIndex={0}
+        side="bottom"
+        align="center"
+        sideOffset={6}
+        collisionPadding={12}
+      >
+        <strong className="notify-kind-name">{kind.name}</strong>
+        <KindCoverage kind={kind} />
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -1166,18 +1163,16 @@ export function Notifications({
       <Dialog open={adding > 0} onOpenChange={(open) => !open && setAdding(0)}>
         <DialogContent
           className="review-dialog"
-          onCloseAutoFocus={(event) => {
-            // Added: carry on from the new row's first tick.
+          finalFocus={() => {
             const service = added.current;
             added.current = null;
+            if (!service) return null;
             const box = [
               ...document.querySelectorAll<HTMLInputElement>(
                 `[data-notify-row="${service}"] input, [data-notify-card="${service}"] input`,
               ),
             ].find((input) => input.offsetParent !== null && !input.disabled);
-            if (!service || !box) return;
-            event.preventDefault();
-            box.focus();
+            return box ?? null;
           }}
         >
           <DialogHeader>

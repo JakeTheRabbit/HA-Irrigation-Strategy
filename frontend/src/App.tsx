@@ -201,12 +201,17 @@ export default function App() {
             .find((element) => element?.getClientRects().length) ?? null;
         if (!landed) return false;
         const target = landed;
-        // A control inside a folded group (Setup's limits) is shown by opening the group.
+        // A control inside a folded group (Setup's limits or a collapsed feature card) opens first.
         let fold = target.closest("details");
         while (fold) {
           fold.open = true;
           fold = fold.parentElement?.closest("details") ?? null;
         }
+        const collapsible = target.closest<HTMLElement>('[data-slot="collapsible"]');
+        const trigger = collapsible?.querySelector<HTMLButtonElement>(
+          '[data-slot="collapsible-trigger"][aria-expanded="false"]',
+        );
+        trigger?.click();
         target.setAttribute("data-feature-focus", id);
         if (!target.matches("a[href], button, input, select, textarea, [tabindex]"))
           target.setAttribute("tabindex", "-1");

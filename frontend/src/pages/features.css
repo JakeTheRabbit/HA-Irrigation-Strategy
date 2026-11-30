@@ -247,23 +247,25 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  width: 100%;
   padding: 12px 18px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
   cursor: pointer;
-  list-style: none;
-}
-.canonical-summary::-webkit-details-marker {
-  display: none;
 }
 .canonical-summary-text {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
-.canonical-summary-text h2 {
-  margin: 0;
+.canonical-summary-title {
   font-size: var(--text-sm);
   font-weight: 600;
 }
-.canonical-summary-text p {
-  margin: 2px 0 0;
+.canonical-summary-help {
+  margin-top: 2px;
   font-size: var(--text-xs, 0.78rem);
   color: var(--muted-foreground);
 }
@@ -284,11 +286,50 @@
   font-size: var(--text-xs, 0.75rem);
   transition: transform 0.15s ease;
 }
-.canonical-collapsible[open] .canonical-summary-badge::after {
+.canonical-summary[data-open] .canonical-summary-badge::after,
+.canonical-collapsible[data-open] .canonical-summary-badge::after {
   transform: rotate(90deg);
 }
 .canonical-collapsible-body {
   padding: 0 18px 14px;
+}
+.canonical-collapsible-body[hidden] {
+  display: none;
+}
+.features-control [data-slot="switch"] {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 14%, var(--surface));
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.features-control [data-slot="switch-thumb"] {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  transition: transform 0.15s;
+}
+.features-control [data-slot="switch"][data-checked] {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.features-control [data-slot="switch"][data-checked] [data-slot="switch-thumb"] {
+  transform: translateX(20px);
+}
+.features-control [data-slot="switch"][data-disabled],
+.features-control [data-slot="switch"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 .features-control input[role="switch"] {
   appearance: none;

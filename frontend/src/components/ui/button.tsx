@@ -1,7 +1,7 @@
 import * as React from "react";
+import { Button as UiButton } from "@ui-sdk/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
-import { Slot } from "radix-ui";
 
 const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -35,26 +35,50 @@ const buttonVariants = cva(
   },
 );
 
+type ButtonProps = Omit<React.ComponentProps<"button">, "onClick"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean;
+    onClick?: (event: React.MouseEvent<HTMLElement>, ...rest: unknown[]) => unknown;
+    "data-agent-confirm"?: string;
+    "data-agent-hidden"?: boolean | "";
+  };
+
 function Button({
   className,
   variant = "default",
   size = "default",
   asChild = false,
+  type = "button",
+  children,
   ...props
-}: React.ComponentProps<"button"> &
-  VariantProps<typeof buttonVariants> & {
-    asChild?: boolean;
-  }) {
-  const Comp = asChild ? Slot.Root : "button";
+}: ButtonProps) {
+  const classes = cn(buttonVariants({ variant, size, className }));
+
+  if (asChild && React.isValidElement(children)) {
+    const child = children as React.ReactElement<{ children?: React.ReactNode }>;
+    return (
+      <UiButton
+        data-variant={variant}
+        data-size={size}
+        className={classes}
+        render={React.cloneElement(child, undefined, undefined)}
+        {...props}
+      >
+        {child.props.children}
+      </UiButton>
+    );
+  }
 
   return (
-    <Comp
-      data-slot="button"
+    <UiButton
+      type={type}
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={classes}
       {...props}
-    />
+    >
+      {children}
+    </UiButton>
   );
 }
 

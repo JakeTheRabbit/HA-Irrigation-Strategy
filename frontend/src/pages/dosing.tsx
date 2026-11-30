@@ -206,14 +206,11 @@ function RequestDialog({
     <Dialog open={!!review} onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent
         className="review-dialog"
-        onCloseAutoFocus={(event) => {
-          // The button that opened it may be gone (Make a batch becomes Stop the batch): go on
-          // from the line that follows the request instead.
+        finalFocus={() => {
           const line = document.querySelector<HTMLElement>("[data-request-stage]");
-          if (!sent.current || !line) return;
+          if (!sent.current || !line) return null;
           sent.current = false;
-          event.preventDefault();
-          line.focus({ preventScroll: true });
+          return line;
         }}
       >
         <DialogHeader>
@@ -248,6 +245,11 @@ function RequestDialog({
           <Button
             variant={shown?.stop ? "destructive" : "default"}
             disabled={busy || !["live", "demo"].includes(controller.connection)}
+            data-agent-confirm={
+              shown
+                ? `${shown.title} in ${controller.room.room.name}`
+                : `Send dosing request in ${controller.room.room.name}`
+            }
             onClick={() => void send()}
           >
             {busy && <LoaderCircle className="spin" size={16} />}

@@ -172,51 +172,54 @@ export function SafetySwitches({ controller }: { controller: Controller }) {
     watering === true ? "Watering on" : watering === false ? "Watering off" : "Watering unknown";
   return (
     <div className="safety-switches" role="group" aria-label={`${room.room.name} safety switches`}>
-      <button
-        type="button"
-        id="config-engine"
-        className="safety-switch"
-        data-safety="watering"
-        data-state={wateringState}
-        aria-label={
-          watering === null
-            ? `${wateringWords}: the switch is unavailable`
-            : `${wateringWords}: ${watering ? "switch watering off…" : "switch watering on…"}`
-        }
-        title={
-          watering === null
-            ? "This room's watering switch is missing or unavailable in Home Assistant."
-            : watering
-              ? "The controller can water this room. Set the switch to off, and the controller gives no shots."
-              : "The controller opens no valve in this room. Set the switch to on, and the controller can water again."
-        }
-        disabled={
-          !room.engine.entityId ||
-          watering === null ||
-          !["live", "demo"].includes(controller.connection)
-        }
-        onClick={() => setReview("watering")}
-      >
-        <Droplets size={15} aria-hidden="true" />
-        <span className="safety-switch-dot" aria-hidden="true" />
-        <span className="safety-switch-text">
-          {wateringWords}
-          {/* A phone has no "Controls for" label beside the switches: the room rides in each. */}
-          <span className="safety-switch-room">: {room.room.name}</span>
-        </span>
-      </button>
-      <button
-        type="button"
-        className="safety-switch"
-        data-safety="stop-all"
-        aria-label={`Stop ${room.room.name}: all water in this room…`}
-        title="Sets the kill switch to off, then every pump and valve of this room to off. Works when the controller app is stopped."
-        disabled={!["live", "demo"].includes(controller.connection)}
-        onClick={() => setReview("stop")}
-      >
-        <OctagonX size={15} aria-hidden="true" />
-        <span className="safety-switch-text">Stop {room.room.name}</span>
-      </button>
+        <Button
+          variant="ghost"
+          size="sm"
+          id="config-engine"
+          className="safety-switch"
+          data-safety="watering"
+          data-state={wateringState}
+          data-agent-confirm={`Change watering kill switch for ${room.room.name}`}
+          aria-label={
+            watering === null
+              ? `${wateringWords}: the switch is unavailable`
+              : `${wateringWords}: ${watering ? "switch watering off…" : "switch watering on…"}`
+          }
+          title={
+            watering === null
+              ? "This room's watering switch is missing or unavailable in Home Assistant."
+              : watering
+                ? "The controller can water this room. Set the switch to off, and the controller gives no shots."
+                : "The controller opens no valve in this room. Set the switch to on, and the controller can water again."
+          }
+          disabled={
+            !room.engine.entityId ||
+            watering === null ||
+            !["live", "demo"].includes(controller.connection)
+          }
+          onClick={() => setReview("watering")}
+        >
+          <Droplets size={15} aria-hidden="true" />
+          <span className="safety-switch-dot" aria-hidden="true" />
+          <span className="safety-switch-text">
+            {wateringWords}
+            <span className="safety-switch-room">: {room.room.name}</span>
+          </span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="safety-switch"
+          data-safety="stop-all"
+          data-agent-confirm={`Stop all pumps and valves in ${room.room.name}`}
+          aria-label={`Stop ${room.room.name}: all water in this room…`}
+          title="Sets the kill switch to off, then every pump and valve of this room to off. Works when the controller app is stopped."
+          disabled={!["live", "demo"].includes(controller.connection)}
+          onClick={() => setReview("stop")}
+        >
+          <OctagonX size={15} aria-hidden="true" />
+          <span className="safety-switch-text">Stop {room.room.name}</span>
+        </Button>
       <ReviewDialog
         open={review === "stop"}
         onOpenChange={(open) => setReview(open ? "stop" : null)}

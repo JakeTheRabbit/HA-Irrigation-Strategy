@@ -1,10 +1,9 @@
 import { useEffect, useRef } from "react";
+import { Tabs, TabsList, TabsTab } from "@ui-sdk/react/tabs";
 import { NAV_TREE } from "@/lib/nav-tree";
 import { sectionOf, type Page, type Section } from "@/lib/routes";
 import "./page-tabs.css";
 
-/** The eight workspaces and their horizontal view tabs, shown consistently on both desktop and
- * phone so every section has one clear top-level tab bar. */
 export const SECTION_LABELS = Object.fromEntries(
   NAV_TREE.map((group) => [group.section, group.label]),
 ) as Record<Section, string>;
@@ -13,13 +12,11 @@ export const TABS = Object.fromEntries(
   NAV_TREE.map((group) => [group.section, group.items]),
 ) as Record<Section, { page: Page; label: string; short?: string }[]>;
 
-/** Pages reached via drill-in rather than a fixed tab. */
 const OFF_MENU_LABELS: Partial<Record<Page, string>> = {
   zone: "Zone",
   "history/drivers": "Dryback drivers",
 };
 
-/** A page's display title, for the mobile topbar and window title. */
 export function pageLabel(page: Page): string {
   return (
     OFF_MENU_LABELS[page] ??
@@ -37,20 +34,17 @@ export function PageTabs({
 }: {
   page: Page;
   navigate: (page: Page) => void;
-  /** A count beside a tab: unsaved changes waiting on it. */
   badges?: Partial<Record<Page, number>>;
-  /** Selected room name shown on the Overview › Room tab. */
   roomName?: string;
-  /** Active zone name when drilled into a Zone view. */
   zoneName?: string;
 }) {
   const section = sectionOf(page);
   const baseTabs = TABS[section];
-  const row = useRef<HTMLElement>(null);
+  const row = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const nav = row.current;
-    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    const active = nav?.querySelector<HTMLElement>('[data-selected], [aria-current="page"]');
     if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return;
     nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
   }, [page]);
@@ -73,24 +67,34 @@ export function PageTabs({
   if (tabs.length < 2) return null;
 
   return (
-    <nav
-      ref={row}
-      className="page-tabs"
-      data-section={section}
-      aria-label={`${SECTION_LABELS[section]} pages`}
+    <Tabs
+      value={page}
+      onValueChange={(next) => {
+        if (next && next !== page) navigate(next as Page);
+      }}
     >
-      {tabs.map((tab) => (
-        <button
-          type="button"
-          key={tab.page}
-          aria-current={tab.page === page ? "page" : undefined}
-          onClick={() => navigate(tab.page)}
-        >
-          <span className="page-tab-full">{tab.label}</span>
-          <span className="page-tab-short">{tab.short ?? tab.label}</span>
-          {!!badges[tab.page] && <i className="page-tab-count">{badges[tab.page]}</i>}
-        </button>
-      ))}
-    </nav>
+      <TabsList
+        ref={row}
+        className="page-tabs"
+        data-section={section}
+        aria-label={`${SECTION_LABELS[section]} pages`}
+      >
+        {tabs.map((tab) => (
+          <TabsTab
+            key={tab.page}
+            value={tab.page}
+            aria-current={tab.page === page ? "page" : undefined}
+          >
+            <span className="page-tab-full">{tab.label}</span>
+            <span className="page-tab-short">{tab.short ?? tab.label}</span>
+            {badges[tab.page] ? (
+              <em className="page-tab-count" aria-label={`${badges[tab.page]} unsaved`}>
+                {badges[tab.page]}
+              </em>
+            ) : null}
+          </TabsTab>
+        ))}
+      </TabsList>
+    </Tabs>
   );
 }

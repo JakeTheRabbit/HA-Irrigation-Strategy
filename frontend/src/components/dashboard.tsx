@@ -563,6 +563,7 @@ export function ReviewDialog({
               controller.connection === "offline" ||
               controller.connection === "connecting"
             }
+            data-agent-confirm={`${title} in ${controller.room.room.name}`}
             onClick={apply}
           >
             {busy && <LoaderCircle className="spin" size={16} />}

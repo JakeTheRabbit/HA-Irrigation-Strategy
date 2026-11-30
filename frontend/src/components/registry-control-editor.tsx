@@ -1,3 +1,4 @@
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Input } from "@/components/ui/input";
 import { isDefault, type ControlRow, type Cell, type Value } from "@/lib/features";
 import { settingWords } from "@/lib/setting-words";
@@ -48,14 +49,14 @@ export function ControlEditor({
     const unit = String(cell.entity.attributes.unit_of_measurement || "");
     if (row.control.domain === "switch") {
       return (
-        <input
-          type="checkbox"
-          role="switch"
+        <Switch
           aria-label={`${label} ${zoneName(cell.zone)}`}
           checked={value === true}
           disabled={readOnly}
-          onChange={(e) => onChange(cell, e.target.checked)}
-        />
+          onCheckedChange={(checked) => onChange(cell, checked)}
+        >
+          <SwitchThumb />
+        </Switch>
       );
     }
     if (row.control.domain === "select") {

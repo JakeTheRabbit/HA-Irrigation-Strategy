@@ -45,10 +45,22 @@
   font-size: var(--text-xs);
 }
 /* The palette: a modal box near the top, a search field over at most twelve places. */
+.command-palette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 0.5);
+}
 .command-palette {
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 51;
+  display: flex;
+  flex-direction: column;
   width: min(600px, calc(100vw - 32px));
   max-height: min(560px, calc(100vh - 32px));
-  margin: 12vh auto auto;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -56,13 +68,6 @@
   background: var(--surface);
   color: var(--foreground);
   box-shadow: 0 18px 48px rgb(0 0 0 / 0.35);
-}
-.command-palette[open] {
-  display: flex;
-  flex-direction: column;
-}
-.command-palette::backdrop {
-  background: rgb(0 0 0 / 0.5);
 }
 .command-palette-input {
   flex: none;
@@ -77,13 +82,13 @@
   font-size: var(--text-md);
   outline: none;
 }
-.command-palette ul {
+.command-palette-list {
   margin: 0;
   padding: 6px;
   overflow-y: auto;
-  list-style: none;
+  max-height: min(480px, calc(100vh - 120px));
 }
-.command-palette li {
+.command-palette-item {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -93,7 +98,8 @@
   border-radius: 8px;
   cursor: pointer;
 }
-.command-palette li[aria-selected="true"] {
+.command-palette-item[data-highlighted],
+.command-palette-item[aria-selected="true"] {
   background: var(--muted);
 }
 .command-palette-label {

@@ -1,5 +1,9 @@
 import { useProbeComparisons } from "@/lib/probe-history";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
 import { Check, CircleAlert, Download, LoaderCircle, Plus, SlidersHorizontal } from "lucide-react";
 import { probeGaps } from "@/lib/hmi";
 import {
@@ -1511,24 +1515,33 @@ export function RoomExplorer({ controller, zone }: { controller: Controller; zon
         </div>
       </header>
       <div className="explorer-toolbar">
-        <div className="explorer-ranges" role="group" aria-label="Range">
+        <SegmentedControl
+          className="explorer-ranges"
+          aria-label="Range"
+          value={custom ? "custom" : choice.range}
+          onValueChange={(next) => {
+            if (!next) return;
+            if (next === "custom") {
+              setCustom(true);
+              return;
+            }
+            setCustom(false);
+            setChoice({ range: next as typeof choice.range, from: null, to: null });
+          }}
+        >
           {EXPLORER_RANGES.map((range) => (
-            <button
-              type="button"
+            <SegmentedControlItem
               key={range.id}
+              value={range.id}
               aria-pressed={range.id === "custom" ? choice.range === "custom" || custom : choice.range === range.id}
               aria-expanded={range.id === "custom" ? custom : undefined}
               disabled={range.id === "run" && runs !== null && !run}
-              onClick={() => {
-                if (range.id === "custom") return setCustom((open) => !open);
-                setCustom(false);
-                setChoice({ range: range.id, from: null, to: null });
-              }}
+              onClick={range.id === "custom" ? () => setCustom((open) => !open) : undefined}
             >
               {range.label}
-            </button>
+            </SegmentedControlItem>
           ))}
-        </div>
+        </SegmentedControl>
         <span className="explorer-range-text" data-range-text>
           {data ? explorerRangeText(data, now, timeZone) : "Set a valid range"}
         </span>

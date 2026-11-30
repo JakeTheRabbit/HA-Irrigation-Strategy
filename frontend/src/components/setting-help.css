@@ -12,14 +12,14 @@
 }
 .setting-help-trigger:hover,
 .setting-help-trigger:focus-visible,
-.setting-help-trigger[data-state="open"] {
+.setting-help-trigger[data-open] {
   background: var(--muted);
   color: var(--foreground);
 }
 .setting-help {
   z-index: 50;
   width: min(420px, calc(100vw - 24px));
-  max-height: min(70vh, var(--radix-popover-content-available-height, 70vh));
+  max-height: min(70vh, var(--available-height, 70vh));
   overflow-y: auto;
   padding: 14px 16px;
   border: 1px solid var(--border);

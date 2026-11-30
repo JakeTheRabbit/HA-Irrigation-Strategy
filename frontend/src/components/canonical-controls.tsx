@@ -1,4 +1,9 @@
 import { useLayoutEffect, useState } from "react";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
 import { Button } from "@/components/ui/button";
 import { ReviewDialog, type ReviewItem } from "@/components/dashboard";
 import { ControlEditor } from "@/components/registry-control-editor";
@@ -113,22 +118,24 @@ export function CanonicalControls({
         );
         if (collapsible) {
           return (
-            <details
+            <Collapsible
               key={f.feature.id}
               id={`config-${f.feature.id}`}
               className="panel workspace-card canonical-card canonical-collapsible"
-              open={hasFeatureDirty || undefined}
+              defaultOpen={hasFeatureDirty}
               tabIndex={-1}
             >
-              <summary className="canonical-summary">
-                <div className="canonical-summary-text">
-                  <h2>{title}</h2>
-                  <p>{f.feature.help}</p>
-                </div>
+              <CollapsibleTrigger className="canonical-summary">
+                <span className="canonical-summary-text">
+                  <span className="canonical-summary-title">{title}</span>
+                  <span className="canonical-summary-help">{f.feature.help}</span>
+                </span>
                 <span className="canonical-summary-badge">Off</span>
-              </summary>
-              <div className="canonical-collapsible-body">{body}</div>
-            </details>
+              </CollapsibleTrigger>
+              <CollapsiblePanel keepMounted className="canonical-collapsible-body">
+                {body}
+              </CollapsiblePanel>
+            </Collapsible>
           );
         }
         return (

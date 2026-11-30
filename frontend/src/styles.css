@@ -1,3 +1,4 @@
+@layer ui-sdk;
 @import "tailwindcss";
 @custom-variant dark (&:is(.dark *));
 @theme inline {
@@ -60,6 +61,19 @@
   --input: var(--border);
   --ring: var(--primary);
   --radius: var(--ha-native-radius, 12px);
+  --ui-background: var(--surface);
+  --ui-foreground: var(--foreground);
+  --ui-muted: var(--muted);
+  --ui-muted-foreground: var(--muted-foreground);
+  --ui-border: var(--border);
+  --ui-input: var(--border);
+  --ui-primary: var(--primary);
+  --ui-primary-foreground: var(--primary-foreground);
+  --ui-destructive: var(--destructive);
+  --ui-ring: var(--ring);
+  --ui-ring-border: var(--ring);
+  --ui-radius: var(--radius);
+  --ui-font-sans: var(--ha-native-font, Roboto, "Noto Sans", Arial, sans-serif);
   --canvas: var(--background);
   --warning: var(--native-warning-default);
   /* --warning is for TEXT (dark enough to read on a light card). Fills, borders, bars and dots

@@ -149,7 +149,7 @@
 }
 .notify-kind-trigger:hover,
 .notify-kind-trigger:focus-visible,
-.notify-kind-trigger[data-state="open"] {
+.notify-kind-trigger[data-open] {
   background: var(--muted);
   color: var(--foreground);
 }
@@ -224,7 +224,7 @@
 .notify-kind-popover {
   z-index: 50;
   width: min(360px, calc(100vw - 24px));
-  max-height: min(60vh, var(--radix-popover-content-available-height, 60vh));
+  max-height: min(60vh, var(--available-height, 60vh));
   overflow-y: auto;
   padding: 12px 14px;
   border: 1px solid var(--border);

@@ -1,10 +1,13 @@
 import { StrictMode, Component, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { initUiAgent } from "@/lib/ui-agent";
 import { Toaster } from "sonner";
 import App from "./App";
 import "./styles.css";
 import "./workspace.css";
+
+initUiAgent();
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
