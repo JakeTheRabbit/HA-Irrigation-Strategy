@@ -25,6 +25,8 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
 
+from .notify_catalog import INFO
+
 MAX_SPAN = timedelta(hours=48)
 SPAN_REFUSED = "timeline span is at most 48 h"
 MAX_DAYS = 14
@@ -428,8 +430,8 @@ def build(
 def summarise(events, days, *, rooms, tz, now=None) -> list[dict]:
     """[{date, rooms: [{room_id, shots, failed, warnings, held, queued}]}] for each of `days` (YYYY-MM-DD, each
     once), each block counted on the local (`tz`) day it started. failed: error blocks; warnings: warning shots and
-    alerts (held and queued have their own counts; a running shot is a shot). Raises ValueError for more than 14
-    days."""
+    non-info alerts that do not duplicate an already-counted failed shot on the same room/zone/code (held and
+    queued have their own counts; a running shot is a shot). Raises ValueError for more than 14 days."""
     wanted = list(dict.fromkeys(check_days(days)))
     now = at(now, tz) if now is not None else datetime.now(UTC)
     counts = {
@@ -437,7 +439,13 @@ def summarise(events, days, *, rooms, tz, now=None) -> list[dict]:
         for d in wanted
         for r in rooms
     }
-    for room_id, _, block in _blocks(events, now):
+    blocks = _blocks(events, now)
+    failed_shots = [
+        (r, z, b["code"], b["end"] or b["start"])
+        for r, z, b in blocks
+        if b["kind"] == "shot" and b["status"] == "error" and b["code"]
+    ]
+    for room_id, zone, block in blocks:
         row = counts.get((block["start"].astimezone(tz).date(), room_id))
         if row is None:
             continue
@@ -449,6 +457,18 @@ def summarise(events, days, *, rooms, tz, now=None) -> list[dict]:
         elif status == "error":
             row["failed"] += 1
         elif status == "warning":
+            if kind == "alert":
+                code = block["code"]
+                if code in INFO:
+                    continue
+                if code and any(
+                    r == room_id
+                    and z == zone
+                    and c == code
+                    and abs((block["start"] - t).total_seconds()) <= 120
+                    for r, z, c, t in failed_shots
+                ):
+                    continue
             row["warnings"] += 1
     return [
         {

@@ -770,7 +770,7 @@ TEST_SHOT_S = 10  # how long a zone's Test Shot waters it
 # The site's supply (the integration's site store, G1): the pumps, their output and the zones' demand. With one saved,
 # the zones that fire in a pass take turns at their pump, rescues first (_pump_line); none saved, as before.
 SUPPLY_SENSOR = "sensor.crop_steering_supply_config"
-QUEUE_ALERT_S = 600  # CS-214 once a zone has waited this long for its turn at the pump (it still waters)
+QUEUE_ALERT_S = 1200  # CS-214 once a zone has waited >20 min for its pump (normal 3-zone single-pump pass is ~13–15 min)
 LINE_SET_TIMEOUT_S = 2  # the queue and pump load are written between shots: a slow Home Assistant waits this long
 # G4, flow reconciliation (_flow_meter): a zone's flow meter in the supply, read before its pump opens and after its
 # close reads back; one that does not answer in this long reconciles nothing, and the shot runs as before.

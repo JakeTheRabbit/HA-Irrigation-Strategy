@@ -726,3 +726,37 @@ def test_shared_pump_load_is_clipped_to_the_window():
     )
     times = [datetime.fromisoformat(p["t"]) for p in out["rooms"][0]["pump_load"]]
     assert times and all(since <= t <= until for t in times)
+
+
+def test_summarise_skips_info_alerts_and_failed_shot_duplicates():
+    at = datetime(2026, 10, 22, 8, 0, tzinfo=NZ)
+    intent = new_id()
+    events = [
+        _ev("shot.started", at, zone=1, intent=intent),
+        _ev(
+            "shot.aborted",
+            at + timedelta(seconds=60),
+            zone=1,
+            intent=intent,
+            outcome="aborted",
+            code="CS-307",
+        ),
+        # Companion alert emitted alongside the aborted shot: must not double-count as a warning.
+        _ev("alert.raised", at + timedelta(seconds=61), zone=1, code="CS-307"),
+        # Info-severity advisories must not inflate the problem count.
+        _ev("alert.raised", at + timedelta(minutes=5), zone=1, code="CS-705"),
+        _ev("alert.raised", at + timedelta(minutes=6), zone=2, code="CS-205"),
+        # A genuine warning alert still counts.
+        _ev("alert.raised", at + timedelta(minutes=10), zone=2, code="CS-704"),
+    ]
+    (day,) = timeline.summarise(events, ["2026-10-22"], rooms=[F2], tz=NZ, now=NOW)
+    assert day["rooms"] == [
+        {
+            "room_id": F2,
+            "shots": 1,
+            "failed": 1,
+            "warnings": 1,
+            "held": 0,
+            "queued": 0,
+        }
+    ]

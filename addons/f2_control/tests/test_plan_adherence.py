@@ -172,20 +172,25 @@ def test_a_plan_ending_is_said_at_three_days_and_again_at_one():
 
 
 # ---------------------------------------------------------------- D7: a hand edit is advised, never overwritten
-def test_a_number_changed_by_hand_while_the_plan_runs_is_advised_once_a_photoperiod():
+def test_a_number_changed_by_hand_while_the_plan_runs_is_advised_once_per_edit():
     adh = A.fresh()
     assert classes(view(), adh) == []  # the baseline
     edited = {"number.crop_steering_zone_1_p2_shot_size": 6.0, "number.crop_steering_zone_2_p2_shot_size": 5.0}
     [d] = A.detect(view(natives=edited), adh)
-    assert d.cls == "shadowed_edit" and d.zone == 1 and d.ask
+    assert d.cls == "shadowed_edit" and d.zone == 1 and d.ask and d.once
     assert "changed to 6 %" in d.line and "keeps it at 5 %" in d.line
     assert d.suggestions[0].startswith("Your change to the maintenance shot size on zone 1 has no effect")
     A.raised(adh, d, TODAY)
     [again] = A.detect(view(natives=edited), adh)
     assert not A.due(adh, again, TODAY)
+    # Same untouched value next photoperiod: still shown on the panel, but does not re-spam CS-713 every day.
     tomorrow = later(1, natives=edited)
     [next_day] = A.detect(tomorrow, adh)
-    assert A.due(adh, next_day, tomorrow.expected_day)
+    assert not A.due(adh, next_day, tomorrow.expected_day)
+    # A new edit to a different value alerts once again.
+    re_edited = {"number.crop_steering_zone_1_p2_shot_size": 7.0, "number.crop_steering_zone_2_p2_shot_size": 5.0}
+    [changed] = A.detect(later(1, natives=re_edited), adh)
+    assert A.due(adh, changed, tomorrow.expected_day)
     assert classes(view(natives=dict(view().natives)), adh) == []  # set back: nothing to say
 
 
