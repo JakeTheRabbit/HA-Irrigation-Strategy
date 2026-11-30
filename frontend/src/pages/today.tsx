@@ -23,6 +23,7 @@ import {
   type SteeringTone,
 } from "@/components/steering-lane";
 import { ChartKey } from "@/components/chart-key";
+import { QuickEditSheet } from "@/components/quick-edit-sheet";
 import { zoneAttention, type AttentionLevel, type AttentionReason, type ZoneFacts } from "@/lib/attention";
 import { growDay, type GrowDay } from "@/lib/day-timeline";
 import { formatEc, formatTemp, formatVolume } from "@/lib/display-units";
@@ -83,6 +84,7 @@ export function Today({
   navigate: (page: Page, zone?: number) => void;
 }) {
   const [, tick] = useState(0);
+  const [quickEditZoneId, setQuickEditZoneId] = useState<number | null>(null);
   useEffect(() => {
     // The clock moves between live updates, and a quiet controller sends none.
     const timer = window.setInterval(() => tick((value) => value + 1), 30_000);
@@ -190,6 +192,7 @@ export function Today({
   return (
     <div className="today" data-today>
       <RoomHead controller={controller} view={view} day={day} now={now} navigate={navigate} />
+      <TankLine controller={controller} navigate={navigate} />
       <div className="today-quick-actions" role="group" aria-label="Quick actions" data-today-quick-actions>
         <button type="button" className="today-quick-btn" onClick={() => navigate("plan/targets")}>
           <SlidersHorizontal size={15} aria-hidden="true" />
@@ -208,11 +211,6 @@ export function Today({
           <span>AI assistant</span>
         </button>
       </div>
-      <TodayStrip controller={controller} view={view} day={day} now={now} navigate={navigate} />
-      {/* The header owns the run's day; the grow plan and today's feed stay here. */}
-      <PlanAndFeed controller={controller} />
-      <TankLine controller={controller} navigate={navigate} />
-      <PlantStressStrip controller={controller} />
       <section className="today-zones" aria-label="Zones">
         {steer && (
           <div className="today-rail">
@@ -263,11 +261,25 @@ export function Today({
             poreEc={stage?.poreEc ?? null}
             now={now}
             open={() => navigate("zone", row.zone)}
+            onQuickEdit={() => setQuickEditZoneId(row.zone)}
             navigate={navigate}
           />
         ))}
       </section>
+      <TodayStrip controller={controller} view={view} day={day} now={now} navigate={navigate} />
+      {/* The header owns the run's day; the grow plan and today's feed stay here. */}
+      <PlanAndFeed controller={controller} />
+      <PlantStressStrip controller={controller} />
       <BrainCard controller={controller} navigate={navigate} showLastDecision={false} />
+      <QuickEditSheet
+        controller={controller}
+        zoneId={quickEditZoneId}
+        open={quickEditZoneId !== null}
+        onOpenChange={(open) => {
+          if (!open) setQuickEditZoneId(null);
+        }}
+        navigate={navigate}
+      />
     </div>
   );
 }
@@ -783,6 +795,7 @@ function ZoneRow({
   poreEc,
   now,
   open,
+  onQuickEdit,
   navigate,
 }: {
   controller: Controller;
@@ -794,6 +807,7 @@ function ZoneRow({
   poreEc: [number, number] | null;
   now: number;
   open: () => void;
+  onQuickEdit: () => void;
   navigate: (page: Page, zone?: number) => void;
 }) {
   const { timeZone, roomId, room, states } = controller;
@@ -877,6 +891,12 @@ function ZoneRow({
       clock: (time) => clock(time, timeZone),
     },
   });
+  const onCardClick = (event: MouseEvent<HTMLElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("a, button, input, select, textarea, summary, [role='button']")) return;
+    open();
+  };
   return (
     <article
       className="today-zone"
@@ -884,15 +904,31 @@ function ZoneRow({
       data-attention={level ?? (troubled ? "warning" : undefined)}
       data-mode={z.mode}
       aria-labelledby={`today-zone-${zone.id}`}
+      onClick={onCardClick}
     >
       <div className="today-zone-main">
-        <h2 id={`today-zone-${zone.id}`}>
-          <a href={zoneHref(window.location.search, roomId, zone.id)} className="today-zone-link" onClick={follow}>
-            {zone.name}
-            {zone.cultivar && <span className="zone-cultivar">{zone.cultivar}</span>}
-            <ArrowRight size={16} aria-hidden="true" className="today-zone-go" />
-          </a>
-        </h2>
+        <div className="today-zone-head-row">
+          <h2 id={`today-zone-${zone.id}`}>
+            <a href={zoneHref(window.location.search, roomId, zone.id)} className="today-zone-link" onClick={follow}>
+              {zone.name}
+              {zone.cultivar && <span className="zone-cultivar">{zone.cultivar}</span>}
+              <ArrowRight size={16} aria-hidden="true" className="today-zone-go" />
+            </a>
+          </h2>
+          <button
+            type="button"
+            className="today-zone-edit-btn"
+            data-quick-edit-trigger={zone.id}
+            aria-label={`Quick edit ${zone.name} targets`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onQuickEdit();
+            }}
+          >
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            <span>Edit</span>
+          </button>
+        </div>
         <p className="today-zone-chips">
           {phase && (
             <span className="today-phase" data-phase={phase}>
@@ -941,13 +977,6 @@ function ZoneRow({
             {drinkDelta(row.drink)}
           </p>
         )}
-        <button
-          type="button"
-          className="inline-action today-zone-edit"
-          onClick={() => navigate("plan/targets", zone.id)}
-        >
-          Edit targets <ArrowRight size={13} aria-hidden="true" />
-        </button>
       </div>
       <div className="today-zone-lane">
         {steer ? (

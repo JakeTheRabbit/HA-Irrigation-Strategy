@@ -75,17 +75,16 @@
   .irrigation-context select {
     flex: 1 1 0;
     min-width: 0;
-    min-height: 36px;
-    padding: 4px 8px;
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: var(--text-base, 15px);
   }
+  /* PageTabs already switches between Targets and Grow plan on mobile; hide the duplicate inner switcher. */
   .irrigation-context .zone-switcher {
-    flex: none;
+    display: none;
   }
-  .irrigation-context .zone-switcher button {
-    min-height: 36px;
-    padding: 4px 9px;
-    font-size: var(--text-xs);
-    white-space: nowrap;
+  .irrigation-canvas {
+    margin-bottom: 10px;
   }
   .irrigation-source {
     padding: 6px 10px;

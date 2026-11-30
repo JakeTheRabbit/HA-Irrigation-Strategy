@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { useNarrow } from "@/lib/use-narrow";
 import "./chart-key.css";
 
 /** How a mark is drawn on the chart, so its swatch in the key looks the same. */
@@ -21,10 +24,14 @@ export interface KeyItem {
 }
 
 /** One chart's key: every line, band and symbol the chart draws, each with a swatch drawn the same
- * way as on the chart. Put it right above or below its chart. */
+ * way as on the chart. On narrow mobile viewports, legends with 4+ entries collapse behind a compact
+ * toggle so the chart and live readings stay above the fold. */
 export function ChartKey({ items, label = "Chart key", className }: { items: KeyItem[]; label?: string; className?: string }) {
+  const narrow = useNarrow(720);
+  const [open, setOpen] = useState(false);
   if (!items.length) return null;
-  return (
+  const collapsible = narrow && items.length >= 4;
+  const list = (
     <ul className={className ? `chart-key ${className}` : "chart-key"} aria-label={label} data-chart-key>
       {items.map((item) => (
         <li key={`${item.mark}-${item.label}`} data-mark={item.mark}>
@@ -39,6 +46,21 @@ export function ChartKey({ items, label = "Chart key", className }: { items: Key
         </li>
       ))}
     </ul>
+  );
+  if (!collapsible) return list;
+  return (
+    <div className="chart-key-mobile" data-open={open || undefined}>
+      <button
+        type="button"
+        className="chart-key-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span>Key ({items.length})</span>
+        <ChevronDown size={14} aria-hidden="true" />
+      </button>
+      {open && list}
+    </div>
   );
 }
 

@@ -1,5 +1,6 @@
-import { AlertTriangle, ChevronLeft, ChevronRight, Droplets, Layers, TriangleAlert, X } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Droplets, Layers, List, SlidersHorizontal, TriangleAlert, X } from "lucide-react";
 import { Popover, PopoverClose, PopoverContent } from "@/components/ui/popover";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { toast } from "sonner";
 import { AlertCodeText, CodeLink, extractAlertCodes } from "@/components/alert-code-text";
@@ -106,6 +107,7 @@ export function Watering({
 }) {
   const { timeZone } = controller;
   const phone = useNarrow(720);
+  const [mobileMode, setMobileMode] = useState<"feed" | "timeline">("feed");
   const [picked] = useState(() => treePicked(controller.roomId));
   const [q, setQ] = useState(() =>
     initialQuery(
@@ -411,40 +413,66 @@ export function Watering({
   const totalShots = rows.reduce((sum, r) => (r.zone === null ? sum : sum + r.blocks.length), 0);
   const failedInView = problemBlocks.filter((p) => p.block.glyph === "failed").length;
   const warnInView = problemBlocks.filter((p) => p.block.glyph === "warning").length;
+  const feedItems = useMemo(() => {
+    const list: { block: TimelineBlock; roomName: string; phase: string }[] = [];
+    for (const r of rows) {
+      if (r.zone === null) continue;
+      const roomName = names.get(r.roomId) ?? r.roomId;
+      for (const b of r.blocks) list.push({ block: b, roomName, phase: r.sublabel });
+    }
+    return list.sort((a, b) => b.block.start - a.block.start);
+  }, [rows, names]);
   return (
     <>
-      <Heading title="Timeline" description={phone ? "All rooms · swipe for more" : undefined} action={phone ? spanToggle : undefined} />
-      <KpiGrid>
-        <KpiCard
-          icon={Droplets}
-          tone="primary"
-          label="Shots in window"
-          value={totalShots}
-          detail={`${spanHours} h window · ${dayWords(date)}`}
-        />
-        <KpiCard
-          icon={AlertTriangle}
-          tone={failedInView > 0 ? "error" : "success"}
-          label="Failed shots"
-          value={failedInView}
-          detail={failedInView > 0 ? "Click to focus failed" : "None failed"}
-          onClick={failedInView > 0 ? tapFailed : undefined}
-        />
-        <KpiCard
-          icon={TriangleAlert}
-          tone={warnInView > 0 ? "warning" : "neutral"}
-          label="Warnings"
-          value={warnInView}
-          detail={warnInView > 0 ? "Review highlighted shots" : "No warnings"}
-        />
-        <KpiCard
-          icon={Layers}
-          tone="neutral"
-          label="Rooms shown"
-          value={rooms.length}
-          detail={rooms.map((r) => r.name).join(" · ")}
-        />
-      </KpiGrid>
+      <Heading title="Timeline" description={phone ? undefined : undefined} action={phone ? spanToggle : undefined} />
+      {phone ? (
+        <div className="wt-phone-summary" role="status" data-watering-phone-summary>
+          <span>
+            <strong>{totalShots}</strong> {totalShots === 1 ? "shot" : "shots"}
+          </span>
+          {failedInView > 0 ? (
+            <button type="button" className="wt-phone-stat is-error" onClick={tapFailed}>
+              {failedInView} failed
+            </button>
+          ) : (
+            <span className="wt-phone-stat is-ok">0 failed</span>
+          )}
+          {warnInView > 0 && <span className="wt-phone-stat is-warn">{warnInView} warnings</span>}
+          <span className="wt-phone-stat">{rooms.length === 1 ? rooms[0].name : `${rooms.length} rooms`}</span>
+        </div>
+      ) : (
+        <KpiGrid>
+          <KpiCard
+            icon={Droplets}
+            tone="primary"
+            label="Shots in window"
+            value={totalShots}
+            detail={`${spanHours} h window · ${dayWords(date)}`}
+          />
+          <KpiCard
+            icon={AlertTriangle}
+            tone={failedInView > 0 ? "error" : "success"}
+            label="Failed shots"
+            value={failedInView}
+            detail={failedInView > 0 ? "Click to focus failed" : "None failed"}
+            onClick={failedInView > 0 ? tapFailed : undefined}
+          />
+          <KpiCard
+            icon={TriangleAlert}
+            tone={warnInView > 0 ? "warning" : "neutral"}
+            label="Warnings"
+            value={warnInView}
+            detail={warnInView > 0 ? "Review highlighted shots" : "No warnings"}
+          />
+          <KpiCard
+            icon={Layers}
+            tone="neutral"
+            label="Rooms shown"
+            value={rooms.length}
+            detail={rooms.map((r) => r.name).join(" · ")}
+          />
+        </KpiGrid>
+      )}
       <section className="panel watering" aria-label="Watering timeline" data-watering>
         {phone ? (
           <div className="wt-dayline" data-watering-day>
@@ -502,6 +530,26 @@ export function Watering({
         )}
 
         <div className="wt-filters">
+          {phone && (
+            <div className="wt-mode-toggle" role="group" aria-label="View mode" data-watering-mode>
+              <button
+                type="button"
+                aria-pressed={mobileMode === "feed"}
+                onClick={() => setMobileMode("feed")}
+              >
+                <List size={14} aria-hidden="true" />
+                Feed
+              </button>
+              <button
+                type="button"
+                aria-pressed={mobileMode === "timeline"}
+                onClick={() => setMobileMode("timeline")}
+              >
+                <SlidersHorizontal size={14} aria-hidden="true" />
+                Strip
+              </button>
+            </div>
+          )}
           {!linked.length && controller.rooms.length > 1 && (
             <button type="button" className="wt-chip" aria-pressed={!!q.all} onClick={() => change({ all: !q.all })} data-watering-all>
               All rooms
@@ -615,7 +663,64 @@ export function Watering({
               No problems on this day.
             </p>
           ) : (
-            data && (
+            data &&
+            (phone && mobileMode === "feed" ? (
+              <ol className="wt-feed" aria-label="Watering shot feed" data-watering-feed>
+                {feedItems.map(({ block, roomName, phase }) => {
+                  const perPlant =
+                    block.litresPerPlant === null ? null : plantAmount(block.litresPerPlant * 1000);
+                  const amount = perPlant
+                    ? `${perPlant.value.toFixed(perPlant.digits)} ${perPlant.unit}/plant`
+                    : block.meteredL !== null
+                      ? litresText(block.meteredL)
+                      : block.litres !== null
+                        ? litresText(block.litres)
+                        : null;
+                  const reason = humanReason(block)?.replace(/\s*\(CS-\d{3}\)/g, "") ?? null;
+                  return (
+                    <li key={block.id}>
+                      <button
+                        type="button"
+                        className="wt-feed-card"
+                        data-glyph={block.glyph}
+                        data-running={block.running || undefined}
+                        onClick={(event) => {
+                          setNote(null);
+                          setOpen({ block, anchor: event.currentTarget });
+                        }}
+                      >
+                        <div className="wt-feed-top">
+                          <time className="wt-feed-time">{clock(block.start, timeZone)}</time>
+                          <strong className="wt-feed-zone">
+                            {rooms.length > 1 ? `${roomName} · ` : ""}
+                            {block.zone === 0 ? "Room" : `Zone ${block.zone}`}
+                          </strong>
+                          {phase && <span className="wt-feed-phase">{phase}</span>}
+                          <span className="wt-feed-status" data-glyph={block.glyph}>
+                            {statusLine(block)}
+                          </span>
+                        </div>
+                        <div className="wt-feed-meta">
+                          {amount && <span>{amount}</span>}
+                          {block.vwcBefore !== null && (
+                            <span>
+                              VWC {pct(block.vwcBefore)}
+                              {block.vwcExpected !== null ? ` → ${pct(block.vwcExpected)}` : ""}
+                            </span>
+                          )}
+                          {block.source && (
+                            <span className="muted">
+                              {SOURCES[block.source] ?? block.source}
+                            </span>
+                          )}
+                        </div>
+                        {reason && <p className="wt-feed-reason">{reason}</p>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
               <ShotTimeline
                 rows={rows}
                 span={span}
@@ -632,42 +737,71 @@ export function Watering({
                   setOpen({ block, anchor });
                 }}
               />
-            )
+            ))
           )}
         </div>
       </section>
 
-      <Popover open={!!open} onOpenChange={(next) => !next && setOpen(null)}>
-        {shown && open && (
-          <PopoverContent
-            className="wt-pop"
-            aria-label={`${where(shown)}, ${clock(shown.start, timeZone)}`}
-            anchor={open.anchor}
-            side={phone ? "bottom" : "right"}
-            align="start"
-            sideOffset={8}
-            collisionPadding={12}
-            finalFocus={() => (open.anchor.isConnected ? open.anchor : null)}
-          >
-            <BlockDetails
-              block={shown}
-              where={where(shown)}
-              when={dayKey(shown.start, timeZone) === today ? "Today" : dayLabel(shown.start, timeZone)}
-              timeZone={timeZone}
-              href={zoneHref(window.location.search, shown.roomId, shown.zone)}
-              busy={busy}
-              note={note}
-              onOpenZone={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-                event.preventDefault();
-                goZone(shown, "zone");
-              }}
-              onSkip={() => void skip(shown)}
-              onHistory={() => goZone(shown, "history/explorer")}
-            />
-          </PopoverContent>
-        )}
-      </Popover>
+      {phone ? (
+        <Sheet open={!!open && !!shown} onOpenChange={(next) => !next && setOpen(null)}>
+          {shown && (
+            <SheetContent side="bottom" className="wt-sheet" data-watering-sheet>
+              <SheetHeader>
+                <SheetTitle>{where(shown)}</SheetTitle>
+              </SheetHeader>
+              <BlockDetails
+                block={shown}
+                where={where(shown)}
+                when={dayKey(shown.start, timeZone) === today ? "Today" : dayLabel(shown.start, timeZone)}
+                timeZone={timeZone}
+                href={zoneHref(window.location.search, shown.roomId, shown.zone)}
+                busy={busy}
+                note={note}
+                inSheet
+                onOpenZone={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                  event.preventDefault();
+                  goZone(shown, "zone");
+                }}
+                onSkip={() => void skip(shown)}
+                onHistory={() => goZone(shown, "history/explorer")}
+              />
+            </SheetContent>
+          )}
+        </Sheet>
+      ) : (
+        <Popover open={!!open} onOpenChange={(next) => !next && setOpen(null)}>
+          {shown && open && (
+            <PopoverContent
+              className="wt-pop"
+              aria-label={`${where(shown)}, ${clock(shown.start, timeZone)}`}
+              anchor={open.anchor}
+              side="right"
+              align="start"
+              sideOffset={8}
+              collisionPadding={12}
+              finalFocus={() => (open.anchor.isConnected ? open.anchor : null)}
+            >
+              <BlockDetails
+                block={shown}
+                where={where(shown)}
+                when={dayKey(shown.start, timeZone) === today ? "Today" : dayLabel(shown.start, timeZone)}
+                timeZone={timeZone}
+                href={zoneHref(window.location.search, shown.roomId, shown.zone)}
+                busy={busy}
+                note={note}
+                onOpenZone={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                  event.preventDefault();
+                  goZone(shown, "zone");
+                }}
+                onSkip={() => void skip(shown)}
+                onHistory={() => goZone(shown, "history/explorer")}
+              />
+            </PopoverContent>
+          )}
+        </Popover>
+      )}
     </>
   );
 }
@@ -680,6 +814,7 @@ function BlockDetails({
   href,
   busy,
   note,
+  inSheet = false,
   onOpenZone,
   onSkip,
   onHistory,
@@ -691,6 +826,7 @@ function BlockDetails({
   href: string;
   busy: boolean;
   note: string | null;
+  inSheet?: boolean;
   onOpenZone(event: MouseEvent<HTMLAnchorElement>): void;
   onSkip(): void;
   onHistory(): void;
@@ -725,9 +861,11 @@ function BlockDetails({
           </small>
           <strong>{time}</strong>
         </div>
-        <PopoverClose className="wt-pop-close" aria-label="Close">
-          <X size={18} />
-        </PopoverClose>
+        {!inSheet && (
+          <PopoverClose className="wt-pop-close" aria-label="Close">
+            <X size={18} />
+          </PopoverClose>
+        )}
       </div>
       <p className="wt-pop-status" data-glyph={block.glyph} data-running={block.running || undefined}>
         {statusLine(block)}

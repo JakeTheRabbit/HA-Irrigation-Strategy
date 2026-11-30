@@ -9,6 +9,7 @@ import { CameraCard, ClimatePanel, HardwarePanel, RootZonePanel } from "@/compon
 import { UiTip } from "@/components/info-tip";
 import { ZoneDay, type ZoneCompare } from "@/components/day-timeline";
 import { ChartKey, NOW_KEY, type KeyItem } from "@/components/chart-key";
+import { QuickEditSheet } from "@/components/quick-edit-sheet";
 import { NeedsIntegration } from "@/components/needs-integration";
 import { OverlayRows, useOverlays } from "@/components/overlay-row";
 import { Pill } from "@/components/mini-visuals";
@@ -94,6 +95,7 @@ export function ZonePage({
   const zone = zoneOnPage(zones, zoneId);
   const [compare, setCompare] = useState(storedCompare);
   const [dismissed, setDismissed] = useState<string[]>([]);
+  const [quickEditOpen, setQuickEditOpen] = useState(false);
   const { doc, reload } = useOverlays(controller);
   const now = Date.now();
   const { states, room, timeZone } = controller;
@@ -299,15 +301,25 @@ export function ZonePage({
             )}
           </div>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="zone-quick-edit"
-          onClick={() => navigate("plan/targets", zone.id)}
-        >
-          <SlidersHorizontal size={14} aria-hidden="true" />
-          Edit P1 &amp; targets
-        </Button>
+        <div className="zone-quick-actions">
+          <Button
+            size="sm"
+            className="zone-quick-edit"
+            data-quick-edit-trigger={zone.id}
+            onClick={() => setQuickEditOpen(true)}
+          >
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            Quick edit
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="zone-quick-all"
+            onClick={() => navigate("plan/targets", zone.id)}
+          >
+            All targets
+          </Button>
+        </div>
       </section>
       <div className="zone-layout">
         <ZoneDay
@@ -397,6 +409,13 @@ export function ZonePage({
         {() => <ZoneProbes controller={controller} zone={zone} navigate={navigate} />}
       </Collapsed>
       <ZoneShots key={`shots-${zone.id}`} controller={controller} zone={zone} />
+      <QuickEditSheet
+        controller={controller}
+        zoneId={zone.id}
+        open={quickEditOpen}
+        onOpenChange={setQuickEditOpen}
+        navigate={navigate}
+      />
     </div>
   );
 }

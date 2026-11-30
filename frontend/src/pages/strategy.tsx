@@ -48,6 +48,7 @@ import {
   targetsFileName,
   type LoadedTargets,
 } from "@/lib/targets-file";
+import { useNarrow } from "@/lib/use-narrow";
 import "./setpoint-preview.css";
 import "./targets.css";
 
@@ -111,6 +112,9 @@ export function Strategy({
   // The last apply, for its Undo.
   const [last, setLast] = useState<LastApply | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const narrow = useNarrow(720);
+  const [showMobileCurve, setShowMobileCurve] = useState(false);
+  const [phaseFilter, setPhaseFilter] = useState<string>("all");
   const [roomPreviewZone, setRoomPreviewZone] = useState(room.zones[0]?.id);
   // What the last targets file loaded into the draft, or why it could not be read.
   const [loaded, setLoaded] = useState<{ from: string; result: LoadedTargets } | null>(null);
@@ -548,32 +552,67 @@ export function Strategy({
       />
     </div>
   );
-  const curve = (
-    <aside
-      className={`setpoint-preview ${expanded ? "is-expanded" : ""}`}
-      aria-label="Setpoint preview"
-    >
-      <div className="setpoint-preview-context">
-        <div>
-          <strong>
-            {room.room.name} · {room.zones.find((z) => z.id === previewZoneId)?.name ?? "No zone"}
-          </strong>
-          <span>
-            {preview.readOnly
-              ? "Armed grow plan · read only"
-              : `${preview.draft.mode ?? "Mode unavailable"} · local draft`}
-          </span>
+  const peakVal = preview.draft.parameters.p1_target_vwc;
+  const rewaterVal = preview.draft.parameters.p2_vwc_threshold;
+  const curveSummary = [
+    peakVal !== undefined ? `Peak ${number(peakVal, 0)}%` : null,
+    rewaterVal !== undefined ? `Re-water ${number(rewaterVal, 0)}%` : null,
+    preview.draft.mode ?? null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const curve =
+    narrow && !showMobileCurve ? (
+      <button
+        type="button"
+        className="targets-curve-toggle"
+        data-targets-curve-toggle
+        aria-expanded={false}
+        onClick={() => setShowMobileCurve(true)}
+      >
+        <span>
+          <strong>VWC &amp; EC curve preview</strong>
+          {curveSummary && <small>{curveSummary}</small>}
+        </span>
+        <ChevronDown size={18} aria-hidden="true" />
+      </button>
+    ) : (
+      <aside
+        className={`setpoint-preview ${expanded ? "is-expanded" : ""}`}
+        aria-label="Setpoint preview"
+      >
+        <div className="setpoint-preview-context">
+          <div>
+            <strong>
+              {room.room.name} · {room.zones.find((z) => z.id === previewZoneId)?.name ?? "No zone"}
+            </strong>
+            <span>
+              {preview.readOnly
+                ? "Armed grow plan · read only"
+                : `${preview.draft.mode ?? "Mode unavailable"} · local draft`}
+            </span>
+          </div>
+          {narrow ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowMobileCurve(false)}
+              aria-expanded={true}
+            >
+              Hide preview <ChevronUp size={15} aria-hidden="true" />
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              className="setpoint-expand"
+              onClick={() => setExpanded(!expanded)}
+              aria-expanded={expanded}
+            >
+              {expanded ? "Compact preview" : "Expand preview"}
+            </Button>
+          )}
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="setpoint-expand"
-          onClick={() => setExpanded(!expanded)}
-          aria-expanded={expanded}
-        >
-          {expanded ? "Compact preview" : "Expand preview"}
-        </Button>
-      </div>
       {zoneId === "room" && (
         <div className="setpoint-preview-zone">
           <span className="label-with-tip">
@@ -640,6 +679,10 @@ export function Strategy({
       )}
     </aside>
   );
+  const visibleGroups =
+    phaseFilter === "all"
+      ? TARGET_GROUPS
+      : TARGET_GROUPS.filter((group) => group.phase === phaseFilter);
   return (
     <>
       <WorkspaceHeading
@@ -809,6 +852,30 @@ export function Strategy({
               </p>
             </div>
           )}
+          {zone && (
+            <div className="targets-phase-filter" role="group" aria-label="Filter targets by phase" data-phase-filter>
+              <button
+                type="button"
+                className="targets-phase-chip"
+                aria-pressed={phaseFilter === "all"}
+                onClick={() => setPhaseFilter("all")}
+              >
+                All
+              </button>
+              {TARGET_GROUPS.map((group) => (
+                <button
+                  key={group.phase}
+                  type="button"
+                  className="targets-phase-chip"
+                  data-phase={group.phase}
+                  aria-pressed={phaseFilter === group.phase}
+                  onClick={() => setPhaseFilter(group.phase)}
+                >
+                  {group.phase}
+                </button>
+              ))}
+            </div>
+          )}
           {zone && !planEngaged && (
             <table className="targets-table">
               {otherMode && (
@@ -825,7 +892,7 @@ export function Strategy({
                   </tr>
                 </thead>
               )}
-              {TARGET_GROUPS.map((group) => (
+              {visibleGroups.map((group) => (
                 <tbody key={group.phase}>
                   <tr className="targets-phase">
                     <th colSpan={otherMode ? 4 : 3} scope="colgroup">
@@ -862,7 +929,7 @@ export function Strategy({
           )}
           {zone && planEngaged && (
             <table className="targets-table">
-              {TARGET_GROUPS.map((group) => (
+              {visibleGroups.map((group) => (
                 <tbody key={group.phase}>
                   <tr className="targets-phase">
                     <th colSpan={3} scope="colgroup">

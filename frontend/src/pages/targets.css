@@ -268,3 +268,82 @@
 .targets-unavailable {
   margin: 0 20px 10px;
 }
+
+/* Mobile collapsible curve preview toggle & phase filter chips. */
+.targets-curve-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+}
+.targets-curve-toggle > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.targets-curve-toggle strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.targets-curve-toggle small {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.targets-curve-toggle > svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+.targets-phase-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 20px 10px;
+}
+.targets-phase-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.targets-phase-chip[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+  color: var(--primary-strong);
+}
+@media (max-width: 720px) {
+  .targets-phase-filter {
+    padding: 0 14px 10px;
+  }
+  .targets-phase-chip {
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: var(--text-sm);
+  }
+  .targets-choice select {
+    min-height: 44px;
+    flex: 1 1 180px;
+  }
+  .target-handle-arrows button {
+    width: 40px;
+    height: 32px;
+  }
+}

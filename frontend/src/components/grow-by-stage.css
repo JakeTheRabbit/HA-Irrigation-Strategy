@@ -91,4 +91,73 @@
   .grow-stages-note {
     padding: 10px 14px 14px;
   }
+  /* Stacked stage cards on mobile: zero horizontal table overflow. */
+  .grow-stages .table-scroll {
+    overflow: visible;
+  }
+  .grow-stage-table,
+  .grow-stage-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .grow-stage-table thead {
+    display: none;
+  }
+  .grow-stage-table tbody {
+    display: grid;
+    gap: 8px;
+    padding: 0 14px;
+  }
+  .grow-stage-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--background);
+  }
+  .grow-stage-table tr[data-current] {
+    border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+    background: color-mix(in srgb, var(--primary) 7%, var(--surface));
+  }
+  .grow-stage-table th[scope="row"] {
+    grid-column: 1 / -1;
+    padding: 0 0 6px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  }
+  .grow-stage-table small {
+    max-width: none;
+  }
+  .grow-stage-table td {
+    display: grid;
+    gap: 1px;
+    padding: 0;
+    border: 0;
+    font-size: var(--text-xs);
+    white-space: normal;
+  }
+  .grow-stage-table td::before {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .grow-stage-table td:nth-of-type(1)::before {
+    content: "Flower days";
+  }
+  .grow-stage-table td:nth-of-type(2)::before {
+    content: "Steering";
+  }
+  .grow-stage-table td:nth-of-type(3)::before {
+    content: "Pore EC";
+  }
+  .grow-stage-table td:nth-of-type(4)::before {
+    content: "Dryback";
+  }
+  .grow-stage-table td:nth-of-type(5)::before {
+    content: "Runoff";
+  }
 }

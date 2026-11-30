@@ -429,6 +429,7 @@ function ZoneRow({
         <h3>
           <ZoneLink r={r} zone={zone.id} open={open}>
             {zone.name}
+            <ArrowRight size={14} aria-hidden="true" className="steer-zone-go" />
           </ZoneLink>
         </h3>
         {zone.cultivar && <span className="steer-cultivar">{zone.cultivar}</span>}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, House, Menu, RefreshCw, TriangleAlert } from "lucide-react";
+import { ArrowRight, ChevronDown, House, Menu, RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ActivityPanel } from "@/components/activity-panel";
 import { UiTip } from "@/components/info-tip";
@@ -22,6 +22,7 @@ export function AppHeader({
   roomName,
   haMenu,
   openNavigation,
+  openRoomPicker,
   jump,
   openLog,
   openBrain,
@@ -36,6 +37,8 @@ export function AppHeader({
   /** Opens Home Assistant's own menu, when the dashboard runs inside it. */
   haMenu: (() => void) | null;
   openNavigation: () => void;
+  /** Opens the quick room-switcher bottom sheet on mobile. */
+  openRoomPicker?: () => void;
   /** Opens what the palette picked. */
   jump: (entry: PaletteEntry) => void;
   openLog: () => void;
@@ -61,6 +64,7 @@ export function AppHeader({
         <Button
           variant="ghost"
           size="icon"
+          className="topbar-ha-menu"
           aria-label="Open Home Assistant menu"
           title="Home Assistant menu"
           onClick={haMenu}
@@ -77,6 +81,17 @@ export function AppHeader({
       >
         <Menu size={21} />
       </Button>
+      <button
+        type="button"
+        className="topbar-room-pill"
+        data-room-picker-trigger
+        aria-label={`Switch room (current: ${roomName})`}
+        onClick={openRoomPicker ?? openNavigation}
+      >
+        <span className="topbar-room-dot" data-tone={selected?.tone ?? "holding"} aria-hidden="true" />
+        <span className="topbar-room-name">{roomName}</span>
+        <ChevronDown size={15} aria-hidden="true" className="topbar-room-chevron" />
+      </button>
       <div className="topbar-status">
         <span className="topbar-title">{title}</span>
         <span className="topbar-facts">

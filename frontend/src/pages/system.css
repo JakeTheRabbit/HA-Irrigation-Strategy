@@ -377,6 +377,13 @@
   .system-alert {
     margin-left: 0;
   }
+  .system-alert-actions button,
+  .system-alert-actions a,
+  .system-healthy > summary {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
 }
 /* An affected device's own actions, under the warning: 44 px targets. */
 .system-attention li {

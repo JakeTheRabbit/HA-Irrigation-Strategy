@@ -1,0 +1,37 @@
+.quick-edit-sheet {
+  padding-bottom: 0;
+  overflow: hidden;
+}
+.quick-edit-body {
+  display: grid;
+  gap: 10px;
+  padding: 0 16px 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.quick-edit-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--destructive) 12%, var(--surface));
+  color: var(--destructive);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.quick-edit-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--background);
+}
+.quick-edit-more,
+.quick-edit-apply {
+  flex: 1;
+  min-height: 46px;
+  justify-content: center;
+  gap: 6px;
+}

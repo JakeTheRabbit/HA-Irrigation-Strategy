@@ -12,8 +12,8 @@ import {
 import { XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-function Sheet({ side = "right", ...props }: DrawerProps) {
-  return <UiDrawer side={side} {...props} />;
+function Sheet({ side = "right", driver = "pointer", ...props }: DrawerProps) {
+  return <UiDrawer side={side} driver={driver} {...props} />;
 }
 
 function SheetTrigger({

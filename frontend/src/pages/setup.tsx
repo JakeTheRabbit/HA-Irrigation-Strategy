@@ -54,6 +54,7 @@ import {
 } from "@/lib/plumbing";
 import { errorText, unreadableState } from "@/lib/utils";
 import { needsWizard } from "@/lib/commissioning";
+import { useNarrow } from "@/lib/use-narrow";
 import type {
   Commissioning,
   SetupCandidate,
@@ -234,6 +235,8 @@ export function Setup({
   const [review, setReview] = useState<"save" | "remove" | null>(null),
     [confirmName, setConfirmName] = useState("");
   const [tab, setTab] = useState<"rooms" | "install">("rooms");
+  const narrow = useNarrow(720);
+  const [section, setSection] = useState<"room" | "hardware" | "zones" | "settings">("room");
   const units = useSizingUnits();
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [equipmentDirty, setEquipmentDirty] = useState(false);
@@ -594,7 +597,29 @@ export function Setup({
           Installation
         </button>
       </div>
-      {tab === "rooms" && connected && (
+      {tab === "rooms" && narrow && (
+        <div className="setup-mobile-sections" role="tablist" aria-label="Setup sections">
+          {(
+            [
+              ["room", "Room"],
+              ["hardware", "Hardware"],
+              ["zones", "Zones"],
+              ["settings", "Settings"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={section === id}
+              onClick={() => setSection(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {tab === "rooms" && connected && (!narrow || section === "room") && (
         <SupplyEditor key={controller.roomId} controller={controller} onDirtyChange={setSupplyDirty} />
       )}
       {error && (
@@ -699,9 +724,10 @@ export function Setup({
                   </Button>
                 </div>
               )}
-              {!isNew && original && needsWizard(original) && (
+              {!isNew && original && needsWizard(original) && (!narrow || section === "room") && (
                 <SetupWizard controller={controller} room={original} onStatus={wizardStatus} />
               )}
+              {(!narrow || section === "room") && (
               <section className="panel workspace-card">
                 <div className="workspace-section-heading">
                   <div>
@@ -773,6 +799,9 @@ export function Setup({
                   </div>
                 )}
               </section>
+              )}
+              {(!narrow || section === "hardware") && (
+              <>
               <section className="panel workspace-card">
                 <div className="workspace-section-heading">
                   <div>
@@ -886,6 +915,9 @@ export function Setup({
                 </div>
               </section>
               <RunoffPanel controller={controller} />
+              </>
+              )}
+              {(!narrow || section === "zones") && (
               <section className="panel workspace-card">
                 <div className="workspace-section-heading">
                   <div>
@@ -1085,6 +1117,7 @@ export function Setup({
                   </details>
                 )}
               </section>
+              )}
               {!!errors.length && (
                 <div className="workspace-message error">
                   <strong>Before saving</strong>
@@ -1095,7 +1128,7 @@ export function Setup({
                   </ul>
                 </div>
               )}
-              {!isNew && draft.active && (
+              {!isNew && draft.active && (!narrow || section === "room") && (
                 <section className="panel workspace-card workspace-section-heading">
                   <div>
                     <h2>
@@ -1125,19 +1158,25 @@ export function Setup({
       )}
       {tab === "rooms" && controller.roomId && (
         <>
-          <section className="panel workspace-card" id="config-room_active">
-            <h2>Room in use</h2>
-            <RoomPower controller={controller} />
-            <h3>All zone switches</h3>
-            <AllZonesSwitch controller={controller} />
-          </section>
-          <ControllerSettings controller={controller} onDirtyChange={setSettingsDirty} />
-          <CanonicalControls
-            controller={controller}
-            owner="equipment"
-            onDirtyChange={setEquipmentDirty}
-          />
-          <HistoryConnection controller={controller} />
+          {(!narrow || section === "room") && (
+            <section className="panel workspace-card" id="config-room_active">
+              <h2>Room in use</h2>
+              <RoomPower controller={controller} />
+              <h3>All zone switches</h3>
+              <AllZonesSwitch controller={controller} />
+            </section>
+          )}
+          {(!narrow || section === "settings") && (
+            <>
+              <ControllerSettings controller={controller} onDirtyChange={setSettingsDirty} />
+              <CanonicalControls
+                controller={controller}
+                owner="equipment"
+                onDirtyChange={setEquipmentDirty}
+              />
+              <HistoryConnection controller={controller} />
+            </>
+          )}
         </>
       )}
       <Dialog

@@ -219,8 +219,37 @@
     grid-template-columns: minmax(0, 1fr);
     padding: 0 14px;
   }
+  .probe-picker label {
+    min-height: 44px;
+    padding: 4px 6px;
+    gap: 10px;
+  }
+  .probe-picker input[type="checkbox"],
+  .probe-picker input[type="radio"] {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    accent-color: var(--primary);
+  }
   .probe-picker-actions {
     padding: 12px 14px 16px;
+  }
+  .probe-picker-actions button {
+    min-height: 44px;
+  }
+  .probes-more > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .probes-table [data-match-handheld] {
+    min-height: 40px;
+    max-width: none;
+  }
+  .probes-feed-cal a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
   }
   .probes-status {
     grid-template-columns: minmax(0, 1fr);

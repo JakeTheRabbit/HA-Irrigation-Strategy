@@ -385,10 +385,20 @@
   .watering {
     gap: 10px;
   }
+  .wt-chip {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+  .wt-problem-strip li button {
+    min-height: 40px;
+  }
+  .wt-problem-strip li .wt-problem-dismiss {
+    min-width: 40px;
+  }
 }
 .wt-dayfailed {
-  min-height: 24px;
-  padding: 0;
+  min-height: 36px;
+  padding: 0 4px;
   border: 0;
   background: none;
   color: inherit;
@@ -396,4 +406,166 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+/* Mobile 1-row summary strip replacing 4 bulky KPI cards on phones. */
+.wt-phone-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.wt-phone-stat {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+.wt-phone-stat.is-ok {
+  color: var(--success);
+}
+.wt-phone-stat.is-warn {
+  color: var(--warning);
+  font-weight: 600;
+}
+button.wt-phone-stat.is-error {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--destructive) 50%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--destructive) 10%, var(--surface));
+  color: var(--destructive);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Mobile Feed | Strip segmented toggle. */
+.wt-mode-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.wt-mode-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.wt-mode-toggle button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Mobile Shot Feed: full-width >= 60px tappable cards. */
+.wt-feed {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wt-feed-card {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.wt-feed-card[data-glyph="done"] {
+  border-left-color: var(--success);
+}
+.wt-feed-card[data-glyph="failed"] {
+  border-left-color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 6%, var(--surface));
+}
+.wt-feed-card[data-glyph="warning"],
+.wt-feed-card[data-glyph="queued"] {
+  border-left-color: var(--warning-mark);
+  background: color-mix(in srgb, var(--warning-mark) 6%, var(--surface));
+}
+.wt-feed-card[data-glyph="planned"],
+.wt-feed-card[data-glyph="expected"] {
+  border-left-color: var(--muted-foreground);
+}
+.wt-feed-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.wt-feed-time {
+  font-size: var(--text-base, 15px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.wt-feed-zone {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.wt-feed-phase {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.wt-feed-status {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.wt-feed-status[data-glyph="failed"] {
+  color: var(--destructive);
+}
+.wt-feed-status[data-glyph="warning"] {
+  color: var(--warning);
+}
+.wt-feed-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.wt-feed-reason {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--foreground);
+  line-height: 1.4;
+}
+.wt-sheet {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.wt-sheet .wt-pop-foot a,
+.wt-sheet .wt-pop-foot button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 }

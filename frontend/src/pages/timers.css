@@ -418,4 +418,11 @@
     flex-basis: auto;
     justify-content: stretch;
   }
+  .tm-head button,
+  .tm-card,
+  .tm-foot button,
+  .tm-field input,
+  .tm-field select {
+    min-height: 44px;
+  }
 }

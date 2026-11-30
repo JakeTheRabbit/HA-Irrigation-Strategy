@@ -2,6 +2,8 @@ import { useLayoutEffect, useEffect, useRef, useState, type ReactNode } from "re
 import { flushSync } from "react-dom";
 import {
   CalendarRange,
+  ChevronDown,
+  ChevronUp,
   Download,
   Upload,
   Save,
@@ -63,6 +65,7 @@ import {
 import { PlannerDayCurve, ReferenceRows } from "@/components/planner-extras";
 import { withReference } from "@/lib/plan-reference";
 import { clock, dayLabel, lightsWindow, startOfDay } from "@/lib/time";
+import { useNarrow } from "@/lib/use-narrow";
 import "./grow-planner.css";
 
 const HOUR = 3_600_000;
@@ -144,6 +147,9 @@ export function GrowPlanner({
   const [day, setDay] = useState(1);
   const [granularity, setGranularity] = useState<"week" | "day">("week");
   const [tab, setTab] = useState<"calendar" | "profiles" | "recipes">("calendar");
+  const narrow = useNarrow(720);
+  const [showMobileCurve, setShowMobileCurve] = useState(false);
+  const [showMobileGrid, setShowMobileGrid] = useState(false);
   const [advanced, setAdvanced] = useState(embedded);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -524,27 +530,58 @@ export function GrowPlanner({
       {renderCurve &&
         renderCurve(
           profile && currentBlock ? (
-            <section className="setpoint-preview" aria-label="Calendar planning reference">
-              <div className="setpoint-preview-context">
-                <strong>
-                  {liveZone?.name} · grow day {day}
-                  {zonePlan ? ` · ${dateForDay(zonePlan.start_date, day)}` : ""}
-                </strong>
-              </div>
-              <p className="muted small">
-                {dirty ? "Unsaved schedule draft" : "Saved schedule"} · planning reference. Saving
-                and arming are separate actions. Chart changes update both endpoints of the selected
-                profile.
-              </p>
-              <PlannerDayCurve
-                controller={controller}
-                zoneId={zoneId}
-                parameters={interpolate(profile, currentBlock.bias, limits)}
-                onChange={disabled ? undefined : curveEdit}
-                showEc
-                live={day === today}
-              />
-            </section>
+            narrow && !showMobileCurve ? (
+              <button
+                type="button"
+                className="targets-curve-toggle"
+                data-plan-curve-toggle
+                aria-expanded={false}
+                onClick={() => setShowMobileCurve(true)}
+              >
+                <span>
+                  <strong>
+                    {liveZone?.name} · Grow day {day} curve preview
+                  </strong>
+                  <small>
+                    {profile.name} · {currentBlock.bias}% generative
+                    {zonePlan ? ` · ${dateForDay(zonePlan.start_date, day)}` : ""}
+                  </small>
+                </span>
+                <ChevronDown size={18} aria-hidden="true" />
+              </button>
+            ) : (
+              <section className="setpoint-preview" aria-label="Calendar planning reference">
+                <div className="setpoint-preview-context">
+                  <strong>
+                    {liveZone?.name} · grow day {day}
+                    {zonePlan ? ` · ${dateForDay(zonePlan.start_date, day)}` : ""}
+                  </strong>
+                  {narrow && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowMobileCurve(false)}
+                      aria-expanded={true}
+                    >
+                      Hide preview <ChevronUp size={15} aria-hidden="true" />
+                    </Button>
+                  )}
+                </div>
+                <p className="muted small">
+                  {dirty ? "Unsaved schedule draft" : "Saved schedule"} · planning reference. Saving
+                  and arming are separate actions. Chart changes update both endpoints of the selected
+                  profile.
+                </p>
+                <PlannerDayCurve
+                  controller={controller}
+                  zoneId={zoneId}
+                  parameters={interpolate(profile, currentBlock.bias, limits)}
+                  onChange={disabled ? undefined : curveEdit}
+                  showEc
+                  live={day === today}
+                />
+              </section>
+            )
           ) : (
             <p className="workspace-message">
               Select a scheduled day and profile to preview its targets.
@@ -835,6 +872,7 @@ export function GrowPlanner({
                 )}
                 {tab === "calendar" && (
                   <>
+                    {(!narrow || showMobileGrid) ? (
                     <section className="panel workspace-card">
                       <div className="workspace-section-heading">
                         <div>
@@ -857,6 +895,14 @@ export function GrowPlanner({
                           >
                             Days
                           </Button>
+                          {narrow && (
+                            <Button
+                              variant="outline"
+                              onClick={() => setShowMobileGrid(false)}
+                            >
+                              Hide grid
+                            </Button>
+                          )}
                         </div>
                       </div>
                       <div
@@ -1029,6 +1075,23 @@ export function GrowPlanner({
                           </Button>
                         ))}
                     </section>
+                    ) : (
+                      <button
+                        type="button"
+                        className="targets-curve-toggle plan-grid-toggle"
+                        data-plan-grid-toggle
+                        aria-expanded={false}
+                        onClick={() => setShowMobileGrid(true)}
+                      >
+                        <span>
+                          <strong>Week / day balance grid</strong>
+                          <small>
+                            Edit blocks below with touch controls, or open the full {columns}-week matrix
+                          </small>
+                        </span>
+                        <ChevronDown size={18} aria-hidden="true" />
+                      </button>
+                    )}
                     <section className="panel workspace-card">
                       <div className="workspace-section-heading">
                         <div>

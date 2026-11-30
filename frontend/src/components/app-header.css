@@ -233,85 +233,175 @@
 .stale-banner-link:hover {
   text-decoration: underline;
 }
-/* A phone: the page's title over "Updated 12 s ago · AI acting" and the room's name on the first
-   row; the two switches, in words, share the second. */
+/* Mobile room switcher pill: hidden on desktop where the sidebar room tree is always visible. */
+.topbar-room-pill {
+  display: none;
+}
+.safety-mobile-pill {
+  display: none;
+}
+.mobile-bottom-sheet {
+  max-height: 85dvh;
+  overflow-y: auto;
+  border-radius: 18px 18px 0 0;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.safety-sheet-actions {
+  display: grid;
+  gap: 10px;
+  padding: 0 16px 8px;
+}
+.safety-sheet-btn {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+  gap: 10px;
+  font-size: var(--text-base, 15px);
+  font-weight: 600;
+}
+
+/* Single-row 52px mobile header: Room switcher pill + live status + 1-tap Safety Shield sheet. */
 @media (max-width: 720px) {
   header.topbar {
-    flex-wrap: wrap;
-    height: auto;
+    flex-wrap: nowrap;
+    height: 52px;
     min-height: 52px;
-    row-gap: 4px;
-    padding: 4px 12px 6px;
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .topbar .mobile-menu {
+    display: none;
+  }
+  .topbar .topbar-ha-menu {
+    width: 40px;
+    height: 40px;
+    flex: none;
+  }
+  .topbar-room-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    max-width: 165px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--muted);
+    color: var(--foreground);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    flex: none;
+    cursor: pointer;
+  }
+  .topbar-room-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--success);
+  }
+  .topbar-room-dot[data-tone="watering"] {
+    background: var(--primary);
+  }
+  .topbar-room-dot[data-tone="stopped"],
+  .topbar-room-dot[data-tone="stale"] {
+    background: var(--destructive);
+  }
+  .topbar-room-dot[data-tone="off"] {
+    background: var(--muted-foreground);
+  }
+  .topbar-room-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topbar-room-chevron {
+    flex: none;
+    color: var(--muted-foreground);
   }
   .topbar .connection-info {
-    display: contents;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    margin-left: auto;
   }
   .stale-banner {
-    padding: 9px 16px;
+    padding: 9px 14px;
     flex-wrap: wrap;
   }
   .topbar-status {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
     flex-direction: column;
     align-items: flex-start;
+    justify-content: center;
     margin-left: 0;
   }
   .topbar-title {
-    display: block;
-    max-width: 100%;
-    overflow: hidden;
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 22px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: none;
   }
   .topbar-facts {
     gap: 4px;
     color: var(--muted-foreground);
+    font-size: 12px;
+    overflow: hidden;
   }
   .topbar-facts-dot {
     display: inline;
   }
-  /* The AI's state reads as words in the line; it still opens the assistant. */
   .topbar-facts .brain-chip {
-    padding: 0;
+    min-height: 40px;
+    padding: 0 4px;
     border: 0;
     background: none;
     color: inherit;
-    font-weight: 400;
+    font-weight: 500;
+    font-size: 12px;
   }
   .topbar-facts .brain-chip-dot {
     display: none;
   }
-  /* Recent records, refresh and Jump to… stay a menu away (History; the page keeps itself
-     current; a phone has no Ctrl K), and the menu's footer says the demo is one. */
   .topbar .connection-info > [aria-label="Recent activity"],
   .topbar .connection-info > [aria-label="Refresh controller data"],
   .topbar .jump-to,
   .topbar .wide-only,
+  .topbar .header-safety-scope,
   .demo-pill {
     display: none;
   }
   .data-age {
-    font-size: var(--text-xs);
+    font-size: 12px;
   }
   .safety-switches {
-    flex-basis: 100%;
-    gap: 6px;
-    padding: 0 0 0 6px;
+    padding: 0;
     border-left: 0;
   }
-  .safety-switch {
-    flex: 1;
-    min-width: 0;
-    justify-content: center;
-    height: 44px;
-    padding: 0 8px;
+  .safety-mobile-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 11px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
   }
-  .safety-switch-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .safety-mobile-pill[data-state="on"] .safety-switch-dot {
+    background: var(--success);
+  }
+  .safety-mobile-pill[data-state="off"] {
+    border-color: color-mix(in srgb, var(--destructive) 55%, var(--border));
+    background: color-mix(in srgb, var(--destructive) 10%, var(--surface));
+    color: var(--destructive);
+  }
+  .safety-mobile-pill[data-state="off"] .safety-switch-dot {
+    background: var(--destructive);
   }
 }
 /* Beside "Controls for <room>" the room need not ride in the watering switch's words. */

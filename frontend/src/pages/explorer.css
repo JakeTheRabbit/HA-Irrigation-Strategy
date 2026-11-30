@@ -635,6 +635,19 @@
   .explorer-chip-group {
     padding-left: 10px;
   }
+  .explorer-chip {
+    min-height: 40px;
+    padding: 0 14px;
+  }
+  .explorer-actions button,
+  .explorer-notes-more {
+    min-height: 40px;
+  }
+  .explorer-zone > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 /* The AI assistant's decisions, until its page lists them. */

@@ -884,7 +884,7 @@ export function StockTanks({
                         </span>
                       </td>
                       {doc.tanks.map((tank) => (
-                        <td key={tank.id} className="numeric">
+                        <td key={tank.id} className="numeric" data-label={tank.name}>
                           {batch.draw_ml[tank.id] === undefined
                             ? "—"
                             : number(batch.draw_ml[tank.id], 0)}

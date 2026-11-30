@@ -42,6 +42,7 @@ import { SETTING_COPY } from "@/lib/ste-copy";
 import { clock as wallClock, dayKey, dayLabel, daysBefore } from "@/lib/time";
 import type { Controller, Room } from "@/lib/types";
 import { offerUndo } from "@/lib/undo";
+import { useNarrow } from "@/lib/use-narrow";
 import "./brain.css";
 import "./room-controls.css";
 import { BrainInstructions } from "./brain-instructions";
@@ -246,6 +247,8 @@ export function BrainPage({
   navigate: Navigate;
 }) {
   const { panel, view, demo } = useBrain(controller);
+  const narrow = useNarrow(720);
+  const [section, setSection] = useState<"overview" | "decisions" | "permissions">("overview");
   const { room, states } = controller;
   const names = new Map(room.zones.map((zone) => [zone.id, zone.name]));
   const log = readJev(states, room.room.prefix).log;
@@ -294,6 +297,36 @@ export function BrainPage({
         />
       </KpiGrid>
       {controller.demo && <DemoSwitcher demo={demo} />}
+      {narrow && (
+        <div className="brain-mobile-tabs" role="tablist" aria-label="AI assistant sections">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={section === "overview"}
+            onClick={() => setSection("overview")}
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={section === "decisions"}
+            onClick={() => setSection("decisions")}
+          >
+            Decisions{log?.entries.length ? ` (${Math.min(log.entries.length, 20)})` : ""}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={section === "permissions"}
+            onClick={() => setSection("permissions")}
+          >
+            Powers
+          </button>
+        </div>
+      )}
+      {(!narrow || section === "overview") && (
+      <>
       <section className="panel" aria-labelledby="brain-status-title">
         <div className="panel-heading">
           <h2 id="brain-status-title">Status</h2>
@@ -384,6 +417,10 @@ export function BrainPage({
           )}
         </div>
       </section>
+      </>
+      )}
+      {(!narrow || section === "permissions") && (
+      <>
       <section className="panel" aria-labelledby="brain-may-title">
         <div className="panel-heading">
           <h2 id="brain-may-title">What each judge can do</h2>
@@ -393,6 +430,9 @@ export function BrainPage({
         </div>
       </section>
       <AiPowers controller={controller} />
+      </>
+      )}
+      {(!narrow || section === "decisions") && (
       <section className="panel" aria-labelledby="brain-list-title">
         <div className="panel-heading">
           <h2 id="brain-list-title">Decisions</h2>
@@ -421,6 +461,7 @@ export function BrainPage({
           )}
         </div>
       </section>
+      )}
     </div>
   );
 }

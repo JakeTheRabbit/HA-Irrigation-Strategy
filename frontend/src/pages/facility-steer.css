@@ -59,8 +59,15 @@
   font-weight: 600;
 }
 .steer-who h3 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--foreground);
   text-decoration: none;
+}
+.steer-zone-go {
+  color: var(--muted-foreground);
+  flex: none;
 }
 .steer-who h3 a:hover {
   color: var(--primary);
@@ -239,6 +246,17 @@
 @media (max-width: 720px) {
   .facility-room {
     padding: var(--space-3);
+  }
+  .facility-room-name {
+    min-height: 44px;
+    padding: 4px 0;
+  }
+  .steer-who h3 a {
+    min-height: 40px;
+    padding: 2px 0;
+  }
+  .facility-phone-feed {
+    min-height: 48px;
   }
   .steer-grid {
     grid-template-columns: minmax(0, 1fr) auto;

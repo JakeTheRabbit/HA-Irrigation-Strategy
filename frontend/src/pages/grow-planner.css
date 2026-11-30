@@ -218,3 +218,46 @@
   font-size: var(--text-lg);
   font-weight: 600;
 }
+.plan-grid-toggle {
+  margin-bottom: 12px;
+}
+@media (max-width: 720px) {
+  .plan-advanced > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .plan-draft-bar {
+    width: 100%;
+    padding: 8px 10px;
+  }
+  .plan-draft-bar > button {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  .plan-main .workspace-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .plan-main .workspace-tabs button {
+    min-height: 44px;
+    flex: 1 1 auto;
+  }
+  .plan-main .schedule-blocks {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .plan-main .schedule-blocks button {
+    min-height: 52px;
+    width: 100%;
+    text-align: left;
+    padding: 10px 14px;
+  }
+  .plan-main select,
+  .plan-main input[type="date"],
+  .plan-main input[type="number"] {
+    min-height: 44px;
+  }
+}

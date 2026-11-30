@@ -556,6 +556,18 @@
   .zone-page-title h1 {
     font-size: 20px;
   }
+  .zone-page-title .zone-room {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 4px;
+  }
+  .zone-recorded > summary,
+  .zone-more > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
   .zone-facts {
     flex-basis: 100%;
     margin-left: 0;
@@ -601,12 +613,12 @@
     gap: 4px;
     padding-top: 4px;
   }
-  /* A 24 px target around each small dot. */
+  /* A 40 px touch target around each dot indicator. */
   .zone-day-dots button {
     display: grid;
     place-items: center;
-    min-width: 24px;
-    height: 24px;
+    min-width: 40px;
+    height: 40px;
   }
   .zone-day-dots button::before {
     content: "";
@@ -726,14 +738,28 @@
   color: var(--foreground);
   font-weight: 600;
 }
-.zone-quick-edit {
+.zone-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.zone-quick-edit,
+.zone-quick-all {
   flex: none;
 }
 @media (max-width: 720px) {
   .zone-quick-strip {
     padding: 12px 14px;
   }
-  .zone-quick-edit {
+  .zone-quick-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .zone-quick-edit,
+  .zone-quick-all {
     width: 100%;
     min-height: 44px;
     justify-content: center;
