@@ -2011,16 +2011,17 @@ nav button.active > svg {
     display: none;
   }
 }
-/* A phone names the page in its tab row: a duplicate page heading under those tabs stays for screen readers only. */
-@media (max-width: 720px) {
-  .main-inner:has(.page-tabs) .page-heading h1 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
+/* The workspace tab pill already names the active page: keep the duplicate h1 for screen readers only. */
+.main-inner:has(.page-tabs:not([data-section="overview"])) .page-heading h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.main-inner:has(.page-tabs:not([data-section="overview"])) .page-heading:not(:has(button, a)) {
+  display: none;
 }
 /* A phone is read close up and is short: the small sizes stay a step smaller there. */
 @media (max-width: 720px) {

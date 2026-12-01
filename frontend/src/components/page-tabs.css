@@ -1,12 +1,19 @@
-/* Horizontal workspace tab bar (Home Assistant–style), shown on both desktop and phone. */
+/* Horizontal workspace tab bar: sleek shadcn segmented pill tray across desktop and phone.
+   Overview switching lives in the sidebar / header room switcher, so hide the duplicate overview tab row. */
+.page-tabs[data-section="overview"] {
+  display: none;
+}
 .page-tabs {
-  display: flex;
+  display: inline-flex;
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
-  margin: 0 0 14px;
-  border-bottom: 1px solid var(--border);
+  gap: 3px;
+  max-width: 100%;
+  margin: 0 0 16px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--muted);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -17,28 +24,33 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   flex-shrink: 0;
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 14px;
   border: 0;
-  border-radius: 6px 6px 0 0;
-  background: none;
+  border-radius: 9px;
+  background: transparent;
   color: var(--muted-foreground);
   font-size: var(--text-sm);
   font-weight: 500;
   white-space: nowrap;
-  transition: color 120ms ease, background-color 120ms ease;
+  transition: color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 .page-tabs button:hover {
-  background: color-mix(in srgb, var(--foreground) 4%, transparent);
   color: var(--foreground);
 }
 .page-tabs button[aria-current="page"],
 .page-tabs button[data-selected] {
-  color: var(--primary-strong);
+  background: var(--surface);
+  color: var(--foreground);
   font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--primary);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 1px 1px rgb(0 0 0 / 0.04);
+}
+.dark .page-tabs button[aria-current="page"],
+.dark .page-tabs button[data-selected] {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.06);
 }
 .page-tab-short {
   display: none;

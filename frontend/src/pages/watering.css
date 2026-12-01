@@ -1,4 +1,8 @@
 /* Watering timeline page (pages/watering.tsx): mockups 05 (I1) and 25 (P2). */
+/* Hide the redundant 4-card KPI strip above the timeline — the timeline itself shows shots and failures directly. */
+.ha-kpi-grid:has(+ [data-watering]) {
+  display: none;
+}
 .watering {
   display: flex;
   flex-direction: column;

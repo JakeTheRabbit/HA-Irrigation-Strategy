@@ -4,6 +4,10 @@
   --dosing-mono:
     ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
+/* Put the live tank, pumps, and mix check straight at the top instead of 4 redundant summary boxes. */
+.dosing-page > .ha-kpi-grid {
+  display: none;
+}
 [data-hue="0"] {
   --pump-hue: #2f8f6a;
 }

@@ -14,14 +14,13 @@
 .setpoint-preview-context {
   display: none;
 }
-.planning-curve .panel-heading p {
+.planning-curve .panel-heading {
   display: none;
 }
-.planning-curve .panel-heading {
-  padding: 14px 18px 4px;
-}
 .planning-curve .planning-hmi {
-  padding: 0 18px 8px;
+  padding: 16px 18px 10px;
+  display: grid;
+  gap: 10px;
 }
 .planning-curve .planning-legend {
   display: flex;
@@ -30,10 +29,43 @@
   gap: 8px;
   padding: 0 18px 8px;
 }
-@media (min-width: 1150px) {
-  .planning-recorded.hmi-gauges {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+/* Transform the 4 noisy slider-track gauges into crisp minimal KPI tiles matching Overview. */
+.planning-recorded .hmi-gauges {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.planning-recorded .hmi-gauge {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--muted);
+}
+.planning-recorded .hmi-gauge-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.planning-recorded .hmi-gauge-label {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.planning-recorded .hmi-gauge-value {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.planning-recorded .target-track,
+.planning-recorded .hmi-gauge-foot,
+.planning-recorded .hmi-gauge-marks {
+  display: none;
+}
+@media (max-width: 720px) {
+  .planning-recorded .hmi-gauges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .setpoint-preview-context strong {

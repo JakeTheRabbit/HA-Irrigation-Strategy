@@ -13,21 +13,24 @@
   margin-bottom: 0;
   padding-bottom: 6px;
 }
-/* Strip prose walls on both desktop and mobile so the chart and editable targets lead immediately. */
+/* Strip prose walls, column headers, duplicate spinbox handles, and secondary file buttons so the curve and targets stay ultra-clean. */
 .targets-not-sent,
 .targets-consequence,
-.targets-panel .panel-heading p,
-.targets-panel .auto-chip {
+.targets-panel .panel-heading,
+.targets-table thead,
+.irrigation-canvas .target-handles,
+.irrigation-editor-actions .heading-actions > button,
+.irrigation-editor-actions .heading-actions > .info-tip-trigger {
   display: none;
 }
-.irrigation-workspace .workspace-heading {
+.irrigation-editor-actions {
   margin: 0 0 10px;
 }
-.irrigation-workspace .workspace-heading .heading-actions {
+.irrigation-editor-actions .heading-actions {
   gap: 8px;
 }
-.targets-panel .panel-heading {
-  padding: 14px 18px 8px;
+.targets-panel {
+  padding-top: 14px;
 }
 .targets-choice {
   display: flex;

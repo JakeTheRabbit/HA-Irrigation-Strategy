@@ -1366,8 +1366,8 @@ function MobileZoneCard({
         <div className="m-zone-id">
           <h2>{zone.name}</h2>
           {phase && (
-            <span className="m-phase-pill" data-phase={phase}>
-              {phase} · {PHASE_NAMES[phase]}
+            <span className="m-phase-pill" data-phase={phase} title={`${phase} · ${PHASE_NAMES[phase]}`}>
+              {phase}
             </span>
           )}
           {z.timer && <span className="m-mode-pill">Timer</span>}

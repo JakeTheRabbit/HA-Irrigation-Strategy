@@ -243,10 +243,7 @@
   font-size: var(--text-sm);
 }
 .today-strip-window {
-  margin-left: 4px;
-  color: var(--muted-foreground);
-  font-size: var(--text-sm);
-  font-weight: 500;
+  display: none;
 }
 .today-strip-open {
   margin-left: auto;
