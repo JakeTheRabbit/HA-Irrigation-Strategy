@@ -191,120 +191,33 @@ export function Today({
       ...(steer?.zones?.get(row.zone)?.ec.map((point) => point.value) ?? []),
     ]),
   ]);
-  if (phone) {
-    return (
-      <div className="today today-mobile" data-today>
-        <MobileRoomHero controller={controller} view={view} now={now} navigate={navigate} />
-        <TankLine controller={controller} navigate={navigate} />
-        <section className="today-mobile-zones" aria-label="Zones">
-          {view.rows.map((row) => (
-            <MobileZoneCard
-              key={row.zone}
-              controller={controller}
-              row={row}
-              reasons={(attention.get(row.zone) ?? []).filter(
-                (reason) => !row.paused || (reason.rule !== "water" && reason.rule !== "not-watered"),
-              )}
-              now={now}
-              open={() => navigate("zone", row.zone)}
-              onQuickEdit={() => setQuickEditZoneId(row.zone)}
-            />
-          ))}
-        </section>
-        <BrainCard controller={controller} navigate={navigate} showLastDecision={false} />
-        <QuickEditSheet
-          controller={controller}
-          zoneId={quickEditZoneId}
-          open={quickEditZoneId !== null}
-          onOpenChange={(open) => {
-            if (!open) setQuickEditZoneId(null);
-          }}
-          navigate={navigate}
-        />
-      </div>
-    );
-  }
   return (
-    <div className="today" data-today>
-      <RoomHead controller={controller} view={view} day={day} now={now} navigate={navigate} />
+    <div className={phone ? "today today-mobile" : "today today-unified"} data-today>
+      <MobileRoomHero
+        controller={controller}
+        view={view}
+        day={day}
+        now={now}
+        desktop={!phone}
+        navigate={navigate}
+      />
       <TankLine controller={controller} navigate={navigate} />
-      <div className="today-quick-actions" role="group" aria-label="Quick actions" data-today-quick-actions>
-        <button type="button" className="today-quick-btn" onClick={() => navigate("plan/targets")}>
-          <SlidersHorizontal size={15} aria-hidden="true" />
-          <span>Edit P1 &amp; targets</span>
-        </button>
-        <button type="button" className="today-quick-btn" onClick={() => navigate("plan/watering")}>
-          <Droplets size={15} aria-hidden="true" />
-          <span>Watering log</span>
-        </button>
-        <button type="button" className="today-quick-btn" onClick={() => navigate("plan/schedule")}>
-          <Calendar size={15} aria-hidden="true" />
-          <span>Grow plan</span>
-        </button>
-        <button type="button" className="today-quick-btn" onClick={() => navigate("today/ai")}>
-          <Sparkles size={15} aria-hidden="true" />
-          <span>AI assistant</span>
-        </button>
-      </div>
-      <section className="today-zones" aria-label="Zones">
-        {steer && (
-          <div className="today-rail">
-            <ChartKey
-              label="Zone lanes key"
-              items={laneKeyItems({
-                span: steer.span,
-                now,
-                lightsOn: steer.day.start,
-                lightsOff: steer.day.lightsOff,
-                phases: roomPhases(steer.zones, steer.day, now).length > 0,
-                lanes: view.rows.map((row) => {
-                  const lane = steer.zones?.get(row.zone);
-                  const loading = steer.zones ? [] : null;
-                  return laneMarks(
-                    steer.span,
-                    lane ? lane.vwc : loading,
-                    lane ? lane.ec : loading,
-                    lane?.shots ?? [],
-                    !row.view.timer && row.view.rewater !== null && row.view.target !== null,
-                    !!stage?.poreEc,
-                  );
-                }),
-              })}
-            />
-            <DayRail
-              span={steer.span}
-              lightsOn={steer.day.start}
-              lightsOff={steer.day.lightsOff}
-              phases={roomPhases(steer.zones, steer.day, now)}
-              now={now}
-              timeZone={controller.timeZone}
-            />
-          </div>
-        )}
+      <section className="today-mobile-zones" aria-label="Zones">
         {view.rows.map((row) => (
-          <ZoneRow
+          <MobileZoneCard
             key={row.zone}
             controller={controller}
             row={row}
-            // A paused zone's pause line says why it has no water: not again as a flag.
             reasons={(attention.get(row.zone) ?? []).filter(
               (reason) => !row.paused || (reason.rule !== "water" && reason.rule !== "not-watered"),
             )}
-            steer={steer}
-            domain={domain}
-            ecDom={ecDom}
-            poreEc={stage?.poreEc ?? null}
             now={now}
             open={() => navigate("zone", row.zone)}
             onQuickEdit={() => setQuickEditZoneId(row.zone)}
-            navigate={navigate}
           />
         ))}
       </section>
-      <TodayStrip controller={controller} view={view} day={day} now={now} navigate={navigate} />
-      {/* The header owns the run's day; the grow plan and today's feed stay here. */}
-      <PlanAndFeed controller={controller} />
-      <PlantStressStrip controller={controller} />
+      {!phone && <TodayStrip controller={controller} view={view} day={day} now={now} navigate={navigate} />}
       <BrainCard controller={controller} navigate={navigate} showLastDecision={false} />
       <QuickEditSheet
         controller={controller}
@@ -1217,15 +1130,19 @@ function TankLine({
 function MobileRoomHero({
   controller,
   view,
+  day,
   now,
+  desktop = false,
   navigate,
 }: {
   controller: Controller;
   view: RoomView;
+  day: GrowDay | null;
   now: number;
+  desktop?: boolean;
   navigate: (page: Page, zone?: number) => void;
 }) {
-  const { room, states } = controller;
+  const { room, states, timeZone } = controller;
   const status = roomStatus(states, room.room, now);
   const banner = staleBanner(states, room.room, now) !== null;
   const r = view.room;
@@ -1237,13 +1154,23 @@ function MobileRoomHero({
   const vpd = r.climate.find((c) => c.key === "vpd");
   const items = roomAttention(r);
   const leadFault = items.find((i) => i.level === "critical") ?? items[0] ?? null;
+  const lightsLabel = day
+    ? `${clock(day.start, timeZone)}–${clock(day.lightsOff, timeZone)}`
+    : null;
 
   return (
-    <section className="m-hero" aria-label={`${room.room.name} summary`}>
-      <h1 className="sr-only">{room.room.name}</h1>
+    <section className="m-hero" data-desktop={desktop || undefined} aria-label={`${room.room.name} summary`}>
+      {!desktop && <h1 className="sr-only">{room.room.name}</h1>}
       <div className="m-hero-top">
         <div className="m-hero-title">
-          <strong>{stageName ? capital(stageName) : room.room.name}</strong>
+          {desktop ? (
+            <>
+              <h1 className="m-hero-room">{room.room.name}</h1>
+              {stageName && <span className="m-hero-stage">{capital(stageName)}</span>}
+            </>
+          ) : (
+            <strong>{stageName ? capital(stageName) : room.room.name}</strong>
+          )}
           {grow && (
             <span className="m-hero-day">
               Day {grow.day}
@@ -1264,11 +1191,17 @@ function MobileRoomHero({
           aria-label={`Grow progress: day ${grow.day} of ${grow.of}`}
         />
       )}
-      <dl className="m-hero-metrics">
+      <dl className="m-hero-metrics" data-cols={desktop && lightsLabel ? "5" : "4"}>
         <div>
           <dt>Water</dt>
           <dd>{drink ? drink.room : "—"}</dd>
         </div>
+        {desktop && lightsLabel && (
+          <div>
+            <dt>Lights</dt>
+            <dd>{lightsLabel}</dd>
+          </div>
+        )}
         <div>
           <dt>Air</dt>
           <dd>{air?.value != null ? (air.unit === "°F" ? `${number(air.value, 1)}°F` : formatTemp(air.value, 1)) : "—"}</dd>

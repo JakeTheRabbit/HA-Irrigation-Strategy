@@ -12,11 +12,29 @@
   top: 16px;
 }
 .setpoint-preview-context {
+  display: none;
+}
+.planning-curve .panel-heading p {
+  display: none;
+}
+.planning-curve .panel-heading {
+  padding: 14px 18px 4px;
+}
+.planning-curve .planning-hmi {
+  padding: 0 18px 8px;
+}
+.planning-curve .planning-legend {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 8px;
+  padding: 0 18px 8px;
+}
+@media (min-width: 1150px) {
+  .planning-recorded.hmi-gauges {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
 }
 .setpoint-preview-context strong {
   display: block;

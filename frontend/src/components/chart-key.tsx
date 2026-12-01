@@ -1,6 +1,5 @@
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { useNarrow } from "@/lib/use-narrow";
+import { HelpCircle } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import "./chart-key.css";
 
 /** How a mark is drawn on the chart, so its swatch in the key looks the same. */
@@ -24,13 +23,18 @@ export interface KeyItem {
 }
 
 /** One chart's key: every line, band and symbol the chart draws, each with a swatch drawn the same
- * way as on the chart. On narrow mobile viewports, legends with 4+ entries collapse behind a compact
- * toggle so the chart and live readings stay above the fold. */
-export function ChartKey({ items, label = "Chart key", className }: { items: KeyItem[]; label?: string; className?: string }) {
-  const narrow = useNarrow(720);
-  const [open, setOpen] = useState(false);
+ * way as on the chart. Legends with 4+ entries tuck behind a clean @ui-sdk/react/popover trigger
+ * so charts stay clean and above the fold on both desktop and mobile. */
+export function ChartKey({
+  items,
+  label = "Chart key",
+  className,
+}: {
+  items: KeyItem[];
+  label?: string;
+  className?: string;
+}) {
   if (!items.length) return null;
-  const collapsible = narrow && items.length >= 4;
   const list = (
     <ul className={className ? `chart-key ${className}` : "chart-key"} aria-label={label} data-chart-key>
       {items.map((item) => (
@@ -47,20 +51,17 @@ export function ChartKey({ items, label = "Chart key", className }: { items: Key
       ))}
     </ul>
   );
-  if (!collapsible) return list;
+  if (items.length < 4) return list;
   return (
-    <div className="chart-key-mobile" data-open={open || undefined}>
-      <button
-        type="button"
-        className="chart-key-toggle"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <span>Key ({items.length})</span>
-        <ChevronDown size={14} aria-hidden="true" />
-      </button>
-      {open && list}
-    </div>
+    <Popover>
+      <PopoverTrigger className="chart-key-toggle" aria-label={label}>
+        <HelpCircle size={13} aria-hidden="true" />
+        <span>Legend</span>
+      </PopoverTrigger>
+      <PopoverContent keepMounted className="chart-key-popover" side="bottom" align="start" sideOffset={6}>
+        {list}
+      </PopoverContent>
+    </Popover>
   );
 }
 

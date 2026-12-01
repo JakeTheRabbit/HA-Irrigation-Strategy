@@ -628,11 +628,11 @@ nav.zone-switcher button[aria-current="page"] {
 }
 .panel {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  border-radius: 16px;
   margin-bottom: 16px;
   overflow: hidden;
-  box-shadow: var(--ha-native-shadow, none);
+  box-shadow: var(--ha-native-shadow, var(--card-shadow));
 }
 .panel-heading {
   display: flex;

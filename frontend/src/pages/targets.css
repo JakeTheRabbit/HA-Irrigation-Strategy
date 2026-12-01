@@ -13,20 +13,31 @@
   margin-bottom: 0;
   padding-bottom: 6px;
 }
-.targets-panel .panel-heading {
-  padding-bottom: 8px;
-}
+/* Strip prose walls on both desktop and mobile so the chart and editable targets lead immediately. */
+.targets-not-sent,
+.targets-consequence,
+.targets-panel .panel-heading p,
 .targets-panel .auto-chip {
-  margin-top: 8px;
+  display: none;
+}
+.irrigation-workspace .workspace-heading {
+  margin: 0 0 10px;
+}
+.irrigation-workspace .workspace-heading .heading-actions {
+  gap: 8px;
+}
+.targets-panel .panel-heading {
+  padding: 14px 18px 8px;
 }
 .targets-choice {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
+  justify-content: space-between;
   gap: 8px 12px;
-  margin: 0 20px 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
+  margin: 0 18px 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
   background: var(--muted);
   font-size: var(--text-sm);
 }

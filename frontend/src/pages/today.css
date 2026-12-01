@@ -1178,7 +1178,45 @@
 
 .today-mobile-zones {
   display: grid;
-  gap: 10px;
+  gap: 12px;
+}
+@media (min-width: 721px) {
+  .today-unified {
+    gap: 16px;
+  }
+  .m-hero[data-desktop] {
+    padding: 18px 22px;
+    gap: 12px;
+  }
+  .m-hero-room {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .m-hero-stage {
+    color: var(--muted-foreground);
+    font-size: var(--text-md);
+    font-weight: 500;
+  }
+  .m-hero-metrics[data-cols="5"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 12px 16px;
+  }
+  .m-hero[data-desktop] .m-hero-metrics dd {
+    font-size: 16px;
+  }
+  .today-mobile-zones {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .m-zone-card {
+    padding: 18px 20px;
+  }
+  .m-zone-card:hover {
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  }
 }
 .m-zone-card {
   display: grid;
