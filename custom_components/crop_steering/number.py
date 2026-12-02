@@ -1241,6 +1241,11 @@ class CropSteeringNumber(NumberEntity, RestoreEntity):
         """Update the value, append who moved it from what to the room's change log, and open or end an
         AI overlay. A moisture level that breaks the ladder's order is refused (ladder.py); a recipe
         stage is judged as one set before any of it is written."""
+        from .admin import async_require_entity_admin
+
+        await async_require_entity_admin(
+            self.hass, getattr(self, "_context", None), self.entity_id
+        )
         key = self.entity_description.key
         if self._zone_num is not None:
             key = key.removeprefix(f"zone_{self._zone_num}_")

@@ -138,7 +138,7 @@ class _AuthGate:
         self.container = runtime_env.runtime(os.environ) == "container"
         self.state = None  # None (open), "all" or "writes"
         self.own = lambda: ()  # set by the Controller: what this process has switched on now
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._sent = set()  # what has had its one turn_off while closed
         self._read_refused = False
         self._probe = None  # the one read the park sends (Controller._park_refused)
@@ -322,7 +322,7 @@ def ha_logbook(entity, since, timeout=8):
 
 
 def ha_call(domain, service, *, timeout=12, **data):
-    kind = "off" if service == "turn_off" else "other"
+    kind = "off" if service in ("turn_off", "close_valve") else "other"
     if not _GATE.allows(kind, data.get("entity_id")):
         return False
     try:
@@ -590,6 +590,9 @@ def _history(entity, since, deadline=None):
     return None if timeout is None else deadline.timed(hw_history, entity, since, timeout=timeout)
 
 
+_REAL_SLEEP = time.sleep
+
+
 def _pause(seconds, deadline=None):
     time.sleep(seconds if deadline is None else max(0.0, min(seconds, deadline.until - time.monotonic())))
 
@@ -706,17 +709,17 @@ INFLIGHT_SAY_TRIES = 3  # rounds of a shot's wait that try the "open" write; the
 INFLIGHT_STALE_S = 600.0
 
 
-def _on_since_shot(history, started):
+def _on_since_shot(history, started, window=INFLIGHT_OPEN_WINDOW_S):
     """Has a switch been ON since the shot opened it? -> True / False, or None when its history can't tell.
 
     `history` is ha_history's [(state, last_changed), ...] from the start of the opening window. The shot
-    opened the switch if it turned ON inside INFLIGHT_OPEN_WINDOW_S of `started`. It stays the shot's
+    opened the switch if it turned ON inside `window` of `started`. It stays the shot's
     while nothing but "unavailable" or "unknown" comes after: a Home Assistant restart or the switch
     reconnecting moves last_changed to that moment without anyone touching the switch. ON before the
     shot, first ON after the window, or an OFF after the shot opened it is a person's."""
     if not history or started is None:
         return None
-    lo, hi = INFLIGHT_OPEN_WINDOW_S
+    lo, hi = window
     opened = False
     for state, stamp in history:
         when = _aware(stamp)
@@ -1470,8 +1473,11 @@ class Controller:
         # heartbeat has been read.
         for room in self.rooms:
             self._guard_read(room)
-        signal.signal(signal.SIGTERM, self._safe_exit)
-        signal.signal(signal.SIGINT, self._safe_exit)
+        self._stop_event = threading.Event()
+        self._signal_stop = None
+        self._exiting_now = False
+        signal.signal(signal.SIGTERM, self._on_signal)
+        signal.signal(signal.SIGINT, self._on_signal)
 
     def _log_feed_config(self, room):
         tag = "" if room.prefix == "" else f"[{room.slug}] "
@@ -5961,7 +5967,11 @@ class Controller:
         may be on); each read keeps time for the offs of what it would prove and of what is proven."""
         order = [e for e in (rec.get("valve"), rec.get("mainline"), rec.get("pump")) if e]
         started = _aware(rec.get("started"))
+        opened_done = _aware(rec.get("opened_done"))
+        opened_map = rec.get("opened_at") if isinstance(rec.get("opened_at"), dict) else {}
         lo, hi = INFLIGHT_OPEN_WINDOW_S
+        if opened_done is not None and started is not None:
+            hi = max(hi, (opened_done - started).total_seconds() + 30.0)
         close, line_in_use = [], None
         for i, ent in enumerate(order):
             read = reads[ent]
@@ -5971,10 +5981,12 @@ class Controller:
             if read[0] != "on" or changed is None or started is None:
                 return close, [], order[i:], ""
             part = None if deadline is None else deadline.keeping(len(close) + 1)
-            if not lo <= (changed - started).total_seconds() <= hi:
+            recorded_ts = opened_map.get(ent)
+            matched_recorded = bool(recorded_ts) and changed.isoformat() == str(recorded_ts)
+            if not matched_recorded and not lo <= (changed - started).total_seconds() <= hi:
                 # A Home Assistant restart or the switch reconnecting also moves last_changed: ask the
                 # recorder whether anyone switched it since the shot opened it.
-                own = _on_since_shot(_history(ent, started + timedelta(seconds=lo), part), started)
+                own = _on_since_shot(_history(ent, started + timedelta(seconds=lo), part), started, window=(lo, hi))
                 if own is None:
                     return close, [], order[i:], ""
                 if not own:
@@ -6254,6 +6266,7 @@ class Controller:
         # The waste valve, under a waste-valve rule: opened during the shot, it ends it (CS-307).
         waste = (room.waste,) if self._waste_rule(room) != "Off" else ()
         while time.monotonic() < deadline:
+            self._check_signal()
             stop = self._operator_stop(room, zone, step, deadline)
             if stop:
                 return time.monotonic() - started, stop
@@ -6490,11 +6503,21 @@ class Controller:
                         f"{waited:.0f} s."), maybe_on, tally
             pending[0] = self._shot_pending = None
             journaled["on"].append(ent)
+            # Record HA's own last_changed timestamp for this opened switch so crash/SIGTERM
+            # recovery matches it cleanly even under >5s NTP clock skew or >60s primed sequences.
+            try:
+                cur_read = hw_get(ent, timeout=2.0)
+                cur_changed = _aware(getattr(cur_read, "last_changed", None))
+                if cur_changed is not None and isinstance(room.shot_inflight, dict):
+                    room.shot_inflight.setdefault("opened_at", {})[ent] = cur_changed.isoformat()
+            except Exception:
+                pass
             while (left := lead_s - (time.monotonic() - acked)) > 0:
+                self._check_signal()
                 by = stop(acked + lead_s)
                 if by:
                     raise _ShotStopped(by)
-                time.sleep(min(2.0, left))
+                self._wait_interruptible(min(2.0, left))
             return None, False, None
 
         def cancelled(why, named, delivered_s=None, tally="count"):
@@ -6643,6 +6666,9 @@ class Controller:
                             message, room=room, zone=zone, quiet=quiet, entity_id=valve)
                 return
             room.state[zone]["on_failures"] = None  # pump, main line and valve all read on
+            if isinstance(room.shot_inflight, dict):
+                room.shot_inflight["opened_done"] = datetime.now(timezone.utc).isoformat()
+                self._save_state()
             elapsed, aborted = self._wait_shot(
                 room, zone, duration_s, started=valve_started
             )
@@ -7176,7 +7202,35 @@ class Controller:
         elif not unsure:
             room.shot_inflight = None
 
+    def _on_signal(self, signum=None, _frame=None):
+        """OS signal handler (SIGTERM/SIGINT): async-signal-safe ONLY. Never runs HTTP, file I/O, or
+        acquires locks here (which could self-deadlock on _GATE._lock or urllib3). Sets the stop flag
+        and wakes any interruptible wait so the main loop runs _safe_exit() cleanly."""
+        self._signal_stop = signum or signal.SIGTERM
+        ev = getattr(self, "_stop_event", None)
+        if ev is not None:
+            ev.set()
+
+    def _check_signal(self):
+        if getattr(self, "_signal_stop", None) is not None and not getattr(self, "_exiting_now", False):
+            self._safe_exit()
+
+    def _wait_interruptible(self, seconds):
+        if seconds <= 0:
+            self._check_signal()
+            return
+        ev = getattr(self, "_stop_event", None)
+        if ev is not None and time.sleep is _REAL_SLEEP:
+            if ev.wait(seconds):
+                self._check_signal()
+        else:
+            time.sleep(seconds)
+            self._check_signal()
+
     def _safe_exit(self, *_):
+        if getattr(self, "_exiting_now", False):
+            return
+        self._exiting_now = True
         budget = runtime_env.stop_budget(os.environ)
         deadline = time.monotonic() + budget
         log(f"SIGTERM — closing what is in flight within {budget:g} s, saving state, exiting")
@@ -7184,6 +7238,7 @@ class Controller:
         # that call to land (dosing_runner.defer_exit), so dosing's offs come after it.
         try:
             if self.dosing is not None and self.dosing.defer_exit(lambda: self._exit_within(budget, deadline)):
+                self._exiting_now = False
                 return
         except Exception as e:
             log("dosing: could not be asked to hold the way out:", e)
@@ -7281,14 +7336,15 @@ class Controller:
 
     def _sleep_for(self, seconds):
         """Wait `seconds` for the next pass, waking whenever dosing is due to run its next step
-        (dosing_runner.step). A shot's wait does the same while a dose or batch runs (_wait_shot)."""
+        (dosing_runner.step) or immediately on SIGTERM/SIGINT."""
         end = time.monotonic() + seconds
         while True:
+            self._check_signal()
             left = end - time.monotonic()
             if left <= 0:
                 return
             due = self.dosing.step() if self.dosing is not None else left
-            time.sleep(max(0.0, min(left, due)))
+            self._wait_interruptible(max(0.0, min(left, due)))
 
     @staticmethod
     def _step_ec_offset(cur, ec_smooth, ec_target_p2, base):
@@ -9773,6 +9829,7 @@ class Controller:
         for room in self.rooms:  # what Home Assistant has of a shot in flight, read before the first pass, so
             self._say_inflight(room)  # that its shots are written too (_say_open)
         while True:
+            self._check_signal()
             if _GATE.state is not None:
                 self._park_refused()
             if not tz_checked:  # Home Assistant did not answer at start: CS-405 is checked once it does
