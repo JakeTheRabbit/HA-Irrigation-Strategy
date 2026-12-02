@@ -28,6 +28,7 @@ import signal
 import sys
 import threading
 import time
+import uuid as uuid
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from types import SimpleNamespace
@@ -49,6 +50,7 @@ from ha_pass_cache import HAState as HAState
 import journal_out
 import log_words
 import phase_options
+import plan_adherence as plan_adherence
 import plan_follow
 import room_model
 from room_model import (  # noqa: F401 - re-exported for backward compatibility
@@ -87,6 +89,7 @@ import safety_ops
 import sensing
 import shot_audit
 from brain import client as jev_client
+import setpoint_supervisor as setpoint_supervisor
 import tank_level
 import zone_history
 from strategy_runtime import merge_bridge, parse_snapshot, parameter_override, strategy_block  # noqa: F401
@@ -109,7 +112,13 @@ from crop_steering_engine import (
     settled_reading,
 )
 from crop_steering_engine.ids import derived_id, new_id  # noqa: F401
-from crop_steering_engine.core import SETTLED_VWC_MIN, floor_share, p1_stall, p1_stall_rewater
+from crop_steering_engine.core import (
+    SETTLED_VWC_MIN,
+    ec_flush_goal as ec_flush_goal,
+    floor_share,
+    p1_stall,
+    p1_stall_rewater,
+)
 # What _zone_num falls back to when neither the zone's nor the room's setting can be read: the
 # controller column of the one defaults table, pinned to the values installed controllers use.
 from crop_steering_engine.defaults import CONTROLLER_FALLBACKS as FALLBACK

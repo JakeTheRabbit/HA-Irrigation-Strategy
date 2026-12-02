@@ -162,6 +162,11 @@ def test_controller_decomposition_and_sensor_polling():
     # Re-exported symbols remain intact on controller module
     for name in ("Room", "HAState", "PLUMBING_LAYOUTS", "room_gate", "next_text", "plumbing_hold"):
         assert hasattr(controller, name), f"Missing re-export {name}"
+    # Every _C.<attr> referenced by any extracted mixin must exist on controller
+    import re
+    for mixin_path in sorted(ctrl_path.parent.glob("controller_*.py")):
+        for attr in sorted(set(re.findall(r"_C\.([A-Za-z_][A-Za-z0-9_]*)", mixin_path.read_text(encoding="utf-8")))):
+            assert hasattr(controller, attr), f"{mixin_path.name} references missing controller.{attr}"
     # run_store._zoneinfo caches ZoneInfo instances
     repo_root = ctrl_path.parents[3]
     if str(repo_root) not in sys.path:
