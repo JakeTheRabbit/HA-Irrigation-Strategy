@@ -39,13 +39,19 @@ export const SERVICES = [
 ] as const;
 export type Service = (typeof SERVICES)[number];
 const services = new Set<Service>(SERVICES);
-// The writes, gated by CROP_STEERING_ALLOW_WRITES. The last four also dry-run with `preview: true`,
-// which is not gated.
+// The writes, gated by CROP_STEERING_ALLOW_WRITES. Only the four previewable services may dry-run
+// with `preview: true` when writes are disabled.
 const writes = new Set<Service>([
   "setup_save",
   "strategy_save",
   "timer_program_set",
   "alert_rule_set",
+  "preset_apply",
+  "copy_config",
+  "probe_offset_set",
+  "supply_save",
+]);
+const previewable = new Set<Service>([
   "preset_apply",
   "copy_config",
   "probe_offset_set",
@@ -134,28 +140,35 @@ export class HaClient {
         chunks.push(value);
       }
       const text = Buffer.concat(chunks).toString("utf8");
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403)
+          throw new SafeError(
+            "Home Assistant authentication failed or this operation requires an administrator.",
+          );
+        let errMsg = "Request rejected";
+        try {
+          const parsed = JSON.parse(text);
+          if (
+            parsed &&
+            typeof parsed === "object" &&
+            "message" in parsed &&
+            typeof parsed.message === "string"
+          ) {
+            errMsg = this.redact(parsed.message).slice(0, 600);
+          }
+        } catch {
+          if (text.trim()) errMsg = this.redact(text.trim()).slice(0, 200);
+        }
+        throw new SafeError(
+          `Home Assistant HTTP ${response.status}: ${errMsg}`,
+        );
+      }
       let result: unknown;
       try {
         result = JSON.parse(text);
       } catch {
         throw new SafeError(
           "Home Assistant returned invalid JSON. Check its URL and integration version.",
-        );
-      }
-      if (!response.ok) {
-        if (response.status === 401 || response.status === 403)
-          throw new SafeError(
-            "Home Assistant authentication failed or this operation requires an administrator.",
-          );
-        const message =
-          result &&
-          typeof result === "object" &&
-          "message" in result &&
-          typeof result.message === "string"
-            ? this.redact(result.message).slice(0, 600)
-            : "Request rejected";
-        throw new SafeError(
-          `Home Assistant HTTP ${response.status}: ${message}`,
         );
       }
       return result;
@@ -176,7 +189,8 @@ export class HaClient {
   ): Promise<unknown> {
     if (!services.has(service))
       throw new SafeError("Unsupported Crop Steering service.");
-    if (writes.has(service) && data.preview !== true && !this.config.writes)
+    const isPreview = previewable.has(service) && data.preview === true;
+    if (writes.has(service) && !isPreview && !this.config.writes)
       throw new SafeError(
         "Writes are disabled. Set CROP_STEERING_ALLOW_WRITES=true and restart to allow reviewed configuration saves.",
       );

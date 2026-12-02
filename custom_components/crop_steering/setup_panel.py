@@ -65,7 +65,12 @@ async def async_setup_panel(hass):
         # panel_custom.async_register_panel registers, without depending on panel_custom. It is
         # Home Assistant's internal shape, so the built-in iframe panel on the same URL stays
         # the fallback.
-        if (WWW / "panel.js").is_file():
+        has_panel_js = (
+            await hass.async_add_executor_job((WWW / "panel.js").is_file)
+            if hasattr(hass, "async_add_executor_job")
+            else (WWW / "panel.js").is_file()
+        )
+        if has_panel_js:
             component = "custom"
             config["_panel_custom"] = {
                 "name": ELEMENT,

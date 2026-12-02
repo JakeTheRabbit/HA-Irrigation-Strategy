@@ -529,11 +529,17 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Unload services only when the last loaded room goes away â€” other loaded
     # entries (multi-room installs) still rely on the shared domain services.
-    others_loaded = [
-        e
-        for e in hass.config_entries.async_loaded_entries(DOMAIN)
-        if e.entry_id != entry.entry_id
-    ]
+    loaded_fn = getattr(hass.config_entries, "async_loaded_entries", None)
+    all_entries = (
+        loaded_fn(DOMAIN)
+        if callable(loaded_fn)
+        else [
+            e
+            for e in hass.config_entries.async_entries(DOMAIN)
+            if getattr(e, "state", None) is None or str(getattr(e, "state", "")).endswith("LOADED")
+        ]
+    )
+    others_loaded = [e for e in all_entries if e.entry_id != entry.entry_id]
     if not others_loaded:
         from .journal_api import async_unload_journal
         from .migration import async_unload_migration

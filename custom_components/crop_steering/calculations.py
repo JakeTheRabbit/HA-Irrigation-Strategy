@@ -164,4 +164,5 @@ def fuse_probes(
         fused = _combine(
             (v - offsets.get(pid, 0.0) for pid, v in pool.items()), steered_by
         )
+        fused = max(lo, min(hi, fused))
     return round(fused, 2), detail

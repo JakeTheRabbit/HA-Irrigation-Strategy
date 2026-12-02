@@ -1090,8 +1090,8 @@ class CalibrationStore:
         self._close_kind(
             pump=False
         )  # one session per room: a new start replaces the last
-        state = self.hass.states.get(entity)
-        since = getattr(state, "last_changed", None) or reported
+        # Start sample stability window from NOW (when calibration session opened), never pre-session
+        # tank readings, so a steady tank reading cannot be mistakenly captured as Buffer 1.
         session = {
             "id": new_id(),
             "probe": probe,
@@ -1100,7 +1100,7 @@ class CalibrationStore:
             "temperature_entity_id": attributes.get("tank_temperature_sensor") or None,
             "solutions": refs,
             "points": [None, None],
-            "samples": [(since.timestamp(), raw)],
+            "samples": [(now.timestamp(), raw)],
             "active": now,
             "unsub": None,
         }
@@ -1153,6 +1153,8 @@ class CalibrationStore:
             "stable_s": measured["stable_s"],
             "forced": not measured["stable"],
         }
+        # Reset stability sample buffer after capturing a point so the next buffer must equilibrate
+        session["samples"] = [(self._now().timestamp(), measured["raw"])]
         self._journal(
             "calibration.captured",
             who,

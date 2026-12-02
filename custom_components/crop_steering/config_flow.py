@@ -724,12 +724,19 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             # saved the edit, reloaded, and each number restored the old value over the top:
             # nothing the engine reads ever changed. Write the live entities first; the reload
             # that follows then restores the value just written.
-            await self._set_live_numbers(user_input)
+            try:
+                await self._set_live_numbers(user_input)
+            except Exception as err:  # noqa: BLE001
+                return self.async_abort(
+                    reason="setup_invalid",
+                    description_placeholders={"error": str(err)},
+                )
             new_data = effective(self._entry)
             new_data["parameters"] = {**new_data.get("parameters", {}), **user_input}
             _update(self.hass, self._entry, new_data)
 
-            return self.async_create_entry(title="", data={})
+            # Preserve existing entry.options instead of wiping them with data={}
+            return self.async_create_entry(title="", data=dict(self._entry.options))
 
         # What the engine is reading NOW. The recorded `parameters` go stale the moment a number
         # is changed on a dashboard, so showing them here presented an old value as current.
@@ -877,4 +884,4 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             {key: user_input[key] for key in LIGHTS_HOURS if key in user_input}
         )
         _update(self.hass, self._entry, new_data)
-        return self.async_create_entry(title="", data={})
+        return self.async_create_entry(title="", data=dict(self._entry.options))
