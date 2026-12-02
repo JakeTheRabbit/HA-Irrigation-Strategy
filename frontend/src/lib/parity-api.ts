@@ -140,20 +140,29 @@ export async function pagedQuery(
   controller: Pick<Controller, "operator">,
   q: { room_id: string; since: string; until?: string; kinds?: string[]; zones?: number[] },
   max = 5000,
+  signal?: AbortSignal,
 ): Promise<V2Outcome<{ events: CsEvent[] }>> {
   const events: CsEvent[] = [];
+  const seenCursors = new Set<string>();
   let cursor: string | null = null;
   for (;;) {
+    if (signal?.aborted) {
+      return { kind: "error", code: "unavailable", message: "Request aborted." };
+    }
     const page: V2Outcome<JournalPage> = await callV2<JournalPage>(controller, "journal_query", {
       ...q,
       limit: 500,
       ...(cursor ? { cursor } : {}),
     });
+    if (signal?.aborted) {
+      return { kind: "error", code: "unavailable", message: "Request aborted." };
+    }
     if (page.kind !== "ok") return page;
     events.push(...page.data.events);
     cursor = page.data.cursor;
-    if (!cursor || !page.data.events.length || events.length >= max)
+    if (!cursor || seenCursors.has(cursor) || !page.data.events.length || events.length >= max)
       return { ...page, data: { events: events.slice(0, max) } };
+    seenCursors.add(cursor);
   }
 }
 

@@ -317,7 +317,10 @@ export class ControllerStore {
   /** New states arrived: keep the selected room (or pick the requested or first one). */
   private settle() {
     const rooms = discoverRooms(this.states);
-    const requested = new URLSearchParams(window.location.search).get("room");
+    const requested =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("room")
+        : null;
     if (!rooms.some((r) => r.id === this.roomId)) {
       this.roomId =
         resolveRequestedRoom(rooms, requested)?.id ||

@@ -118,12 +118,22 @@ export function CameraCard({ controller }: { controller: Controller }) {
   }, []);
   if (!entity) return null;
   const picture = entity.attributes.entity_picture;
-  const src =
-    typeof picture === "string" && picture
-      ? picture.startsWith("data:")
-        ? picture
-        : `${picture}${picture.includes("?") ? "&" : "?"}_=${tick}`
-      : null;
+  let src: string | null = null;
+  if (typeof picture === "string" && picture.trim()) {
+    const trimmed = picture.trim();
+    if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)) {
+      src = trimmed;
+    } else if (/^https?:\/\//i.test(trimmed)) {
+      src = `${trimmed}${trimmed.includes("?") ? "&" : "?"}_=${tick}`;
+    } else if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+      const origin =
+        typeof window !== "undefined" && window.location?.origin && window.location.origin !== "null"
+          ? window.location.origin
+          : "";
+      const resolved = origin ? `${origin}${trimmed}` : trimmed;
+      src = `${resolved}${resolved.includes("?") ? "&" : "?"}_=${tick}`;
+    }
+  }
   const name = String(entity.attributes.friendly_name || entity.entity_id);
   return (
     <section className="panel zone-extra zone-camera" aria-labelledby="zone-camera-title" data-zone-camera>

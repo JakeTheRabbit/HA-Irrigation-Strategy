@@ -1605,14 +1605,7 @@ select option:disabled {
   }
 }
 
-@font-face {
-  font-family: "Roboto";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  src: url("@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2")
-    format("woff2-variations");
-}
+/* Roboto is inherited from Home Assistant when embedded (ha-theme.ts) with clean system fallbacks. */
 /* Keep HA brand accents intact while giving small text enough contrast on tinted surfaces. */
 :root {
   --primary-strong: color-mix(in srgb, var(--primary) 70%, #000000);

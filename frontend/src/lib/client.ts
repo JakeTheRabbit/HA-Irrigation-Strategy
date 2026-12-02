@@ -49,6 +49,14 @@ export function haTimeZone(config?: { time_zone?: unknown }): string {
 export function haSessionToken(): string {
   try {
     const value = JSON.parse(localStorage.getItem("hassTokens") || "null");
+    if (
+      typeof value?.expires === "number" &&
+      value.expires > 0 &&
+      Date.now() >= value.expires
+    ) {
+      console.warn("[Crop Steering] Cached Home Assistant OAuth token is expired.");
+      return "";
+    }
     return typeof value?.access_token === "string" ? value.access_token : "";
   } catch {
     return "";
@@ -178,6 +186,7 @@ export class HaClient {
             }
             return response.json();
           });
+      operation.catch(() => {});
       return (await Promise.race([operation, deadline])) as T;
     } finally {
       clearTimeout(timeout);
