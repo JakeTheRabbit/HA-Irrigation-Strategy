@@ -20,6 +20,8 @@ or less. Both latches live in the same `_tank` block, so a restart between the m
 Pure: the state is a plain dict the controller keeps in /data/state.json (the room's `_tank` block).
 """
 
+import math
+
 LEARN_PCT = 5.0  # a fall at least this big teaches the litres per 1 %
 RISE_PCT = 2.0  # a rise at least this big is a refill: the count starts again
 DRAWDOWN_PCT = 5.0  # shots that should have lowered the level this much are enough to judge
@@ -68,10 +70,10 @@ def load(saved):
         return state
     for key in ("base_pct", "litres_per_pct"):
         value = saved.get(key)
-        if type(value) in (int, float) and value == value:
+        if type(value) in (int, float) and math.isfinite(value):
             state[key] = float(value)
     litres = saved.get("litres")
-    if type(litres) in (int, float) and litres == litres and litres >= 0:
+    if type(litres) in (int, float) and math.isfinite(litres) and litres >= 0:
         state["litres"] = float(litres)
     if state["litres_per_pct"] is not None and state["litres_per_pct"] <= 0:
         state["litres_per_pct"] = None

@@ -164,24 +164,54 @@ def gram(x, y, w):
 
 
 def nnls(xx, xy, yy):
-    """Non-negative least squares from the normal equations, for a few columns: every subset of free columns is
-    solved and the best feasible one kept (exact for small problems). -> (coefficients, residual sum, free columns)
-    or None."""
+    """Non-negative least squares from normal equations using the Lawson-Hanson active-set algorithm
+    (polynomial time O(n^3), replacing exponential 2^n subset enumeration).
+    -> (coefficients, residual sum, free columns) or None."""
     n = len(xy)
-    best = None
-    for mask in range(1, 1 << n):
-        cols = [j for j in range(n) if mask >> j & 1]
-        sol = _solve([[xx[a][b] for b in cols] for a in cols], [xy[a] for a in cols])
-        if sol is None or any(v < 0 for v in sol):
-            continue
-        coef = [0.0] * n
-        for j, v in zip(cols, sol):
-            coef[j] = v
-        res = yy - 2 * sum(c * v for c, v in zip(coef, xy)) + sum(
-            coef[a] * coef[b] * xx[a][b] for a in range(n) for b in range(n))
-        if best is None or res < best[1]:
-            best = (coef, max(res, 0.0), cols)
-    return best
+    if n == 0:
+        return None
+    eps = 1e-12
+    passive = set()
+    x = [0.0] * n
+    max_outer = max(10 * n, 50)
+    for _ in range(max_outer):
+        # Negative gradient w = X'W(y - Xx) = xy - xx @ x
+        w = [xy[i] - sum(xx[i][j] * x[j] for j in range(n)) for i in range(n)]
+        candidates = [(w[j], j) for j in range(n) if j not in passive and w[j] > eps]
+        if not candidates:
+            break
+        _, t = max(candidates)
+        passive.add(t)
+        for _inner in range(max_outer):
+            cols = sorted(passive)
+            sol = _solve([[xx[a][b] for b in cols] for a in cols], [xy[a] for a in cols])
+            if sol is None:
+                passive.discard(t)
+                break
+            s = [0.0] * n
+            for j, v in zip(cols, sol):
+                s[j] = v
+            if all(s[j] > 0.0 for j in cols):
+                x = s
+                break
+            alphas = [
+                x[j] / (x[j] - s[j])
+                for j in cols
+                if s[j] <= 0.0 and (x[j] - s[j]) > 0.0
+            ]
+            alpha = min(alphas) if alphas else 0.0
+            x = [x[j] + alpha * (s[j] - x[j]) for j in range(n)]
+            for j in list(passive):
+                if x[j] <= eps:
+                    x[j] = 0.0
+                    passive.discard(j)
+    cols = sorted(j for j in range(n) if x[j] > 0.0)
+    if not cols:
+        return None
+    res = yy - 2 * sum(c * v for c, v in zip(x, xy)) + sum(
+        x[a] * x[b] * xx[a][b] for a in range(n) for b in range(n)
+    )
+    return (x, max(res, 0.0), cols)
 
 
 def fit(st, units, max_delay_min):

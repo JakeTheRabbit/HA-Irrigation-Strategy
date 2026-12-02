@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 
 from homeassistant.components.number import NumberEntity, NumberEntityDescription
 from homeassistant.config_entries import ConfigEntry
@@ -1146,7 +1147,9 @@ class CropSteeringNumber(NumberEntity, RestoreEntity):
             # after_dependencies sets input_number up first).
             helper = self.hass.states.get(self._legacy_helper)
             try:
-                self._attr_native_value = float(helper.state)
+                val = float(helper.state)
+                if math.isfinite(val):
+                    self._attr_native_value = val
             except (AttributeError, ValueError, TypeError):
                 pass
         restored = last_state is not None and restored_state_is_ours(
@@ -1166,7 +1169,9 @@ class CropSteeringNumber(NumberEntity, RestoreEntity):
                 self._attr_native_value = self._setup_value
                 return
             try:
-                self._attr_native_value = float(last_state.state)
+                val = float(last_state.state)
+                if math.isfinite(val):
+                    self._attr_native_value = val
             except (ValueError, TypeError):
                 # Keep default value if restore fails
                 pass

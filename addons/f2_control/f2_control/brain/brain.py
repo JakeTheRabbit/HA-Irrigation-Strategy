@@ -128,7 +128,14 @@ class Brain:
             st.seen_seq = ans.seq
             st.verdicts = {q: council.combine(ans.answers, q) for q in judge.questions}
             st.directive = judge.decide(st.verdicts, ctx)
-            k = None if st.directive is None else (st.directive.kind, str(_label(st.directive)))
+            k = None
+            if st.directive is not None:
+                if st.directive.kind in ("targets", "shot_size") and isinstance(st.directive.value, dict):
+                    vals = st.directive.value.get("values") or {}
+                    sig = tuple((sk, round(float(sv), 2)) for sk, sv in sorted(vals.items()))
+                    k = (st.directive.kind, str(sig))
+                else:
+                    k = (st.directive.kind, str(_label(st.directive)))
             same = k is not None and k == st.streak_key
             st.streak = st.streak + 1 if same else (1 if k else 0)
             recent = st.answered_at is not None and ans.at - st.answered_at <= judge.max_age_min * 60.0
@@ -194,13 +201,27 @@ class Brain:
 
     def _unsure(self, verdicts):
         """An answer under `unsure_below`, two phrasings that disagree, or a question one phrasing left unanswered."""
-        return any(v is None or (v.kind != "values" and (v.n < 2 or not v.agreed or v.prob < self.unsure_below))
-                   for v in verdicts)
+        return any(
+            v is None
+            or (
+                (v.confidence < self.unsure_below)
+                if v.kind == "values"
+                else (v.n < 2 or not v.agreed or v.prob < self.unsure_below)
+            )
+            for v in verdicts
+        )
 
     def _sure(self, verdicts):
         """Every phrasing answered and agreed at `strict_prob` or more: sure enough for the stricter gate."""
-        return all(v is not None and (v.kind == "values" or (v.n >= 2 and v.agreed and v.prob >= self.strict_prob))
-                   for v in verdicts)
+        return all(
+            v is not None
+            and (
+                (v.confidence >= self.strict_prob)
+                if v.kind == "values"
+                else (v.n >= 2 and v.agreed and v.prob >= self.strict_prob)
+            )
+            for v in verdicts
+        )
 
     def _note(self, ctx, judge, st, d, result, reason):
         """One line in the journal (the dashboard's live log). Never raises into the pass."""

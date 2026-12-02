@@ -164,8 +164,10 @@ class ShotJudge(Judge):
         sh, z.asking = z.asking, None
         if sh is None:
             return None  # an answer with no shot on record
-        z.judged = sh.start
         v = verdicts.get("landing")
+        # Only mark shot judged if the verdict was firm (not unsure), so a re-ask evaluates the same shot
+        if v is not None and v.n >= 2 and v.agreed and v.prob >= 0.55:
+            z.judged = sh.start
         z.labels = (z.labels + [(sh.start, None if v is None else v.label)])[-8:]
         if v is not None and v.firm(0.6) and v.label == "not_reaching_zone":
             z.misses = (z.misses + [sh])[-2:]

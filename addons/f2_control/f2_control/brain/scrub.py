@@ -20,7 +20,10 @@ HA_DOMAINS = (
     "valve", "wake_word", "water_heater", "weather", "zone",
 )
 WORDS = "a sensor"
-_GENERIC = re.compile(r"\b(?:" + "|".join(sorted(HA_DOMAINS, key=len, reverse=True)) + r")\.[a-z0-9_]+\b")
+_GENERIC = re.compile(
+    r"\b(?:" + "|".join(sorted(HA_DOMAINS, key=len, reverse=True)) + r")\.[a-z0-9_]+\b",
+    re.IGNORECASE,
+)
 _known: set = set()
 _lock = threading.Lock()
 

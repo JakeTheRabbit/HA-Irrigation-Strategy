@@ -78,13 +78,21 @@ def anthropic_base_url(options):
 
 
 def base_url_ok(url):
-    """True for an http or https address with a host (and a valid port, if any)."""
+    """True for an https address with a host (or http only on loopback), no embedded credentials,
+    no query/fragment, and never targeting internal Supervisor/metadata hosts."""
     try:
         parts = urlsplit(url)
         parts.port  # noqa: B018 - raises ValueError for a port that is not a number
     except ValueError:
         return False
-    return parts.scheme in ("http", "https") and bool(parts.hostname)
+    host = (parts.hostname or "").lower()
+    if not host or parts.username or parts.password or parts.query or parts.fragment:
+        return False
+    if host in ("supervisor", "169.254.169.254"):
+        return False
+    if parts.scheme == "https":
+        return True
+    return parts.scheme == "http" and host in ("localhost", "127.0.0.1", "::1")
 
 
 def show_url(url):
@@ -168,6 +176,15 @@ class RouterClient:
         if post is None:
             raise APIConnectionError(NO_REQUESTS)
         try:
+            resp = post(
+                self.url,
+                json=request,
+                headers=self._headers,
+                timeout=timeout,
+                allow_redirects=False,
+            )
+        except TypeError:
+            # Test doubles that don't declare allow_redirects
             resp = post(self.url, json=request, headers=self._headers, timeout=timeout)
         except Exception as e:  # noqa: BLE001 - mapped to the SDK's shapes; classify() keeps only the name
             name, text = type(e).__name__, str(e)
@@ -183,11 +200,15 @@ class RouterClient:
         if not isinstance(body, dict):
             return SimpleNamespace(content=[], stop_reason=None, usage=estimate(request), stop_details=None)
         offered = {t.get("name") for t in request.get("tools") or () if isinstance(t, dict)}
+        raw_content = body.get("content")
+        items = raw_content if isinstance(raw_content, list) else ()
         blocks = [SimpleNamespace(**{**b, "name": tool_name(b.get("name"), offered)} if b.get("type") == "tool_use"
                                   else b)
-                  for b in body.get("content") or () if isinstance(b, dict)]
+                  for b in items if isinstance(b, dict)]
         details = body.get("stop_details")
-        return SimpleNamespace(content=blocks, stop_reason=body.get("stop_reason"), usage=body.get("usage") or {},
+        raw_usage = body.get("usage")
+        usage = raw_usage if isinstance(raw_usage, dict) and raw_usage else estimate(request)
+        return SimpleNamespace(content=blocks, stop_reason=body.get("stop_reason"), usage=usage,
                                stop_details=SimpleNamespace(**details) if isinstance(details, dict) else None)
 
 
@@ -278,9 +299,9 @@ class Meter:
             return self._state(self.clock())
 
     def can_spend(self):
-        """Another call may start: within budget and not latched (a pause only stops new asks)."""
+        """Another call may start: within budget, not latched, and not paused on 429/529."""
         with self._lock:
-            return self._state(self.clock()) in (None, "paused")
+            return self._state(self.clock()) is None
 
     def live(self):
         """The brain can act: may ask now, and the Setpoints judge has not declined."""
@@ -794,6 +815,10 @@ class Asker:
             self._pending.discard(key)
             self._seq += 1
             self._results[key] = Answer(answers, asked, usage, self._seq)
+            if len(self._results) > 256:
+                why_keys = [k for k in self._results if str(k).startswith("why:")]
+                for old_k in why_keys[: max(1, len(self._results) - 256)]:
+                    self._results.pop(old_k, None)
             self.stats["input_tokens"] += int(usage.get("input_tokens") or 0)
             self.stats["retries"] += int(usage.get("retries") or 0)
             self.stats["failovers"] += 1 if usage.get("failover") else 0

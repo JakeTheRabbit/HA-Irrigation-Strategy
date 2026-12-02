@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import threading
 import unicodedata
 
 from .doctrine import FINISH_DAYS
@@ -124,6 +125,7 @@ class Prompt:
     """Everything call_anthropic() sends, built once at start."""
 
     def __init__(self, rows=(), arc=None, substrates=("generic",), pack=PACK):
+        self._lock = threading.RLock()
         self.tools, self.rows, self.arc, self.pack = load_tools(), rows, arc, pack
         self.contexts = {}  # optional room-scoped administrator notes and cache breakpoints
         self.a, self.substrates = block_a(pack), None
@@ -132,11 +134,12 @@ class Prompt:
     def use(self, substrates):
         """Block B for the rooms' substrates: rebuilt (one cache rewrite) only when the set of them changes."""
         subs = tuple(sorted({s for s in substrates if s in SUBSTRATES} or {"generic"}))
-        if subs == self.substrates:
-            return
-        self.substrates, self.b = subs, block_b(self.rows, self.arc, subs, self.pack)
-        self.system = [{"type": "text", "text": self.a, "cache_control": {"type": "ephemeral", "ttl": "1h"}},
-                       {"type": "text", "text": self.b, "cache_control": {"type": "ephemeral", "ttl": "1h"}}]
+        with self._lock:
+            if subs == self.substrates:
+                return
+            self.substrates, self.b = subs, block_b(self.rows, self.arc, subs, self.pack)
+            self.system = [{"type": "text", "text": self.a, "cache_control": {"type": "ephemeral", "ttl": "1h"}},
+                           {"type": "text", "text": self.b, "cache_control": {"type": "ephemeral", "ttl": "1h"}}]
 
     def describe(self):
         """The start-log line: hashes and a size estimate, never the text."""
@@ -152,9 +155,15 @@ class Prompt:
         operator = {k: state.pop(k) for k in OPERATOR if k in state}
         lines = []
         if operator:
-            said = "; ".join(f'{k} "{scrub(str(v))}"' for k, v in sorted(operator.items()))
+            def _esc(val):
+                return scrub(str(val)).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+            said = "; ".join(f'{k} "{_esc(v)}"' for k, v in sorted(operator.items()))
             lines.append(f"<operator_text>{said}</operator_text>")
-        lines += ["", "facts:"] + [f"- {k}: {_words(v)}" for k, v in sorted(scrub_all(state).items())]
+        def _safe_words(v):
+            return _words(v).replace("</snapshot>", "&lt;/snapshot&gt;").replace("</operator_text>", "&lt;/operator_text&gt;")
+
+        lines += ["", "facts:"] + [f"- {k}: {_safe_words(v)}" for k, v in sorted(scrub_all(state).items())]
         for key in ("numbers", "zone_config"):
             lines += ["", f"{key}: {_json(scrub_all(meta.get(key) or {}))}"]
         for key in ("stage", "interlocks", "data_quality"):
@@ -202,13 +211,15 @@ class Prompt:
         """The Messages API request for one lane: no sampling parameters, no prefill, no forced tool choice."""
         from .prompt_context import blocks, settings
 
-        config = self.contexts.get(room, {})
-        system = blocks(self, config) if config else self.system
+        with self._lock:
+            config = dict(self.contexts.get(room) or {})
+            system = blocks(self, config) if config else list(self.system)
+            tools = self.tools
         evidence_block = {"type": "text", "text": evidence}
         if settings(config)["evidence"]:
             evidence_block["cache_control"] = {"type": "ephemeral"}
         return {"model": model, "max_tokens": max_tokens, "thinking": {"type": "adaptive"},
-                "output_config": {"effort": EFFORT}, "tool_choice": {"type": "auto"}, "tools": self.tools,
+                "output_config": {"effort": EFFORT}, "tool_choice": {"type": "auto"}, "tools": tools,
                 "system": system,
                 "messages": [{"role": "user", "content": [
                     evidence_block,

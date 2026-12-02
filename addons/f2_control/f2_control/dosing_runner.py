@@ -397,12 +397,16 @@ class DosingRunner:
 
     def _crashed(self, error):
         """A dose or batch stopped with an error it did not settle: recover as after a restart (whatever
-        is recorded is held and switched off; nothing is resumed), and say so."""
+        is recorded is held and switched off; nothing is resumed), preserving existing stuck latches
+        across rooms so a crash in one room never drops another room's stuck-pump hold."""
         self._log("dosing: error", repr(error))
         with self._lock:
+            crashed_room = self._job.room.slug if self._job is not None else None
             self._job = None
-            self._held.clear()
-            self._stuck.clear()
+            if crashed_room is not None:
+                self._held.pop(crashed_room, None)
+            else:
+                self._held.clear()
             self._recovered = False
         self.recover()
         self._alert(None, "CS-806", "dosing stopped with an error and started again",
@@ -668,6 +672,11 @@ class DosingRunner:
         job = busy if busy is not None and busy.room.slug == room.slug else None
         entities = [p["power_entity"] for p in job.config["pumps"]] if job is not None else []
         entities += [p["power_entity"] for p in config["pumps"]] + self._unreadable_powers(config)
+        batch = config.get("batch") or {}
+        if job is None:
+            for e in (batch.get("fill_valve"), batch.get("mix_pump"), *(batch.get("mix_valves") or [])):
+                if e:
+                    entities.append(e)
         with self._lock:
             stuck = deepcopy(self._stuck.get(room.slug))
         if stuck:
@@ -681,6 +690,18 @@ class DosingRunner:
             left = self._switch_off([stuck["hold"]])
         if stuck and not left:
             self._release(room.slug, stuck)
+        elif left and not stuck and job is None:
+            event = _event("stop", self._now().isoformat())
+            self._hold_stuck(room, left, None, {room.slug}, "CS-801", "dosing hardware does not read off after stop",
+                             f"A room stop set {', '.join(left)} to off, but {_still(left)}.",
+                             "Check the pump/valve and the tank before the next dose.", event)
+            with self._lock:
+                block = self._block(room)
+                block["inflight"] = {
+                    "kind": "stop", "at": self._now().isoformat(), "by": request.get("by"),
+                    "off": list(left), "hold": None, "held": [room.slug], "doses": {},
+                }
+                self._write()
         return "stopped" + (f"; {_does(left)} not read off" if left else "")
 
     def _stop_pump(self, room, config, busy, request):
@@ -719,6 +740,14 @@ class DosingRunner:
                     self._hold_stuck(room, left, None, {room.slug}, "CS-801", "a dosing pump does not read off",
                                      f"A stop of {pump['name']} did not read its power off.",
                                      "Check the pump and the tank before the next dose.", event, alerted=True)
+                block = self._block(room)
+                existing_off = list((block.get("inflight") or {}).get("off") or [])
+                block["inflight"] = {
+                    "kind": "stop_pump", "at": self._now().isoformat(), "by": request.get("by"),
+                    "off": list(dict.fromkeys(existing_off + left)), "hold": None,
+                    "held": [room.slug], "doses": {},
+                }
+                self._write()
         return "stopped" + (f"; {_does(left)} not read off" if left else "")
 
     # ------------------------------------------------------------------ a timed run (prime, calibrate)
@@ -1897,7 +1926,8 @@ class DosingRunner:
             return None
         if not math.isfinite(number):
             return None
-        stamp = _aware(read[2] if len(read) > 2 else None)
+        raw_stamp = getattr(read, "last_reported", None) or (read[2] if len(read) > 2 else None)
+        stamp = _aware(raw_stamp)
         if stamp is None:
             return None
         age = (self._now() - stamp).total_seconds()
@@ -1953,6 +1983,13 @@ class DosingRunner:
         way = watch.read(ph, lo, hi, now)
         if way is None:
             return
+        # Up<->Down oscillation cooldown: do not chase the opposite direction right after a completed correction
+        with self._lock:
+            ph_rec = self._ph_block(room)
+            last_dir, last_done = ph_rec.get("last_dir"), _aware(ph_rec.get("last_done_at"))
+        if last_dir and last_dir != way and last_done is not None:
+            if (self._now() - last_done).total_seconds() < 1800.0:
+                return
         # Locked until a person switches it off or the tank is filled again (PH_LOCK); what can't correct it is said
         # (PH_SETUP, PH_DOSE: _ph_refuse, CS-809); what is in the way is waited out without a word (PH_WAIT).
         ctx = {"config": config, "way": way}
@@ -2038,17 +2075,32 @@ class DosingRunner:
             yield from self._hold(job, held)
             self._close(job, held)
             yield from self._mix(job)
-            before = ph
-            for _ in range(tries):
+            # Re-read pH after waiting in hold + starting mix: if mixing or manual action already
+            # brought pH back into band, do not overdose unnecessarily.
+            fresh = self._ph_reading(room, probe)
+            if fresh is not None:
+                before = fresh
+                if ph_correct.side(fresh, lo, hi) is None:
+                    readings.append(fresh)
+                    outcome = "done"
+            else:
+                before = ph
+            for _ in range(0 if outcome == "done" else tries):
                 self._ph_allowed(job)
                 self._begin(job, "dose")
                 with self._lock:
                     self._live_of(room)["batch"]["pump"] = pump["id"]
+                # Count the dose BEFORE firing so a crash/brownout mid-dose cannot bypass daily_max
+                self._ph_count(room)
                 result = yield from self._dose(job, pump, ml)
                 with self._lock:
                     self._live_of(room)["batch"]["pump"] = None
-                if not result.startswith("refused"):
-                    self._ph_count(room)
+                if result.startswith("refused"):
+                    with self._lock:
+                        b = self._ph_block(room)
+                        if b.get("day") == self._today() and b.get("doses", 0) > 0:
+                            b["doses"] -= 1
+                            self._write()
                 if result != "finished":
                     self._check(job)
                     raise _Ended(f"{pump['name']}: {result}")
@@ -2108,6 +2160,10 @@ class DosingRunner:
             self._add_history(block, entry)
             if outcome != "done":
                 self._ph_block(room)["latch"] = {"at": job.started_at, "why": result, "fill": fill}
+            else:
+                ph_rec = self._ph_block(room)
+                ph_rec["last_dir"] = way
+                ph_rec["last_done_at"] = self._now().isoformat()
             self._write()
         self._log(f"[{room.slug}] dosing: pH correction {result} (pH {shown})")
         self._show(room, config)

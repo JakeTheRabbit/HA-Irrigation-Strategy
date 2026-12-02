@@ -421,12 +421,21 @@ class Why(str):
 
 # DOSE (DosingRunner._dose_check), every dose: ctx pump, ml, profile. Leaves flow.
 def _dose_calibrated(r, room, zone, ctx):
-    return r._uncalibrated(ctx["pump"], ctx["profile"])
+    pump, profile = ctx["pump"], ctx["profile"]
+    why = r._uncalibrated(pump, profile)
+    if why:
+        return why
+    flow = r._flow(pump)[0]
+    if flow is None or not math.isfinite(flow) or flow < profile["min_flow_ml_s"]:
+        return r._uncalibrated(pump, profile) or f"{pump['name']} is not calibrated"
+    ctx["flow"] = flow
+    return None
 
 
 def _dose_amount(r, room, zone, ctx):
     pump, ml = ctx["pump"], ctx["ml"]
-    ctx["flow"] = r._flow(pump)[0]
+    if "flow" not in ctx:
+        ctx["flow"] = r._flow(pump)[0]
     if (isinstance(ml, bool) or not isinstance(ml, (int, float)) or not math.isfinite(ml)
             or not 0 < ml <= float(pump.get("max_ml") or 0)):
         fmt = _m(r)._fmt
@@ -435,7 +444,9 @@ def _dose_amount(r, room, zone, ctx):
 
 
 def _dose_too_long(r, room, zone, ctx):
-    pump, ml, flow, profile = ctx["pump"], ctx["ml"], ctx["flow"], ctx["profile"]
+    pump, ml, flow, profile = ctx["pump"], ctx["ml"], ctx.get("flow"), ctx["profile"]
+    if flow is None or not math.isfinite(flow) or flow <= 0:
+        return f"{pump['name']} is not calibrated"
     if ml / flow > profile["max_dose_s"]:
         return r._too_long(pump, ml, flow, profile)
     return None
@@ -545,7 +556,12 @@ def _recipe_max_ml(r, room, zone, ctx):
 
 def _recipe_too_long(r, room, zone, ctx):
     pump, ml, profile = ctx["pump"], ctx["ml"], ctx["profile"]
-    ctx["flow"] = flow = r._flow(pump)[0]
+    flow = ctx.get("flow")
+    if flow is None:
+        flow = r._flow(pump)[0]
+        ctx["flow"] = flow
+    if flow is None or not math.isfinite(flow) or flow <= 0:
+        return f"{pump['name']} is not calibrated"
     if ml / flow > profile["max_dose_s"]:
         return r._too_long(pump, ml, flow, profile)
     return None
@@ -598,7 +614,16 @@ def _ph_mix_power(r, room, zone, ctx):
 
 
 def _ph_calibrated(r, room, zone, ctx):
-    return r._uncalibrated(ctx["pump"], _m(r)._profile(ctx["config"]))
+    pump = ctx["pump"]
+    profile = _m(r)._profile(ctx["config"])
+    why = r._uncalibrated(pump, profile)
+    if why:
+        return why
+    flow = r._flow(pump)[0]
+    if flow is None or not math.isfinite(flow) or flow < profile["min_flow_ml_s"]:
+        return r._uncalibrated(pump, profile) or f"{pump['name']} is not calibrated"
+    ctx["flow"] = flow
+    return None
 
 
 def _ph_hold(r, room, zone, ctx):
@@ -638,7 +663,12 @@ def _ph_daily_max(r, room, zone, ctx):
 
 def _ph_dose_ml(r, room, zone, ctx):
     pump, s = ctx["pump"], ctx["s"]
-    ctx["flow"] = flow = r._flow(pump)[0]
+    flow = ctx.get("flow")
+    if flow is None:
+        flow = r._flow(pump)[0]
+        ctx["flow"] = flow
+    if flow is None or not math.isfinite(flow) or flow <= 0:
+        return f"{pump['name']} is not calibrated"
     ctx["ml"] = ml = _m(r).ph_correct.dose_ml(s["dose_s"], flow, float(pump.get("max_ml") or 0))
     if ml <= 0:
         return f"a {s['dose_s']:g} s dose of {pump['name']} is less than 1 mL"

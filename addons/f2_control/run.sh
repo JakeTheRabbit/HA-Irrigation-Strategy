@@ -8,7 +8,13 @@
 # runs it only when F2_SERVE_UI=1 asks for it. Anything else keeps it, as the Home Assistant app (behind
 # ingress) needs it, so an app that lost config.yaml's `environment:` still has its dashboard.
 cd /app
-if [ "${F2_RUNTIME:-}" != "container" ] || [ "${F2_SERVE_UI:-0}" = "1" ]; then
+# Fail-closed: only start nginx when explicitly inside HA Supervisor (SUPERVISOR_TOKEN set and not
+# standalone container) OR when standalone operator explicitly opts in via F2_SERVE_UI=1.
+if { [ -n "${SUPERVISOR_TOKEN:-}" ] && [ "${F2_RUNTIME:-}" != "container" ]; } || [ "${F2_SERVE_UI:-0}" = "1" ]; then
   nginx || echo "[Crop Steering Controller] nginx failed to start — web UI unavailable, engine continues"
+fi
+if [ "$(id -u)" = "0" ] && command -v su-exec >/dev/null 2>&1 && id cropsteering >/dev/null 2>&1; then
+  mkdir -p /data && chown -R cropsteering:cropsteering /data /tmp 2>/dev/null || true
+  exec su-exec cropsteering python3 controller.py
 fi
 exec python3 controller.py

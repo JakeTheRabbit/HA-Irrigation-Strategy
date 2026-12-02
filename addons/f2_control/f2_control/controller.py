@@ -1762,6 +1762,8 @@ class Controller:
             pass
         if isinstance(d.get("p1_reached"), bool):  # the P1 rule's state, absent before 3.11.0
             s["p1_reached"] = d["p1_reached"]
+        if isinstance(d.get("room_avg"), bool):
+            s["room_avg"] = d["room_avg"]
         try:
             before = float(d.get("p1_peak_before"))
             if math.isfinite(before) and 0.0 < before <= 100.0:
@@ -2202,6 +2204,7 @@ class Controller:
         return {
             "phase": s.get("phase"),
             "peak": s.get("peak"),
+            "room_avg": bool(s.get("room_avg")),
             "peak_prev": s.get("peak_prev"),
             "fc_follow": s.get("fc_follow"),
             "plan_follow": s.get("plan_follow"),
@@ -2337,7 +2340,7 @@ class Controller:
             value = float(v) if v not in (None, "unknown", "unavailable", "") else None
         except Exception:
             value = None
-        if value is None:
+        if value is None or not math.isfinite(value):
             return float(default)
         self._note_setting(entity, value, attributes)
         return value
@@ -2347,16 +2350,19 @@ class Controller:
             getattr(room, "strategy_snapshot", None), zone, suffix
         )
         if override is not None:
-            return float(override)
+            ov = float(override)
+            if math.isfinite(ov):
+                return ov
         seen = self.__dict__.setdefault("_settings_seen", {})  # entity -> the last value read since start
         per = f"number.crop_steering_{room.prefix}zone_{zone}_{suffix}"
         glob = f"number.crop_steering_{room.prefix}{suffix}"
 
         def number(state):
             try:
-                return float(state)
+                val = float(state)
+                return val if math.isfinite(val) else None
             except (TypeError, ValueError):
-                return None  # missing, unknown, unavailable or not a number: not read
+                return None  # missing, unknown, unavailable, NaN/Inf or not a number: not read
 
         # One read each, its own state parsed: a second read that failed gave the built-in value as read.
         sizing = suffix in WATER_SIZING
@@ -2454,14 +2460,15 @@ class Controller:
         return DEFAULT_MAX_SHOT_S
 
     def _num_or_none(self, entity):
-        """Read a number entity as float, or None if it doesn't exist / isn't a number."""
+        """Read a number entity as finite float, or None if it doesn't exist / isn't finite."""
         v, attributes, _ = ha_get(entity)
         try:
             value = float(v) if v not in (None, "unknown", "unavailable", "") else None
         except Exception:
             return None
-        if value is not None:
-            self._note_setting(entity, value, attributes)
+        if value is None or not math.isfinite(value):
+            return None
+        self._note_setting(entity, value, attributes)
         return value
 
     def _feed_band(self, room, quantity):
@@ -2729,6 +2736,15 @@ class Controller:
         if not entry:
             return None
         if isinstance(entry, dict):
+            sessions = entry.get("sessions")
+            if isinstance(sessions, list) and sessions:
+                probes = {s.get("probe") for s in sessions if isinstance(s, dict) and s.get("probe")}
+                if f"feed_{quantity}" in probes:
+                    return FEED_CALIBRATING
+                if probes and probes <= {"feed_ph", "feed_ec"}:
+                    return None
+                if not probes and all(isinstance(s, dict) and s.get("pump") for s in sessions):
+                    return None
             probe = entry.get("probe")
             if probe in ("feed_ph", "feed_ec"):
                 return FEED_CALIBRATING if probe == f"feed_{quantity}" else None
@@ -2878,9 +2894,8 @@ class Controller:
         lon = self._num_or_none(f"number.crop_steering_{room.prefix}lights_on_hour")
         loff = self._num_or_none(f"number.crop_steering_{room.prefix}lights_off_hour")
         same = lon if lon is not None and lon == loff else None
-        if same is not None:
-            # Equal hours have no lights-off and read as lights never on: every zone held overnight all day
-            # (CTL-030). Setup refuses them, but each entity takes any hour, so they count as unreadable.
+        if same is not None or (lon is not None and loff is not None and usable_lights(lon, loff) is None):
+            # Equal or out-of-range/non-finite hours count as unreadable (CTL-030).
             lon = loff = None
         if not hasattr(room, "_lights_last_read"):
             saved = (getattr(self, "_saved_room_blocks", {}).get(room.slug) or {}).get("_lights")
@@ -3218,16 +3233,23 @@ class Controller:
         if vwc > st["peak"]:
             st["peak"] = vwc
         st["win"] = (st["win"] + [(now, vwc)])[-30:]
-        # On the room average the zones are one: the gap between shots counts from the room's last shot, so the
-        # zones fall due in the same pass and each shot round is judged on the whole room's rise.
+        # On the room average the zones are one: the gap between shots counts from active zones' last shot,
+        # never disabled/tombstoned zones, so active zones fall due in the same pass.
         last_shot = st["last_shot"]
         if shared is not None:
-            last_shot = max((z["last_shot"] for z in room.state.values()
-                             if isinstance(z.get("last_shot"), datetime)), default=last_shot)
+            active_zones = [
+                z for z in room.zones
+                if self._on(f"switch.crop_steering_{room.prefix}zone_{z}_enabled", False)
+            ]
+            last_shot = max(
+                (room.state[z]["last_shot"] for z in active_zones
+                 if z in room.state and isinstance(room.state[z].get("last_shot"), datetime)),
+                default=last_shot,
+            )
         rate = 0.0
         if len(st["win"]) >= 3:
             t0, v0 = st["win"][0]
-            dt_h = (now - t0).total_seconds() / 3600.0
+            dt_h = (now.astimezone(timezone.utc) - t0.astimezone(timezone.utc)).total_seconds() / 3600.0
             if dt_h > 0:
                 rate = max(0.0, (v0 - vwc) / dt_h)
         ec_settled = self._settled_ec(st, ec, now, _profile(room)["ec_settle_min"])
@@ -3261,9 +3283,15 @@ class Controller:
             ),
             dryback_rate=rate,
             shot_count=st["shots"],
-            phase_minutes=(now - st["last_phase_change"]).total_seconds() / 60.0,
+            phase_minutes=max(
+                0.0,
+                (now.astimezone(timezone.utc) - st["last_phase_change"].astimezone(timezone.utc)).total_seconds() / 60.0,
+            ),
             minutes_since_shot=(
-                (now - last_shot).total_seconds() / 60.0
+                max(
+                    0.0,
+                    (now.astimezone(timezone.utc) - last_shot.astimezone(timezone.utc)).total_seconds() / 60.0,
+                )
                 if last_shot
                 else 1e9
             ),
@@ -3309,7 +3337,7 @@ class Controller:
             got = [v for v in (
                 self._read_sensor(self._fused_id(room.prefix, metric, z, room.zones[z].get(metric)), metric)
                 for z in room.zones
-                if self._on(f"switch.crop_steering_{room.prefix}zone_{z}_enabled", True)
+                if self._on(f"switch.crop_steering_{room.prefix}zone_{z}_enabled", False)
             ) if v is not None]
             return sum(got) / len(got) if got else None
 
@@ -3981,8 +4009,13 @@ class Controller:
         lights-on. Water history is a record, so it always stays."""
         off_since, room._off_since = getattr(room, "_off_since", None), None
         now = datetime.now()
-        if off_since is not None and timedelta(0) <= now - off_since < timedelta(hours=self.ROOM_RESUME_H):
-            minutes = (now - off_since).total_seconds() / 60.0
+        elapsed_off = (
+            (now.astimezone(timezone.utc) - off_since.astimezone(timezone.utc))
+            if off_since is not None
+            else None
+        )
+        if elapsed_off is not None and timedelta(0) <= elapsed_off < timedelta(hours=self.ROOM_RESUME_H):
+            minutes = elapsed_off.total_seconds() / 60.0
             log(f"[{room.slug}] room switched ON after {minutes:.0f} min off - carrying on where it was")
             self._save_state()
             return
@@ -5665,7 +5698,7 @@ class Controller:
             st["ec_flushing"] = False  # an EC flush episode ends at lights-off and never carries into a new day
         if (was == "P1" and new == "P2" and snap is not None and p is not None and not snap.backed_up
                 and not snap.p1_probe_suspect and snap.vwc < min(p.p1_target, p.field_capacity)
-                and p1_stall(snap, p) >= 1):
+                and p.p1_stall_shots > 0 and p1_stall(snap, p) >= p.p1_stall_shots):
             at = max(snap.vwc_settled, snap.p1_settled_before_shot)
             rewater = p1_stall_rewater(at, p.p2_threshold, p.p1_stall_band)
             st["p1_stall"] = {"day": self._grow_day_start(room, now).isoformat(), "at": round(at, 2),
@@ -6325,9 +6358,11 @@ class Controller:
             (left if any(self._on(f, False) for f in self.hold_entities) else close).append(pump)
         failures = self._switch_off_failures(close) if close else []
         if failures:
-            self._latch_hardware_fault(room, f"zone {zone} shot cut short", failures)
+            if _GATE.state != "all":
+                self._latch_hardware_fault(room, f"zone {zone} shot cut short", failures)
         else:
             room.shot_inflight = None  # as after a normal close: nothing of this shot's is left open
+            self._save_state()
         changed = _aware(getattr(reads[valve], "last_changed", None)) if reads[valve][0] == "off" else None
         closed_after = (changed - valve_opened).total_seconds() if changed else None
         open_s = closed_after if closed_after is not None and 0 <= closed_after <= elapsed else elapsed
@@ -7412,7 +7447,7 @@ class Controller:
         """
         # Missing legacy sizing can use the option, but explicit invalid sizing
         # must hold rather than silently substituting a different delivery rate.
-        for suffix in ("drippers_per_plant", "dripper_flow_rate"):
+        for suffix in ("plant_count", "drippers_per_plant", "dripper_flow_rate"):
             for scope in (f"zone_{zone}_", ""):
                 value = self._num_or_none(
                     f"number.crop_steering_{room.prefix}{scope}{suffix}"
@@ -7421,7 +7456,9 @@ class Controller:
                     if not math.isfinite(value) or value <= 0:
                         return 0.0
                     break
-        pc = self._zone_num(room, zone, "plant_count", FALLBACK["plant_count"]) or 1
+        pc = self._zone_num(room, zone, "plant_count", FALLBACK["plant_count"])
+        if not math.isfinite(pc) or pc <= 0:
+            return 0.0
         dpp = self._zone_num(room, zone, "drippers_per_plant", FALLBACK["drippers_per_plant"])
         fr = self._zone_num(
             room,
@@ -9047,8 +9084,8 @@ class Controller:
                 self._plan_follow(room, zone, st, now)
             except Exception as e:
                 log("plan follow error", room.slug, zone, e)
-            try:  # CS-315 only ever tells
-                self._watch_rescues(room, zone, snap, now)
+            try:  # CS-315 only ever tells — use own probe in room-average mode so a dry zone isn't masked
+                self._watch_rescues(room, zone, own or snap, now)
             except Exception as e:
                 log("rescue watch error", room.slug, zone, e)
             if snap.ec is None:
@@ -9259,10 +9296,11 @@ class Controller:
             room.__dict__.setdefault("_held_by", {})[zone] = held_by  # for _act_zone's journal
             if line and fire and not block:  # its turn at the pump: journaled and shown, never held (R1)
                 self._take_turn(room, zone, reason, line)
+            own_snap = self._own_probe(room, zone, snaps.get(zone)) if zone in snaps else None
             if fire and not block and getattr(self, "jev", None) is not None and getattr(reason, "kind", None) != "test_shot":
-                brain_bridge.shot_started(room, zone, snaps.get(zone), getattr(reason, "kind", None))
+                brain_bridge.shot_started(room, zone, own_snap or snaps.get(zone), getattr(reason, "kind", None))
             if fire and not block and room.__dict__.get("_shot_check", "off") != "off":
-                shot_audit.started(room, zone, snaps.get(zone), getattr(reason, "kind", None))
+                shot_audit.started(room, zone, own_snap or snaps.get(zone), getattr(reason, "kind", None))
             fed_before = room.state[zone]["daily_vol"]
             shot_before = room.state[zone].get("last_shot")
             acted = self._act_zone(

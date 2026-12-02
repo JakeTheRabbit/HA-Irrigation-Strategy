@@ -12,7 +12,9 @@ ENV S6_CMD_RECEIVE_SIGNALS=1
 # nginx serves the bundled crop-steering dashboards on the ingress port (8420);
 # tzdata lets the container honour the Supervisor-injected TZ so the photoperiod /
 # dryback / daily-reset windows run on real local time, not UTC.
-RUN apk add --no-cache nginx tzdata && rm -rf /var/cache/apk/* /etc/nginx/http.d/*
+RUN apk add --no-cache nginx tzdata su-exec \
+    && rm -rf /var/cache/apk/* /etc/nginx/http.d/* \
+    && addgroup -S cropsteering && adduser -S -G cropsteering -H cropsteering
 
 # requests and its whole dependency closure, exact versions with hashes (requirements.txt), so
 # every box's Rebuild installs the same library code. PIP_CONFIG_FILE=/dev/null skips the base

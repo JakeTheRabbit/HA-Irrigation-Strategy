@@ -621,7 +621,7 @@ async def async_setup_stock(hass, entry):
         if service == "stock_draw":
             schema[vol.Required("key")] = str
             schema[vol.Required("draws")] = dict
-            schema[vol.Required("source")] = vol.In(("dose", "batch"))
+            schema[vol.Required("source")] = vol.In(("dose", "batch", "correct"))
             schema[vol.Optional("note")] = str
         elif service == "stock_save":
             schema[vol.Required("tanks")] = vol.All(
