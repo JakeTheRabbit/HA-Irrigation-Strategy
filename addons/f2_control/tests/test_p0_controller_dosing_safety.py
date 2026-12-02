@@ -5,8 +5,6 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import signal
 
-import pytest
-
 import controller
 
 
@@ -29,7 +27,9 @@ def test_auth_gate_allows_valve_close_valve_when_all_tripped(monkeypatch):
             return _Resp()
 
     monkeypatch.setattr(controller, "_session", lambda: _Sess())
-    assert controller.ha_call("valve", "close_valve", entity_id="valve.zone_1") is True
+    # Use the real ha_call implementation even if an earlier test used fake_ha.install(controller)
+    orig_ha_call = getattr(controller, "_REAL_HA_CALL", controller.ha_call)
+    assert orig_ha_call("valve", "close_valve", entity_id="valve.zone_1") is True
     assert len(sent) == 1
     assert sent[0][0].endswith("/services/valve/close_valve")
 

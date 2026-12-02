@@ -199,14 +199,17 @@ def test_new_rooms_are_offered_the_sizing_their_numbers_would_start_at():
 
 
 def _zone_num_calls():
-    tree = ast.parse(CONTROLLER.read_text(encoding="utf-8"))
-    return [
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "_zone_num"
-    ]
+    calls = []
+    for path in sorted(CONTROLLER.parent.glob("controller*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        calls.extend(
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "_zone_num"
+        )
+    return calls
 
 
 # Call sites whose fallback is not a fixed value, and so not in the table: the substrate falls back to

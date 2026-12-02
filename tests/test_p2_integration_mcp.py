@@ -20,7 +20,6 @@ from custom_components.crop_steering import (  # noqa: E402
     calculations,
     overlays,
     recipe,
-    setpoint_log,
     strategy,
 )
 

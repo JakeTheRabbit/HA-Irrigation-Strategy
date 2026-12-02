@@ -100,7 +100,7 @@
  "loop/feed_ec_drifts": {
   "calls": {
    "n": 4,
-   "sha256": "1d68e7301d3ed19d6c55d1c61430657ce440748398ce50567e6cbca9477b4aae"
+   "sha256": "5421fa7d22360f9ee8e55ce62b7ab0644980a52dbde7718989c3be120462064b"
   },
   "journal": [
    {
@@ -143,11 +143,11 @@
   ],
   "log": {
    "n": 13,
-   "sha256": "f6ac90786cc5fdee3b8b3c17f970ee96ae070c56059bc9b70b4dd409bb6785a2"
+   "sha256": "1d362c032708dc9a6e663754cf6d62832cb739d6ef5ef61f8fba44bfa09f09df"
   },
   "reads": {
-   "n": 881,
-   "sha256": "724854532cdcaf006c1b77f0d38094227010886778992d6efff9d9f4e05e8850"
+   "n": 911,
+   "sha256": "9e8b14c3a5a5a2c51ec02e2fd4bc27829c93a43d1500bba7f9cd92ed65588b7e"
   },
   "result": [
    1,
@@ -188,8 +188,8 @@
  },
  "loop/fires": {
   "calls": {
-   "n": 4,
-   "sha256": "97d89f66e92ba9b4ce939ae02b4287ced998615bcd8ee0acb4288d3714d533fb"
+   "n": 9,
+   "sha256": "c569f6cf712baf2c6750829458692d040b3fc9e2169dc895ea4ec529b4f47c48"
   },
   "journal": [
    {
@@ -206,40 +206,48 @@
    },
    {
     "actor": "engine",
-    "code": "CS-204",
+    "code": null,
     "data": {
-     "key": "sizing_default_z1",
-     "title": "Zone 1: shot size cannot be calculated, no shots (CS-204)"
+     "commanded_l": 0.1,
+     "duration_s": 5,
+     "kind": "p2_topup",
+     "phase": "P2",
+     "reason": "maintenance shot: P2 top-up VWC 40.0 < 45.0",
+     "size_pct": 2.0,
+     "vwc_before": 40.0,
+     "vwc_expected": null
     },
     "detail": null,
-    "kind": "alert.raised",
+    "kind": "shot.started",
     "outcome": "ok",
     "zone": 1
    },
    {
     "actor": "engine",
-    "code": "CS-204",
+    "code": null,
     "data": {
-     "guard": "shot_sizing",
-     "reason": "shot size cannot be calculated",
-     "would": "P2 top-up VWC 40.0 < 45.0"
+     "commanded_l": 0.1,
+     "ec_before": 3.0,
+     "elapsed_s": 5.0,
+     "metered_l": null,
+     "vwc_before": 40.0
     },
     "detail": null,
-    "kind": "intent.held",
-    "outcome": "held",
+    "kind": "shot.completed",
+    "outcome": "ok",
     "zone": 1
    }
   ],
   "log": {
-   "n": 7,
-   "sha256": "0c3b67ab9f5d1f29ace9f3f0af2703c7004d58f1915c4166837e07cc912d2ae7"
+   "n": 6,
+   "sha256": "db341d1ab3e8cc3847b232bf4bfea691ba3b695d50858d466e09c647f402fee9"
   },
   "reads": {
-   "n": 157,
-   "sha256": "dec338176847f1a225ddf5eb44c4f166d10047ed199e3fdb16921867cbdeb5f6"
+   "n": 213,
+   "sha256": "963fea40b3a17e8e246f49d1e00728e852d39678d0792b86a3dcbd6afa2d04ee"
   },
   "result": [
-   1
+   0
   ],
   "state": {
    "batch_invalid": false,
@@ -249,7 +257,7 @@
     false,
     false
    ],
-   "held_keys": 1,
+   "held_keys": 0,
    "inflight": null,
    "shot_room": false,
    "tank_reading": null,
@@ -257,8 +265,8 @@
    "waste_rule_known": null,
    "zone": {
     "capped_in_a_row": 0,
-    "daily_vol": 0.0,
-    "last_shot": null,
+    "daily_vol": 0.1,
+    "last_shot": "<ts>",
     "max_run_latch": null,
     "on_failures": null,
     "phase": "P2",
@@ -266,14 +274,14 @@
    }
   },
   "writes": {
-   "n": 22,
-   "sha256": "0ff3f1a918126556bf3d60a646dde3cb19b6b67e9573b86d17701e92bb47defc"
+   "n": 23,
+   "sha256": "a79b901a56e61b441aea61e6ef6c42607c1ba39ecbe5d7a4853d78ad1d753e37"
   }
  },
  "loop/inflight": {
   "calls": {
-   "n": 5,
-   "sha256": "b87ec5b1b274dfe599239476e2eb6a746313fa8470f6893c8dac06d9309ed495"
+   "n": 4,
+   "sha256": "03466d2c65607960817dd5908aa659cd286a2ab3669711ea768dc33cae18213c"
   },
   "journal": [
    {
@@ -302,23 +310,11 @@
    },
    {
     "actor": "engine",
-    "code": "CS-204",
+    "code": null,
     "data": {
-     "key": "sizing_default_z1",
-     "title": "Zone 1: shot size cannot be calculated, no shots (CS-204)"
-    },
-    "detail": null,
-    "kind": "alert.raised",
-    "outcome": "ok",
-    "zone": 1
-   },
-   {
-    "actor": "engine",
-    "code": "CS-204",
-    "data": {
-     "guard": "shot_sizing",
-     "reason": "shot size cannot be calculated",
-     "would": "P2 top-up VWC 40.0 < 45.0"
+     "guard": "inflight",
+     "reason": "an interrupted shot's hardware is not accounted for yet",
+     "would": "maintenance shot: P2 top-up VWC 40.0 < 45.0"
     },
     "detail": null,
     "kind": "intent.held",
@@ -327,12 +323,12 @@
    }
   ],
   "log": {
-   "n": 9,
-   "sha256": "0258afa9b034554afbf028c8c04d37a61451020e605542e40bc7e1122943241f"
+   "n": 11,
+   "sha256": "dc1ae4dd67e88d2e8db927ea7ac0ed252c75c32479188709b2a2d5f12619f8d4"
   },
   "reads": {
-   "n": 308,
-   "sha256": "0ea7468c497dd7709f8da49bca33519da5aa078397ca2e01fd4e8662cd6d81c8"
+   "n": 328,
+   "sha256": "3a2d4d1849dd82335dedb030a2e2a7cce545a3f8f81f7fd6f9c74e4c953a2bff"
   },
   "result": [
    1,
@@ -369,13 +365,13 @@
   },
   "writes": {
    "n": 40,
-   "sha256": "8a1ea1020bfe0105189a864622a94d4870cdcb4db6c51f610ca8dd5efcd4579f"
+   "sha256": "1a6fca527032e1cc58ddf5b705ccddaad69f9e7a6c441f3c7bc000dd0bad5779"
   }
  },
  "loop/kill_off_40_passes": {
   "calls": {
    "n": 8,
-   "sha256": "faf372266cf3a0330a62057035016803e5fd087acc220569effc878dd96c9394"
+   "sha256": "e09a05ef242e0af1cb9a3aa43c1d31c56af5594d016dbac0c2d96e0efd1f798e"
   },
   "journal": [
    {
@@ -456,11 +452,11 @@
   ],
   "log": {
    "n": 53,
-   "sha256": "1643775e703bd6d43866adb5f6af9cafb6ff04eb10b0d6f5500446618aa0dae1"
+   "sha256": "1d5c66c5f85f568980ccee58f127d776ba7f6b7ee971e20e83115a22463d3533"
   },
   "reads": {
-   "n": 4979,
-   "sha256": "1f3f4ff94a7d22e9aeb884400c43d62cc1383d22fc4278ff0a02fd58d2bd7bb9"
+   "n": 5084,
+   "sha256": "ff7426f1953934aeaf248f0014da39e071db10777b136ee854ab9688f07563e1"
   },
   "result": [
    1,
@@ -535,8 +531,8 @@
  },
  "loop/tank_min_then_refilled": {
   "calls": {
-   "n": 8,
-   "sha256": "cbaf48812c33858158aef53618c326f4293446e6a14c5ea0972159b8a4c5b5ac"
+   "n": 19,
+   "sha256": "3d7fdb9404bc8a6cb77993a998d28a0c1635bcc2da4bb74ec93737c4f1fbefee"
   },
   "journal": [
    {
@@ -613,44 +609,85 @@
    },
    {
     "actor": "engine",
-    "code": "CS-204",
+    "code": null,
     "data": {
-     "key": "sizing_default_z1",
-     "title": "Zone 1: shot size cannot be calculated, no shots (CS-204)"
+     "commanded_l": 0.1,
+     "duration_s": 5,
+     "kind": "p2_topup",
+     "phase": "P2",
+     "reason": "maintenance shot: P2 top-up VWC 40.0 < 45.0",
+     "size_pct": 2.0,
+     "vwc_before": 40.0,
+     "vwc_expected": null
     },
     "detail": null,
-    "kind": "alert.raised",
+    "kind": "shot.started",
     "outcome": "ok",
     "zone": 1
    },
    {
     "actor": "engine",
-    "code": "CS-204",
+    "code": null,
     "data": {
-     "guard": "shot_sizing",
-     "reason": "shot size cannot be calculated",
-     "would": "P2 top-up VWC 40.0 < 45.0"
+     "commanded_l": 0.1,
+     "ec_before": 3.0,
+     "elapsed_s": 5.0,
+     "metered_l": null,
+     "vwc_before": 40.0
     },
     "detail": null,
-    "kind": "intent.held",
-    "outcome": "held",
+    "kind": "shot.completed",
+    "outcome": "ok",
+    "zone": 1
+   },
+   {
+    "actor": "engine",
+    "code": null,
+    "data": {
+     "commanded_l": 0.1,
+     "duration_s": 5,
+     "kind": "p2_topup",
+     "phase": "P2",
+     "reason": "maintenance shot: P2 top-up VWC 40.0 < 45.0",
+     "size_pct": 2.0,
+     "vwc_before": 40.0,
+     "vwc_expected": null
+    },
+    "detail": null,
+    "kind": "shot.started",
+    "outcome": "ok",
+    "zone": 1
+   },
+   {
+    "actor": "engine",
+    "code": null,
+    "data": {
+     "commanded_l": 0.1,
+     "ec_before": 3.0,
+     "elapsed_s": 5.0,
+     "metered_l": null,
+     "vwc_before": 40.0
+    },
+    "detail": null,
+    "kind": "shot.completed",
+    "outcome": "ok",
     "zone": 1
    }
   ],
   "log": {
    "n": 16,
-   "sha256": "a863d32484ad33fb09e7c92b6c59a6f073b0132f2b48964cc78af9cdba117c1a"
+   "sha256": "ecf517e781b3343575da5b93946e9b1542e550449ea8e06c0507ef394debd43d"
   },
   "reads": {
-   "n": 713,
-   "sha256": "a8bb9e9ef340e6dd73fcf609aae3a31e4e75d10fddcefa7419c4dfb4cafca780"
+   "n": 840,
+   "sha256": "ca5e754d441d3a76ade8702577b70f3c2db648b04149767ad16231f74aa79228"
   },
   "result": [
    1,
    1,
    1,
-   2,
-   2
+   1,
+   1
   ],
   "state": {
    "batch_invalid": false,
@@ -660,19 +697,21 @@
     false,
     false
    ],
-   "held_keys": 1,
+   "held_keys": 0,
    "inflight": null,
    "shot_room": false,
    "tank_reading": [
     90.0,
     null
    ],
-   "tank_round": {},
+   "tank_round": {
+    "1": 0.1
+   },
    "waste_rule_known": null,
    "zone": {
     "capped_in_a_row": 0,
-    "daily_vol": 0.0,
-    "last_shot": null,
+    "daily_vol": 0.2,
+    "last_shot": "<ts>",
     "max_run_latch": null,
     "on_failures": null,
     "phase": "P2",
@@ -680,14 +719,14 @@
    }
   },
   "writes": {
-   "n": 103,
-   "sha256": "e876189d1d97c39628c4afa42a3472c910e7cd5dad8bd1b2803a0db5d408e53d"
+   "n": 109,
+   "sha256": "ba9c8c67af76b7ae14fdb21255c35d168526476af11ef258d604de8897a086e7"
   }
  },
  "loop/waste_open": {
   "calls": {
    "n": 6,
-   "sha256": "72d3e9473b482cfffbf498809ab95fc9ecaf5be6da7f1a4544ff131ff9a4474d"
+   "sha256": "fbeb181dd0559a7b65328512ee1f91f750a7c70e46e7ac7310e5114bc0e92ef8"
   },
   "journal": [
    {
@@ -754,11 +793,11 @@
   ],
   "log": {
    "n": 14,
-   "sha256": "8739467f1180d5690bf570d97c47546fabb1f77d04c9a2cfda7f5415ba8cf48d"
+   "sha256": "7be92e27b6a16ca65d7dcee32703c38ef0b27f1e91287e3a19ca714224191840"
   },
   "reads": {
-   "n": 422,
-   "sha256": "b39308a12129ae5dd215ab09d60de006e87954e7ba614fc64ab98c242c13f74a"
+   "n": 437,
+   "sha256": "21551e4fb6f376b956f19888270cf9a7eb659acc9d04fa7ff9826a44aaf6c0b9"
   },
   "result": [
    1,
@@ -796,8 +835,8 @@
  },
  "loop/zone_off_then_unreadable_then_kill": {
   "calls": {
-   "n": 6,
-   "sha256": "09006b6afb92d690e341116aaea7edd2011e055884dc1909eb45188a939b472c"
+   "n": 10,
+   "sha256": "0af15a6af3850991f2d56df67c2ed8f98ddf1eea1f3eb9c49863f96b1f60045a"
   },
   "journal": [
    {
@@ -814,38 +853,34 @@
    },
    {
     "actor": "engine",
-    "code": "CS-204",
+    "code": null,
     "data": {
-     "key": "sizing_default_z1",
-     "title": "Zone 1: shot size cannot be calculated, no shots (CS-204)"
+     "commanded_l": 0.1,
+     "duration_s": 5,
+     "kind": "p2_topup",
+     "phase": "P2",
+     "reason": "maintenance shot: P2 top-up VWC 40.0 < 45.0",
+     "size_pct": 2.0,
+     "vwc_before": 40.0,
+     "vwc_expected": null
     },
     "detail": null,
-    "kind": "alert.raised",
+    "kind": "shot.started",
     "outcome": "ok",
     "zone": 1
    },
    {
     "actor": "engine",
-    "code": "CS-204",
+    "code": null,
     "data": {
-     "guard": "shot_sizing",
-     "reason": "shot size cannot be calculated",
-     "would": "P2 top-up VWC 40.0 < 45.0"
+     "commanded_l": 0.1,
+     "ec_before": 3.0,
+     "elapsed_s": 5.0,
+     "metered_l": null,
+     "vwc_before": 40.0
     },
     "detail": null,
-    "kind": "intent.held",
-    "outcome": "held",
-    "zone": 1
-   },
-   {
-    "actor": "engine",
-    "code": "CS-207",
-    "data": {
-     "key": "wd_default_z1",
-     "title": "Zone 1: URGENT, the zone is dry and gets no shots (CS-207)"
-    },
-    "detail": null,
-    "kind": "alert.raised",
+    "kind": "shot.completed",
     "outcome": "ok",
     "zone": 1
    },
@@ -902,19 +937,19 @@
    }
   ],
   "log": {
-   "n": 15,
-   "sha256": "82bac9cf52f95311b4bb6cda65729025492fc6ab18a3e222624779c628bb99e5"
+   "n": 12,
+   "sha256": "44f03aa7a83f10507c3273bd674934c263f3847ad4248c8690efa7ea0db5847d"
   },
   "reads": {
-   "n": 683,
-   "sha256": "6fe2b62b62c335f45e964fb0abbf49fdf08199ef567c209a2975df6cb04655ae"
+   "n": 759,
+   "sha256": "fb3983f54c36950b2e2daa07aceac9c3da031cb25db452663937c39e5c851190"
   },
   "result": [
+   0,
    1,
    2,
    3,
-   4,
-   4
+   3
   ],
   "state": {
    "batch_invalid": false,
@@ -932,8 +967,8 @@
    "waste_rule_known": null,
    "zone": {
     "capped_in_a_row": 0,
-    "daily_vol": 0.0,
-    "last_shot": null,
+    "daily_vol": 0.1,
+    "last_shot": "<ts>",
     "max_run_latch": null,
     "on_failures": null,
     "phase": "P2",
@@ -941,8 +976,8 @@
    }
   },
   "writes": {
-   "n": 98,
-   "sha256": "5bacfaed9e8466e994695dd9ca5962961015eb12a178c78ebf5a4b104a5e67bf"
+   "n": 103,
+   "sha256": "1f614cfd83b018cb74688de0387e6d4ef050a25da7ded68f549139cfb09c947b"
   }
  },
  "pass/archived": {

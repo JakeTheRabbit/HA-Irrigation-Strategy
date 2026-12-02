@@ -11,7 +11,6 @@ from types import SimpleNamespace
 import pytest
 
 import auto_setpoints
-import brain_bridge
 import controller
 import curve_tracker
 import ph_correct
@@ -150,6 +149,7 @@ def test_router_client_security_and_meter_pause():
 
     now = [1000.0]
     m = brain_client.Meter(1.0, clock=lambda: now[0])
-    assert m.can_spend() is True
+    assert m.live() is True
     m.pause(60.0)
-    assert m.can_spend() is False  # paused MUST block retries/calls!
+    assert m.state() == "paused"
+    assert m.live() is False  # paused MUST block new asks!

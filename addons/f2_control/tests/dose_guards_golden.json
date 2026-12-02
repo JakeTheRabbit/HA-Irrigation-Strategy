@@ -1328,8 +1328,8 @@
    }
   },
   "reads": [
-   82,
-   "e45c74f7fc05a2244ca1cdc0eaa8a54b06be6bb47147ea7f128e6daf8bc9d00e"
+   84,
+   "d9ba0650ffa7494a565246d25f42f39e2c35e4b92892344de7269fafef7e6b6d"
   ],
   "result": null
  },
@@ -1372,7 +1372,7 @@
   },
   "reads": [
    84,
-   "66b73ae33559e70d04a99af365e992bb74c1057bb357c78007bc8088a73e15b0"
+   "d9ba0650ffa7494a565246d25f42f39e2c35e4b92892344de7269fafef7e6b6d"
   ],
   "result": null
  },
@@ -1616,12 +1616,14 @@
   "ph": {
    "day": "2026-09-28",
    "doses": 1,
+   "last_dir": "down",
+   "last_done_at": "2026-09-28T01:11:14+00:00",
    "latch": null,
    "told": {}
   },
   "reads": [
-   323,
-   "fddec9d31508609593e567e43e7e159a61d9c191c8e620a94ac70d4f16cd11c9"
+   324,
+   "f30ddc7107bb8daa4dbc7b33ce1376f6353fe2d4380bee111d821239ba5ea4a6"
   ],
   "result": null
  },
@@ -1636,8 +1638,8 @@
   ],
   "ph": null,
   "reads": [
-   71,
-   "a3b1819e3dd32a0162c7008c1be8b72290b36a1301bfdad07bb474913a886680"
+   73,
+   "eebe6bf7258a0192e1b1323e37d599158b25e5580e77c2fd967ee58d13cb984d"
   ],
   "result": null
  },
@@ -1652,8 +1654,8 @@
   ],
   "ph": null,
   "reads": [
-   71,
-   "a3b1819e3dd32a0162c7008c1be8b72290b36a1301bfdad07bb474913a886680"
+   73,
+   "eebe6bf7258a0192e1b1323e37d599158b25e5580e77c2fd967ee58d13cb984d"
   ],
   "result": null
  },
@@ -1668,8 +1670,8 @@
   ],
   "ph": null,
   "reads": [
-   69,
-   "2a5ece49b6159955d9d26962e1fd2790cdfa15ed68cc2cfde06a1df29eded26c"
+   71,
+   "69cff76efec5c7b2fca75839332c1d53163de6c6aec75fab6cc6fee8c112fc7c"
   ],
   "result": null
  },
@@ -1684,8 +1686,8 @@
   ],
   "ph": null,
   "reads": [
-   69,
-   "2a5ece49b6159955d9d26962e1fd2790cdfa15ed68cc2cfde06a1df29eded26c"
+   71,
+   "69cff76efec5c7b2fca75839332c1d53163de6c6aec75fab6cc6fee8c112fc7c"
   ],
   "result": null
  },
@@ -1961,12 +1963,14 @@
   "ph": {
    "day": "2026-09-28",
    "doses": 1,
+   "last_dir": "up",
+   "last_done_at": "2026-09-28T01:11:14+00:00",
    "latch": null,
    "told": {}
   },
   "reads": [
-   289,
-   "bb97f519d7de96266e9782dd5e5b198e7431b72b077230115e46758aa911bb8c"
+   290,
+   "3103aba8f7e451487ba174e80a3f690441fb1a95c1c31ac24a79edca2b27f45b"
   ],
   "result": null
  },
@@ -2024,8 +2028,8 @@
   ],
   "ph": null,
   "reads": [
-   71,
-   "a3b1819e3dd32a0162c7008c1be8b72290b36a1301bfdad07bb474913a886680"
+   73,
+   "eebe6bf7258a0192e1b1323e37d599158b25e5580e77c2fd967ee58d13cb984d"
   ],
   "result": null
  },
@@ -2355,12 +2359,14 @@
   "ph": {
    "day": "2026-09-28",
    "doses": 1,
+   "last_dir": "up",
+   "last_done_at": "2026-09-28T01:11:14+00:00",
    "latch": null,
    "told": {}
   },
   "reads": [
-   289,
-   "bb97f519d7de96266e9782dd5e5b198e7431b72b077230115e46758aa911bb8c"
+   290,
+   "3103aba8f7e451487ba174e80a3f690441fb1a95c1c31ac24a79edca2b27f45b"
   ],
   "result": null
  },

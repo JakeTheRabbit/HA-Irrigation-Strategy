@@ -294,58 +294,68 @@ class GrowDayStore:
             None,
             {"min", "max", "mean"},
         )
-        acc = {}
-        for eid, rows in (stats or {}).items():
-            z, metric = ids[eid]
-            for row in rows:
-                at = row.get("start")
-                at = (
-                    dt_util.utc_from_timestamp(at)
-                    if isinstance(at, (int, float))
-                    else at
-                )
-                local = dt_util.as_local(at) - timedelta(hours=on_hour)
-                key = (local.date().isoformat(), z)
-                bucket = acc.setdefault(key, {}).setdefault(
-                    metric, {"min": [], "max": [], "mean": []}
-                )
-                for k in STATS:
-                    if _num(row.get(k)) is not None:
-                        bucket[k].append(row[k])
-        incoming = []
-        for (day, z), metrics in sorted(acc.items()):
-            if not first.isoformat() <= day <= last.isoformat():
-                continue
 
-            def band(m, keys=STATS):
-                b = metrics.get(m)
-                if not b or not b["mean"]:
-                    return None
-                vals = (
-                    min(b["min"] or b["mean"]),
-                    max(b["max"] or b["mean"]),
-                    sum(b["mean"]) / len(b["mean"]),
-                )
-                return dict(zip(keys, (round(v, 3) for v in vals)))
+        def _build_incoming():
+            acc = {}
+            for eid, rows in (stats or {}).items():
+                z, metric = ids[eid]
+                for row in rows:
+                    at = row.get("start")
+                    at = (
+                        dt_util.utc_from_timestamp(at)
+                        if isinstance(at, (int, float))
+                        else at
+                    )
+                    local = dt_util.as_local(at) - timedelta(hours=on_hour)
+                    key = (local.date().isoformat(), z)
+                    bucket = acc.setdefault(key, {}).setdefault(
+                        metric, {"min": [], "max": [], "mean": []}
+                    )
+                    for k in STATS:
+                        if _num(row.get(k)) is not None:
+                            bucket[k].append(row[k])
+            result = []
+            for (day, z), metrics in sorted(acc.items()):
+                if not first.isoformat() <= day <= last.isoformat():
+                    continue
 
-            water = metrics.get("water")
-            incoming.append(
-                normalize_day(
-                    {
-                        "date": day,
-                        "zone": z,
-                        "partial": True,
-                        "backfilled": True,
-                        "vwc": band("vwc", ("trough", "peak", "mean")),
-                        "ec": band("ec"),
-                        "litres": (
-                            round(max(water["max"]), 3)
-                            if water and water["max"]
-                            else None
-                        ),
-                    }
+                def band(m, keys=STATS, _metrics=metrics):
+                    b = _metrics.get(m)
+                    if not b or not b["mean"]:
+                        return None
+                    vals = (
+                        min(b["min"] or b["mean"]),
+                        max(b["max"] or b["mean"]),
+                        sum(b["mean"]) / len(b["mean"]),
+                    )
+                    return dict(zip(keys, (round(v, 3) for v in vals)))
+
+                water = metrics.get("water")
+                result.append(
+                    normalize_day(
+                        {
+                            "date": day,
+                            "zone": z,
+                            "partial": True,
+                            "backfilled": True,
+                            "vwc": band("vwc", ("trough", "peak", "mean")),
+                            "ec": band("ec"),
+                            "litres": (
+                                round(max(water["max"]), 3)
+                                if water and water["max"]
+                                else None
+                            ),
+                        }
+                    )
                 )
-            )
+            return result
+
+        executor = getattr(self.hass, "async_add_executor_job", None)
+        incoming = (
+            await executor(_build_incoming)
+            if callable(executor)
+            else _build_incoming()
+        )
         return await self._commit(incoming, False)
 
 

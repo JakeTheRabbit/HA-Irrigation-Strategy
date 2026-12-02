@@ -13,7 +13,7 @@ from . import ha_stubs
 
 ha_stubs.install()
 
-from custom_components.crop_steering import admin, brain_prompt_api  # noqa: E402
+from custom_components.crop_steering import brain_prompt_api  # noqa: E402
 
 
 def _load_release_guards():

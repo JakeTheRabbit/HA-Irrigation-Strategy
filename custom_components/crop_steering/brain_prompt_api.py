@@ -279,7 +279,10 @@ async def async_setup_brain_prompt(hass, entry):
 
         return handle
 
+    has_service = getattr(hass.services, "has_service", None)
     for action in SERVICES:
+        if callable(has_service) and has_service(DOMAIN, action):
+            continue
         fields = {vol.Required("room_id"): str}
         if action != "brain_prompt_get":
             fields[vol.Required("expected_revision")] = vol.All(int, vol.Range(min=0))

@@ -78,8 +78,10 @@ def anthropic_base_url(options):
 
 
 def base_url_ok(url):
-    """True for an https address with a host (or http only on loopback), no embedded credentials,
-    no query/fragment, and never targeting internal Supervisor/metadata hosts."""
+    """True for an https address with a host (or http only on loopback / private LAN / .local),
+    no embedded credentials, no query/fragment, and never targeting Supervisor/metadata hosts."""
+    import ipaddress
+
     try:
         parts = urlsplit(url)
         parts.port  # noqa: B018 - raises ValueError for a port that is not a number
@@ -88,11 +90,19 @@ def base_url_ok(url):
     host = (parts.hostname or "").lower()
     if not host or parts.username or parts.password or parts.query or parts.fragment:
         return False
-    if host in ("supervisor", "169.254.169.254"):
+    if host in ("supervisor", "169.254.169.254", "172.30.32.2", "metadata.google.internal", "169.254.170.2"):
         return False
     if parts.scheme == "https":
         return True
-    return parts.scheme == "http" and host in ("localhost", "127.0.0.1", "::1")
+    if parts.scheme != "http":
+        return False
+    if host in ("localhost", "127.0.0.1", "::1") or host.endswith((".local", ".lan", ".internal")):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+        return ip.is_loopback or (ip.is_private and not ip.is_link_local)
+    except ValueError:
+        return False
 
 
 def show_url(url):
@@ -176,16 +186,17 @@ class RouterClient:
         if post is None:
             raise APIConnectionError(NO_REQUESTS)
         try:
-            resp = post(
-                self.url,
-                json=request,
-                headers=self._headers,
-                timeout=timeout,
-                allow_redirects=False,
-            )
-        except TypeError:
-            # Test doubles that don't declare allow_redirects
-            resp = post(self.url, json=request, headers=self._headers, timeout=timeout)
+            try:
+                resp = post(
+                    self.url,
+                    json=request,
+                    headers=self._headers,
+                    timeout=timeout,
+                    allow_redirects=False,
+                )
+            except TypeError:
+                # Test doubles that don't declare allow_redirects
+                resp = post(self.url, json=request, headers=self._headers, timeout=timeout)
         except Exception as e:  # noqa: BLE001 - mapped to the SDK's shapes; classify() keeps only the name
             name, text = type(e).__name__, str(e)
             unsent = name == "ConnectTimeout" or "NewConnectionError" in text or "NameResolutionError" in text
@@ -299,9 +310,9 @@ class Meter:
             return self._state(self.clock())
 
     def can_spend(self):
-        """Another call may start: within budget, not latched, and not paused on 429/529."""
+        """An in-flight call may spend: within budget and not latched (pause stops new asks via live()/state())."""
         with self._lock:
-            return self._state(self.clock()) is None
+            return self._state(self.clock()) not in ("budget_spent", "auth_failed", "model_invalid")
 
     def live(self):
         """The brain can act: may ask now, and the Setpoints judge has not declined."""
@@ -802,7 +813,7 @@ class Asker:
         if waited > self.max_wait_s:
             self._fail(key, f"dropped unasked: it waited {waited:.0f} s in the queue")
             return
-        if self.meter is not None and not self.meter.can_spend():
+        if self.meter is not None and self.meter.state() is not None:
             self._fail(key, BUDGET)
             return
         answers, usage, error = self.transport(self.account, self.token, state, questions,

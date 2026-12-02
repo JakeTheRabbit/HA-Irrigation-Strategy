@@ -1548,13 +1548,16 @@ class DosingRunner:
 
     def _over(self, job):
         """The overfill guard (Controller._tank_over): the room's mapped tank level reads over its full mark, so the
-        fill valve is not opened, or is closed. False with no level mapped, or when it can't be asked."""
+        fill valve is not opened, or is closed. False with no level mapped; fails closed (True) if the overfill guard
+        raises while a level sensor is mapped."""
         over = getattr(self.c, "_tank_over", None)
-        try:
-            return over is not None and over(job.room) is True
-        except Exception as e:
-            self._log("dosing: the overfill guard could not be read", job.room.slug, e)
+        if over is None:
             return False
+        try:
+            return over(job.room) is True
+        except Exception as e:
+            self._log("dosing: the overfill guard raised an error (failing closed)", job.room.slug, e)
+            return True
 
     def _fill_alert(self, job, title, what):
         self._alert(job.room.slug, "CS-804", title,

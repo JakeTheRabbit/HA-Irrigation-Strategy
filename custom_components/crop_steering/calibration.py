@@ -1527,7 +1527,10 @@ async def async_setup_calibration(hass, entry):
             vol.Optional("preview"): bool,
         },
     }
+    has_service = getattr(hass.services, "has_service", None)
     for service in SERVICES:
+        if callable(has_service) and has_service(DOMAIN, service):
+            continue
         hass.services.async_register(
             DOMAIN,
             service,

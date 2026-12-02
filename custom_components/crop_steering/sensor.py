@@ -894,6 +894,22 @@ class CropSteeringSensor(SensorEntity):
                 self._zone_number = int(m.group(1))
             except (ValueError, IndexError):
                 pass
+        # Disable 30s polling on retired and static placeholder sensors that never compute dynamic values.
+        is_live_zone = self._zone_number is not None and description.key in (
+            f"vwc_zone_{self._zone_number}",
+            f"ec_zone_{self._zone_number}",
+            f"zone_{self._zone_number}_last_irrigation",
+            f"zone_{self._zone_number}_daily_water_usage",
+            f"zone_{self._zone_number}_weekly_water_usage",
+            f"zone_{self._zone_number}_irrigation_count_today",
+        )
+        if not (
+            is_live_zone
+            or description.key in SHOT_SIZE_KEYS
+            or description.key in ("configured_avg_vwc", "configured_avg_ec")
+        ):
+            self._attr_should_poll = False
+        self._cached_shot_seconds: dict[int, int] | None = None
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -939,6 +955,7 @@ class CropSteeringSensor(SensorEntity):
         # Implement critical calculations ported from template entities
         if self.entity_description.key in SHOT_SIZE_KEYS:
             seconds = self._shot_seconds_by_zone(self.entity_description.key)
+            self._cached_shot_seconds = seconds
             return max(seconds.values()) if seconds else None
         elif self.entity_description.key == "configured_avg_vwc":
             return self._active_zone_mean("vwc")
@@ -1113,7 +1130,10 @@ class CropSteeringSensor(SensorEntity):
         if self.entity_description.key in RETIRED_SENSORS:
             return {"reason": RETIRED_SENSORS[self.entity_description.key]}
         if self.entity_description.key in SHOT_SIZE_KEYS:
-            seconds = self._shot_seconds_by_zone(self.entity_description.key)
+            seconds = self._cached_shot_seconds
+            self._cached_shot_seconds = None
+            if seconds is None:
+                seconds = self._shot_seconds_by_zone(self.entity_description.key)
             return {"zones": {str(zone): value for zone, value in seconds.items()}}
         if self._zone_number and self.entity_description.key in (
             f"vwc_zone_{self._zone_number}",

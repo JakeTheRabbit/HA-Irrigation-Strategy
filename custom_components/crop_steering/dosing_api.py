@@ -1051,7 +1051,10 @@ async def async_setup_dosing(hass, entry):
             vol.Required("measured_ml"): vol.Coerce(float),
         },
     }
+    has_service = getattr(hass.services, "has_service", None)
     for service in SERVICES:
+        if callable(has_service) and has_service(DOMAIN, service):
+            continue
         hass.services.async_register(
             DOMAIN,
             service,
