@@ -31,8 +31,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-205",
     "data": {
+     "guard": "daily_cap",
      "reason": "BLOCK daily-cap (0.00 L left)",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -118,6 +119,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "source_water",
      "reason": "source-water EC 2.5 out of [1,2]",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -144,8 +146,8 @@
    "sha256": "1d362c032708dc9a6e663754cf6d62832cb739d6ef5ef61f8fba44bfa09f09df"
   },
   "reads": {
-   "n": 899,
-   "sha256": "2df17218f802befd0dcf4056a9b29765e96c807ed76f218aa08d38da81f4e985"
+   "n": 911,
+   "sha256": "9e8b14c3a5a5a2c51ec02e2fd4bc27829c93a43d1500bba7f9cd92ed65588b7e"
   },
   "result": [
    1,
@@ -241,8 +243,8 @@
    "sha256": "db341d1ab3e8cc3847b232bf4bfea691ba3b695d50858d466e09c647f402fee9"
   },
   "reads": {
-   "n": 206,
-   "sha256": "1f12185cb80dfd309e1ac82ac469799441fe1919545456beca9c51eb1ee8b843"
+   "n": 213,
+   "sha256": "963fea40b3a17e8e246f49d1e00728e852d39678d0792b86a3dcbd6afa2d04ee"
   },
   "result": [
    0
@@ -310,6 +312,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "inflight",
      "reason": "an interrupted shot's hardware is not accounted for yet",
      "would": "maintenance shot: P2 top-up VWC 40.0 < 45.0"
     },
@@ -324,8 +327,8 @@
    "sha256": "dc1ae4dd67e88d2e8db927ea7ac0ed252c75c32479188709b2a2d5f12619f8d4"
   },
   "reads": {
-   "n": 320,
-   "sha256": "5796e1b81536c64a73852bc6f1f303f8a585483cea8080490322abf13019916c"
+   "n": 328,
+   "sha256": "3a2d4d1849dd82335dedb030a2e2a7cce545a3f8f81f7fd6f9c74e4c953a2bff"
   },
   "result": [
    1,
@@ -399,6 +402,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "kill_switch",
      "reason": "Crop Steering Controller disabled (kill switch off)",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -406,18 +410,6 @@
     "kind": "intent.held",
     "outcome": "held",
     "zone": 1
-   },
-   {
-    "actor": "engine",
-    "code": "CS-402",
-    "data": {
-     "key": "defaulted_setpoints",
-     "title": "Settings missing, the controller uses built-in values (CS-402)"
-    },
-    "detail": null,
-    "kind": "alert.raised",
-    "outcome": "ok",
-    "zone": null
    },
    {
     "actor": "engine",
@@ -448,6 +440,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "kill_switch",
      "reason": "Crop Steering Controller disabled (kill switch off)",
      "would": "FALLBACK schedule (no live probe)"
     },
@@ -462,8 +455,8 @@
    "sha256": "1d5c66c5f85f568980ccee58f127d776ba7f6b7ee971e20e83115a22463d3533"
   },
   "reads": {
-   "n": 5042,
-   "sha256": "b4d0b7def0b87d1d7249fb73135b1829726c2d6e06ac1175d73d1502ce2141cb"
+   "n": 5084,
+   "sha256": "ff7426f1953934aeaf248f0014da39e071db10777b136ee854ab9688f07563e1"
   },
   "result": [
    1,
@@ -580,8 +573,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-901",
     "data": {
+     "guard": "tank_min",
      "reason": "tank at its minimum (reads 8.0 %)",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -685,8 +679,8 @@
    "sha256": "ecf517e781b3343575da5b93946e9b1542e550449ea8e06c0507ef394debd43d"
   },
   "reads": {
-   "n": 820,
-   "sha256": "0b6ce4db5edf3ddc516b0b5df3bff4b67175c3be2cc707bd34df336d3d93e694"
+   "n": 840,
+   "sha256": "ca5e754d441d3a76ade8702577b70f3c2db648b04149767ad16231f74aa79228"
   },
   "result": [
    1,
@@ -726,7 +720,7 @@
   },
   "writes": {
    "n": 109,
-   "sha256": "4c352e81a4a3972d576b931ad11bcfd8c3b6217dd6e73150e3c863d4650a7572"
+   "sha256": "ba9c8c67af76b7ae14fdb21255c35d168526476af11ef258d604de8897a086e7"
   }
  },
  "loop/waste_open": {
@@ -773,8 +767,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-316",
     "data": {
+     "guard": "waste_closed",
      "reason": "waste valve switch.waste reads on",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -801,8 +796,8 @@
    "sha256": "7be92e27b6a16ca65d7dcee32703c38ef0b27f1e91287e3a19ca714224191840"
   },
   "reads": {
-   "n": 431,
-   "sha256": "c8c88ceb4293d36afcae13e4301413c38a93fa871b6617e43b5badc9290067fb"
+   "n": 437,
+   "sha256": "21551e4fb6f376b956f19888270cf9a7eb659acc9d04fa7ff9826a44aaf6c0b9"
   },
   "result": [
    1,
@@ -893,6 +888,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "zone_paused",
      "reason": "zone disabled",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -905,6 +901,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "zone_paused",
      "reason": "switch.crop_steering_zone_1_enabled unreadable (reads neither on nor off)",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -929,6 +926,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "kill_switch",
      "reason": "Crop Steering Controller disabled (kill switch off)",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -943,8 +941,8 @@
    "sha256": "44f03aa7a83f10507c3273bd674934c263f3847ad4248c8690efa7ea0db5847d"
   },
   "reads": {
-   "n": 744,
-   "sha256": "d22ad73afe292ec17fcdcc0c221e0164225dd523ff06b8f6af620e1d7731d7da"
+   "n": 759,
+   "sha256": "fb3983f54c36950b2e2daa07aceac9c3da031cb25db452663937c39e5c851190"
   },
   "result": [
    0,
@@ -4400,6 +4398,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "switch_backoff",
      "reason": "its pump, main line or valve did not switch on 3 shots in a row; next try at <hh:mm>",
      "would": "P2 top-up"
     },
@@ -4495,8 +4494,8 @@
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "reads": {
-   "n": 61,
-   "sha256": "eded81af34f02699e3b20763141310f7af5d07e4ce0171756b21b1d24828b242"
+   "n": 64,
+   "sha256": "8885e644b46f84361579f6a0909d563c96d5d909ec1a79d4d410583f4d328ce2"
   },
   "result": null,
   "state": {
@@ -4573,8 +4572,8 @@
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "reads": {
-   "n": 61,
-   "sha256": "eded81af34f02699e3b20763141310f7af5d07e4ce0171756b21b1d24828b242"
+   "n": 64,
+   "sha256": "8885e644b46f84361579f6a0909d563c96d5d909ec1a79d4d410583f4d328ce2"
   },
   "result": null,
   "state": {
@@ -4616,6 +4615,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "dosing_hold",
      "reason": "making a batch",
      "would": "P2 top-up"
     },
@@ -4711,8 +4711,8 @@
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "reads": {
-   "n": 61,
-   "sha256": "eded81af34f02699e3b20763141310f7af5d07e4ce0171756b21b1d24828b242"
+   "n": 64,
+   "sha256": "8885e644b46f84361579f6a0909d563c96d5d909ec1a79d4d410583f4d328ce2"
   },
   "result": null,
   "state": {
@@ -4851,6 +4851,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "inflight",
      "reason": "an interrupted shot's hardware is not accounted for yet",
      "would": "P2 top-up"
     },
@@ -4946,8 +4947,8 @@
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "reads": {
-   "n": 65,
-   "sha256": "59cb56166cb2e674368d5ebc06b868a8f70da3568662bce40c1bf18cf9a67756"
+   "n": 68,
+   "sha256": "dac44f118ba9c031ec922bbdc43b87f3eb55fbda7e6ebc9a2bb772319257942b"
   },
   "result": null,
   "state": {
@@ -4994,6 +4995,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "dosing_hold",
      "reason": "making a batch",
      "would": "P2 top-up"
     },
@@ -5049,8 +5051,9 @@
   "journal": [
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-202",
     "data": {
+     "guard": "plumbing",
      "reason": "setup says this room has no main-line valve, but a main-line valve switch is mapped (switch.m) - not watering until they agree; clear it, or change the room's plumbing",
      "would": "P2 top-up"
     },
@@ -5109,8 +5112,9 @@
   "journal": [
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-202",
     "data": {
+     "guard": "plumbing",
      "reason": "setup says this room has no main-line valve, but a main-line valve switch is mapped (switch.m) - not watering until they agree; clear it, or change the room's plumbing",
      "would": "P2 top-up"
     },
@@ -5121,8 +5125,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-313",
     "data": {
+     "guard": "plumbing",
      "reason": "light.p can't be switched",
      "would": "P2 top-up"
     },
@@ -5180,6 +5185,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "auth",
      "reason": "Home Assistant refuses this controller's token",
      "would": "P2 top-up"
     },
@@ -5192,6 +5198,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "inflight",
      "reason": "an interrupted shot's hardware is not accounted for yet",
      "would": "P2 top-up"
     },
@@ -5202,8 +5209,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-202",
     "data": {
+     "guard": "plumbing",
      "reason": "setup says this room has no main-line valve, but a main-line valve switch is mapped (switch.m) - not watering until they agree; clear it, or change the room's plumbing",
      "would": "P2 top-up"
     },
@@ -5214,8 +5222,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-313",
     "data": {
+     "guard": "plumbing",
      "reason": "light.p can't be switched",
      "would": "P2 top-up"
     },
@@ -5228,6 +5237,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "plan_hold",
      "reason": "Strategy changed or held; recompute the irrigation batch on the next loop",
      "would": "P2 top-up"
     },
@@ -5240,6 +5250,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "switch_backoff",
      "reason": "its pump, main line or valve did not switch on 3 shots in a row; next try at <hh:mm>",
      "would": "P2 top-up"
     },
@@ -5250,8 +5261,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-901",
     "data": {
+     "guard": "tank_min",
      "reason": "this 100.0 L shot would take the tank from 9.0 % to 6.5 %, at or below its 8 % minimum",
      "would": "P2 top-up"
     },
@@ -5274,8 +5286,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-316",
     "data": {
+     "guard": "waste_closed",
      "reason": "the waste valve did not close",
      "would": "P2 top-up"
     },
@@ -5288,6 +5301,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "dosing_hold",
      "reason": "making a batch",
      "would": "P2 top-up"
     },
@@ -5335,8 +5349,8 @@
    "sha256": "f73bca30d73a5656b54ba728ad0d85346717356a86c99fc71020fc9228f058d5"
   },
   "reads": {
-   "n": 69,
-   "sha256": "52bc4f129542bd7572a7049206ddd7b35712b60b6870f8a4d16745ba9ebf573e"
+   "n": 72,
+   "sha256": "be168623d8d36b36daebe19c657e86a3d4848d87f1ed4085a8c7227d2a1a1fd0"
   },
   "result": null,
   "state": {
@@ -5383,6 +5397,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "plan_hold",
      "reason": "Strategy changed or held; recompute the irrigation batch on the next loop",
      "would": "P2 top-up"
     },
@@ -5441,8 +5456,9 @@
   "journal": [
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-901",
     "data": {
+     "guard": "tank_min",
      "reason": "this 100.0 L shot would take the tank from 9.0 % to 6.5 %, at or below its 8 % minimum",
      "would": "P2 top-up"
     },
@@ -5543,8 +5559,8 @@
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "reads": {
-   "n": 61,
-   "sha256": "eded81af34f02699e3b20763141310f7af5d07e4ce0171756b21b1d24828b242"
+   "n": 64,
+   "sha256": "8885e644b46f84361579f6a0909d563c96d5d909ec1a79d4d410583f4d328ce2"
   },
   "result": null,
   "state": {
@@ -5591,6 +5607,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "auth",
      "reason": "Home Assistant refuses this controller's token",
      "would": "P2 top-up"
     },
@@ -5649,8 +5666,9 @@
   "journal": [
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-313",
     "data": {
+     "guard": "plumbing",
      "reason": "light.p can't be switched",
      "would": "P2 top-up"
     },
@@ -5746,8 +5764,8 @@
    "sha256": "70a9cd6227affd7e278471050b8a29c8a56ff0649477bc8127effa48a45f4974"
   },
   "reads": {
-   "n": 78,
-   "sha256": "bb588e46c83038cbb7d1ac1a564625c9671008ca81dd447fbf965b3b5c330d27"
+   "n": 81,
+   "sha256": "8865e5a7eabf5f3a4441cde073c5190f1be32023b584bb2c8b4fbf4aecbfa848"
   },
   "result": null,
   "state": {
@@ -5799,8 +5817,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-316",
     "data": {
+     "guard": "waste_closed",
      "reason": "the waste valve did not close",
      "would": "P2 top-up"
     },
@@ -5896,8 +5915,8 @@
    "sha256": "df92d48a69d81d8df05198ceb96373a9b50be38dfdbb48f75d35665432912ed4"
   },
   "reads": {
-   "n": 43,
-   "sha256": "6026ed3f98c68f613e33c8b83f4e2f467b4a30299336fc7891cd668904f75130"
+   "n": 46,
+   "sha256": "7f6e83958d28fe5c7365898d3c4528b44b1310b0a57ffd3743e39eef29a03df9"
   },
   "result": null,
   "state": {
@@ -5939,6 +5958,7 @@
     "actor": "engine",
     "code": "CS-203",
     "data": {
+     "guard": "max_shot",
      "reason": "maximum shot length not valid",
      "would": "P2 top-up"
     },
@@ -6031,8 +6051,8 @@
    "sha256": "01197177a4c19fce55e1383801c1cf8b75ffb98736f9c7a65dd0fb6e6f9918aa"
   },
   "reads": {
-   "n": 73,
-   "sha256": "3105be513b6990c8d5d1057a9af480973d9793bf5f228479fc782ed42391ff89"
+   "n": 76,
+   "sha256": "4019941d547b114d96e710eb2a9369801311bb77c18d79fe7871ad57e4a35963"
   },
   "result": null,
   "state": {
@@ -6109,8 +6129,8 @@
    "sha256": "163de121e075132354015cecd487517dcf41a626192824c41f2962e6d111bd39"
   },
   "reads": {
-   "n": 43,
-   "sha256": "5813cda2349f1662258f5f3bf38183dc8eec0f411fb07c8afee414b6e65fb9f3"
+   "n": 46,
+   "sha256": "c8ce02d4099aed2c7cb1bae78928c02d31ccd4ecce501298ed02106271046465"
   },
   "result": null,
   "state": {
@@ -6162,8 +6182,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-205",
     "data": {
+     "guard": "daily_cap",
      "reason": "BLOCK daily-cap (0.10 L left)",
      "would": "P2 top-up"
     },
@@ -6235,8 +6256,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-205",
     "data": {
+     "guard": "daily_cap",
      "reason": "BLOCK daily-cap (0.00 L left)",
      "would": "P2 top-up"
     },
@@ -6315,8 +6337,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-205",
     "data": {
+     "guard": "daily_cap",
      "reason": "BLOCK daily-cap (0.10 L left)",
      "would": "P2 top-up"
     },
@@ -6341,6 +6364,7 @@
     "actor": "engine",
     "code": "CS-204",
     "data": {
+     "guard": "shot_sizing",
      "reason": "shot size cannot be calculated",
      "would": "P2 top-up"
     },
@@ -6388,8 +6412,8 @@
    "sha256": "8dcd6cf65b113898363d6498c4029893a5884e70fce7fd65006f93de76badaa3"
   },
   "reads": {
-   "n": 44,
-   "sha256": "a102bd5d600d0bbc7644b4939752e8e42ef3ec0f02de5838b154c2994272fb19"
+   "n": 47,
+   "sha256": "79da8a2fe1aab84036513932b7822c5eb24147ef8d3d5581c89b7332ef90f428"
   },
   "result": [
    [
@@ -6531,8 +6555,8 @@
    "sha256": "163de121e075132354015cecd487517dcf41a626192824c41f2962e6d111bd39"
   },
   "reads": {
-   "n": 43,
-   "sha256": "5813cda2349f1662258f5f3bf38183dc8eec0f411fb07c8afee414b6e65fb9f3"
+   "n": 46,
+   "sha256": "c8ce02d4099aed2c7cb1bae78928c02d31ccd4ecce501298ed02106271046465"
   },
   "result": null,
   "state": {
@@ -6609,8 +6633,8 @@
    "sha256": "163de121e075132354015cecd487517dcf41a626192824c41f2962e6d111bd39"
   },
   "reads": {
-   "n": 43,
-   "sha256": "5813cda2349f1662258f5f3bf38183dc8eec0f411fb07c8afee414b6e65fb9f3"
+   "n": 46,
+   "sha256": "c8ce02d4099aed2c7cb1bae78928c02d31ccd4ecce501298ed02106271046465"
   },
   "result": null,
   "state": {
@@ -6778,6 +6802,7 @@
     "actor": "engine",
     "code": "CS-204",
     "data": {
+     "guard": "shot_sizing",
      "reason": "shot size cannot be calculated",
      "would": "P2 top-up"
     },
@@ -6870,8 +6895,8 @@
    "sha256": "c2e14510084d9a22553628ee01fedb28a0b8d95c147283ed677203775d62c5b2"
   },
   "reads": {
-   "n": 66,
-   "sha256": "417336fc65e2308759270c9833bf20e1093a19bd216a319974aa9b66de299377"
+   "n": 69,
+   "sha256": "de72166949261f6bfdaad0fbaa36b4eefa5b94b41a0bbf7fde366189d2879cfa"
   },
   "result": null,
   "state": {
@@ -6925,6 +6950,7 @@
     "actor": "engine",
     "code": "CS-204",
     "data": {
+     "guard": "shot_sizing",
      "reason": "shot size cannot be calculated",
      "would": "P2 top-up"
     },

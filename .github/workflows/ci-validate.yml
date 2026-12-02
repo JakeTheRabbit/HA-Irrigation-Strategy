@@ -42,9 +42,8 @@ jobs:
 
       - name: Install linters
         run: |
-          python -m pip install --upgrade pip
           # requests: add-on controller suite drives the real module; pyyaml: dashboard-generator test
-          pip install ruff==0.5.5 black==24.4.2 yamllint==1.35.1 pytest==8.2.2 requests pyyaml
+          pip install ruff==0.5.5 black==24.4.2 yamllint==1.35.1 pytest==8.2.2 requests==2.32.3 pyyaml==6.0.2
 
       - name: Ruff (lint)
         run: |
@@ -291,11 +290,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+          persist-credentials: false
       - name: Dependency Review
-        # Some installations/repos do not expose GitHub's dependency graph API. Keep
-        # the review visible in PR logs, but do not fail the whole validation suite
-        # when GitHub reports repository-level support is unavailable.
-        continue-on-error: true
         uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
         with:
           fail-on-severity: high

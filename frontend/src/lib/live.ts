@@ -99,10 +99,9 @@ export async function liveHistory(
     );
   });
   try {
-    const [plain, detailed] = await Promise.race([
-      Promise.all([ask(request.entityIds, false), ask(request.attributeIds, true)]),
-      deadline,
-    ]);
+    const work = Promise.all([ask(request.entityIds, false), ask(request.attributeIds, true)]);
+    work.catch(() => {});
+    const [plain, detailed] = await Promise.race([work, deadline]);
     return { ...plain, ...detailed };
   } finally {
     clearTimeout(timer);
@@ -125,21 +124,18 @@ export async function liveStatistics(
     );
   });
   try {
-    return statisticSamples(
-      await Promise.race([
-        connection.sendMessagePromise!({
-          type: "recorder/statistics_during_period",
-          start_time: new Date(request.start).toISOString(),
-          end_time: new Date(request.end).toISOString(),
-          statistic_ids: request.entityIds,
-          period: "hour",
-          types: ["state"],
-          // Litres, whatever display unit the counter has been given (never gallons beside litres).
-          units: { volume: "L" },
-        }),
-        deadline,
-      ]),
-    );
+    const req = connection.sendMessagePromise!({
+      type: "recorder/statistics_during_period",
+      start_time: new Date(request.start).toISOString(),
+      end_time: new Date(request.end).toISOString(),
+      statistic_ids: request.entityIds,
+      period: "hour",
+      types: ["state"],
+      // Litres, whatever display unit the counter has been given (never gallons beside litres).
+      units: { volume: "L" },
+    });
+    req.catch(() => {});
+    return statisticSamples(await Promise.race([req, deadline]));
   } finally {
     clearTimeout(timer);
   }
@@ -161,20 +157,16 @@ export async function liveDailyStatistics(
     );
   });
   try {
-    return dailyStatistics(
-      await Promise.race([
-        connection.sendMessagePromise!({
-          type: "recorder/statistics_during_period",
-          start_time: request.start,
-          end_time: request.end,
-          statistic_ids: request.entityIds,
-          period: "day",
-          types: ["min", "max"],
-        }),
-        deadline,
-      ]),
-      request.timeZone,
-    );
+    const req = connection.sendMessagePromise!({
+      type: "recorder/statistics_during_period",
+      start_time: request.start,
+      end_time: request.end,
+      statistic_ids: request.entityIds,
+      period: "day",
+      types: ["min", "max"],
+    });
+    req.catch(() => {});
+    return dailyStatistics(await Promise.race([req, deadline]), request.timeZone);
   } finally {
     clearTimeout(timer);
   }
@@ -330,11 +322,25 @@ export function whileVisible(
 export async function liveSensorStatistics(connection: LiveConnection, request: HistoryRequest) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await Promise.race([
-      connection.sendMessagePromise!({ type: "recorder/statistics_during_period",
-        start_time: request.start, end_time: request.end, statistic_ids: request.entityIds,
-        period: "hour", types: ["mean", "min", "max"] }),
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("Hourly statistics timed out.")), 60_000); }),
-    ]) as Record<string, { start: number | string; mean: number | null; min: number | null; max: number | null }[]>;
-  } finally { clearTimeout(timer); }
+    const req = connection.sendMessagePromise!({
+      type: "recorder/statistics_during_period",
+      start_time: request.start,
+      end_time: request.end,
+      statistic_ids: request.entityIds,
+      period: "hour",
+      types: ["mean", "min", "max"],
+    });
+    req.catch(() => {});
+    return (await Promise.race([
+      req,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Hourly statistics timed out.")), 60_000);
+      }),
+    ])) as Record<
+      string,
+      { start: number | string; mean: number | null; min: number | null; max: number | null }[]
+    >;
+  } finally {
+    clearTimeout(timer);
+  }
 }

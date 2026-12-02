@@ -180,7 +180,8 @@ export function parseRoute(hash: string, search = ""): { route: Route; canonical
   const path = hash.replace(/^#\/?/, "").split("?")[0].replace(/\/+$/, "");
   if (!path) {
     const view = new URLSearchParams(search).get("view") ?? "";
-    return { route: { page: LEGACY_VIEWS[view] ?? "today" }, canonical: true };
+    const mapped = Object.hasOwn(LEGACY_VIEWS, view) ? LEGACY_VIEWS[view] : "today";
+    return { route: { page: mapped }, canonical: true };
   }
   const parts = path.split("/");
   if (parts[0] === "zone") {
@@ -200,7 +201,11 @@ export function parseRoute(hash: string, search = ""): { route: Route; canonical
       canonical: true,
     };
   }
-  const page = SECTION_PAGES[path] ?? LEGACY_PAGES[path] ?? "today";
+  const page = Object.hasOwn(SECTION_PAGES, path)
+    ? SECTION_PAGES[path]
+    : Object.hasOwn(LEGACY_PAGES, path)
+      ? LEGACY_PAGES[path]
+      : "today";
   return { route: { page }, canonical: false };
 }
 

@@ -7,8 +7,14 @@ DEFAULT_CACHE = {"ttl": "1h", "A": True, "B": True, "C": True, "evidence": True}
 
 
 def context_text(config):
-    notes = str(config.get("notes") or "").strip()
-    profile = {k: v for k, v in (config.get("profile") or {}).items() if isinstance(v, str) and v.strip()}
+    from .scrub import scrub
+
+    notes = scrub(str(config.get("notes") or "").strip())
+    profile = {
+        k: scrub(v)
+        for k, v in (config.get("profile") or {}).items()
+        if isinstance(v, str) and v.strip()
+    }
     if not notes and not profile:
         return ""
     return ("## Room context supplied by its administrator\n"

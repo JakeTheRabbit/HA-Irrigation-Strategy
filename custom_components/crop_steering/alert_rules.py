@@ -69,8 +69,12 @@ def validate_rule(rule: dict, rule_id: str | None = None) -> dict:
             )
         raise ValueError(f"source must be one of {', '.join(SOURCES)}")
     zones = rule.get("zones") or []
-    if not isinstance(zones, list) or any(type(z) is not int or z < 1 for z in zones):
-        raise ValueError("zones must be a list of zone numbers")
+    if (
+        not isinstance(zones, list)
+        or len(zones) > 64
+        or any(type(z) is not int or not 1 <= z <= 64 for z in zones)
+    ):
+        raise ValueError("zones must be a list of 1-64 valid zone numbers (1..64)")
     zones = sorted(set(zones))
     if source in ZONE_SOURCES and not zones:
         raise ValueError(f"{source} needs at least one zone")

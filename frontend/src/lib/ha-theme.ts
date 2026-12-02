@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import robotoLicense from "@fontsource-variable/roboto/LICENSE?raw";
 
 export type ThemePreference = "auto" | "light" | "dark";
 export type ThemeSource = "home-assistant" | "system" | "override";
@@ -115,15 +114,10 @@ export function useHaTheme() {
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const root = document.documentElement;
-    if (!document.querySelector("script[data-font-license=Roboto]")) {
-      const license = document.createElement("script");
-      license.type = "text/plain";
-      license.dataset.fontLicense = "Roboto";
-      license.textContent = robotoLicense;
-      document.head.append(license);
-    }
     let last = "";
+    let rafId = 0;
     const sync = () => {
+      rafId = 0;
       const next = resolveTheme(
         preference,
         media.matches,
@@ -141,24 +135,42 @@ export function useHaTheme() {
       root.dataset.themePreference = preference;
       setResolved(next);
     };
+    const scheduleSync = () => {
+      if (rafId) return;
+      if (typeof requestAnimationFrame === "function") {
+        rafId = requestAnimationFrame(sync);
+      } else {
+        sync();
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") scheduleSync();
+    };
     sync();
-    media.addEventListener("change", sync);
+    media.addEventListener("change", scheduleSync);
+    document.addEventListener("visibilitychange", onVisibility);
     const observers =
       preference === "auto"
         ? parentTheme().documents.map((doc) => {
-            const observer = new MutationObserver(sync);
+            const observer = new MutationObserver(scheduleSync);
             observer.observe(doc.documentElement, {
               attributes: true,
               attributeFilter: ["style", "class"],
-              subtree: true,
             });
             return observer;
           })
         : [];
-    // Theme styles inside HA shadow roots may not emit ancestor attribute mutations.
-    const interval = preference === "auto" ? window.setInterval(sync, 1000) : undefined;
+    // Visibility-aware fallback for HA shadow-root theme switches without polling hidden tabs.
+    const interval =
+      preference === "auto"
+        ? window.setInterval(() => {
+            if (document.visibilityState === "visible") scheduleSync();
+          }, 5000)
+        : undefined;
     return () => {
-      media.removeEventListener("change", sync);
+      if (rafId && typeof cancelAnimationFrame === "function") cancelAnimationFrame(rafId);
+      media.removeEventListener("change", scheduleSync);
+      document.removeEventListener("visibilitychange", onVisibility);
       observers.forEach((observer) => observer.disconnect());
       if (interval) clearInterval(interval);
     };

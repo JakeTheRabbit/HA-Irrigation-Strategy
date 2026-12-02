@@ -13,6 +13,7 @@ alerts: it never holds a shot.
 """
 
 from datetime import datetime
+import math
 
 RESCUE_KINDS = frozenset({"p3_emergency", "watchdog"})
 RESCUE_SETTLE_MIN = 15.0  # a rescue is judged on the moisture this long after it
@@ -81,7 +82,7 @@ def tank_load(saved):
             out["filled_at"] = saved["filled_at"]
         try:
             used = float(saved.get("used_l"))
-            if used >= 0 and used == used:
+            if used >= 0 and math.isfinite(used):
                 out["used_l"] = used
         except (TypeError, ValueError):
             pass

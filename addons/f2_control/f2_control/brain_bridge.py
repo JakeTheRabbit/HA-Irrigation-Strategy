@@ -471,11 +471,11 @@ def tick(c, room, zone, snap, p, now, lights_on):
     guard_setpoints(c, room, zone, now)
     levers = judge_levers(c, room)
     _handover(c, room, zone, p, now, levers)
-    # The room's no-touch window: nothing is asked and nothing acts until it ends, the rules carry on; the owner's
-    # target powers alone are not held by it (they set tomorrow's settings at night, not today's watering).
-    only = set(POWER_JUDGES) if c._no_touch_until(room, now) is not None else None
-    if only and not any(j.name in only for j in getattr(c.jev, "judges", ())):
+    # The room's no-touch window ("Pause AI changes"): nothing is asked and nothing acts until it ends,
+    # including autonomous target/shotsize powers, matching docs/AI_ASSISTANT.md and POW-01.
+    if c._no_touch_until(room, now) is not None:
         return {}
+    only = None
     if haiku(c):
         if not c._on(room.enable_flag, False):
             return {}  # the kill switch is off: the engine decides alone, and nothing is asked (it costs money)
@@ -1938,16 +1938,17 @@ def apply_values(c, room, zone, d, ctx, now):
         if left is not None and abs(val - cur) > left + 1e-9:  # the room's daily limit holds the AI too (opt-in)
             stepped[k], val = val, phase_options.clamp_step(cur, val, left)
         plan[k] = (cur, val)
-    if stepped:
-        # The ladder still holds after clamping (rescue + 3 <= threshold < peak target <= field capacity), else none
-        # of the ladder moves tonight.
+    # Unconditionally validate moisture ladder ordering before writing ANY rung (including RESCUE),
+    # not only when step-clamping fired, so partial writes never corrupt the ladder.
+    if judge == "targets":
         tj = targets_judge
         after = {k: plan[k][1] if k in plan else _zone_number(c, room, zone, k) for k in tj.LADDER_KEYS}
         if None not in after.values() and not (after[tj.RESCUE] + 3.0 <= after[tj.THR] < after[tj.P1]
                                                 <= after[tj.FC]):
-            for k in (tj.FC, tj.P1, tj.THR):
+            for k in (tj.FC, tj.P1, tj.THR, tj.RESCUE):
                 if k in plan:
                     plan[k] = (plan[k][0], plan[k][0])
+    if stepped:
         for k, asked in stepped.items():
             _power_note(c, room, zone, judge, "clamped by the daily limit",
                         f"{k.replace('_', ' ')} {asked:g} -> {plan[k][1]:g}", "acted",
@@ -2014,6 +2015,11 @@ def ai_readback(c, room, zone, now):
             continue  # landed, or set by hand since: nothing left to send
         if now < datetime.fromisoformat(w["next"]):
             keep.append(w)
+            continue
+        judge = "shotsize" if w["suffix"] in (targets_judge.P1S, targets_judge.P2S) else "targets"
+        power_name = "tune_shot_sizes" if judge == "shotsize" else "set_targets_from_achievable"
+        if not room_powers(c, room, now).get(power_name):
+            ai["written"][w["suffix"]] = frm
             continue
         if w["tries"] < RETRIES:
             w["tries"] += 1

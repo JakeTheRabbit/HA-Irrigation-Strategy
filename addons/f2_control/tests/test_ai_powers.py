@@ -308,7 +308,7 @@ def test_lowering_writes_from_the_bottom_and_a_refused_write_is_taken_after_the_
 
 
 def test_a_value_outside_its_own_range_is_clamped_to_it_and_the_clamp_is_logged(tmp_path):
-    c, room = _Controller(tmp_path, ranges={P1: (20.0, 55.0)}), _room()
+    c, room = _Controller(tmp_path, numbers={**LADDER, FC: 60.0}, ranges={P1: (20.0, 55.0)}), _room()
     view = brain_bridge.targets_view(c, room, 1, _params(), NIGHT)
     d, ctx = _decide({P1: 70.0}, view=view)
     brain_bridge.apply_values(c, room, 1, d, ctx, NIGHT)

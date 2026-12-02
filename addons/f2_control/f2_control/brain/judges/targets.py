@@ -193,7 +193,9 @@ class TargetsJudge(Judge):
     def outcome(self, entry, ctx):
         """The next night: how the next grow-day did against its goals."""
         days = self._view(ctx).get("days") or []
-        if not days or str(days[-1].get("day")) <= str(entry.get("at", ""))[:10]:
+        basis = entry.get("check") if isinstance(entry.get("check"), dict) else {}
+        asked_day = str(basis.get("grow_day") or entry.get("day") or str(entry.get("at", ""))[:10])
+        if not days or str(days[-1].get("day")) <= asked_day:
             return None
         hit, missed = hits(days[-1])
         return f"the grow-day after: {scorecard_line(days[-1])}", hit >= missed

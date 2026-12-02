@@ -14,6 +14,9 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   static getDerivedStateFromError() {
     return { failed: true };
   }
+  componentDidCatch(error: Error, info: { componentStack?: string | null }) {
+    console.error("[Crop Steering] Dashboard render error:", error, info.componentStack);
+  }
   render() {
     if (this.state.failed)
       return (

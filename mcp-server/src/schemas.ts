@@ -297,7 +297,21 @@ export const alertRule = z.strictObject({
 export type AlertRule = z.infer<typeof alertRule>;
 // supply_save (site_store.clean_*): zone maps nest the zone number as text under the room id (R9).
 const byZone = <T extends z.ZodType>(value: T) =>
-  z.record(roomId, z.record(z.string().regex(/^[1-9]\d?$/), value));
+  z.record(
+    roomId,
+    z.record(z.string().regex(/^(?:[1-9]|[1-5]\d|6[0-4])$/), value),
+  );
+const waterSource = z.strictObject({
+  id: z.string().min(1).max(64).optional(),
+  name: z.string().min(1).max(120).optional(),
+  kind: z.string().min(1).max(64).optional(),
+  capacity_l: z.number().nonnegative().max(1_000_000).nullable().optional(),
+  level_entity: entityId.nullable().optional(),
+  fill_entity: entityId.nullable().optional(),
+  ec_entity: entityId.nullable().optional(),
+  ph_entity: entityId.nullable().optional(),
+  rooms: z.array(roomId).max(64).optional(),
+});
 export const supplyChanges = z.strictObject({
   irrigation_pumps: z
     .array(
@@ -309,7 +323,7 @@ export const supplyChanges = z.strictObject({
       }),
     )
     .max(32),
-  water_sources: z.array(z.record(z.string(), z.unknown())).max(32).optional(),
+  water_sources: z.array(waterSource).max(32).optional(),
   zone_groups: byZone(z.string().regex(/^[A-Za-z0-9_-]{1,24}$/)).optional(),
   zone_meters: byZone(entityId).optional(),
 });

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 
 from homeassistant.components.number import NumberEntity, NumberEntityDescription
 from homeassistant.config_entries import ConfigEntry
@@ -1146,7 +1147,9 @@ class CropSteeringNumber(NumberEntity, RestoreEntity):
             # after_dependencies sets input_number up first).
             helper = self.hass.states.get(self._legacy_helper)
             try:
-                self._attr_native_value = float(helper.state)
+                val = float(helper.state)
+                if math.isfinite(val):
+                    self._attr_native_value = val
             except (AttributeError, ValueError, TypeError):
                 pass
         restored = last_state is not None and restored_state_is_ours(
@@ -1166,7 +1169,9 @@ class CropSteeringNumber(NumberEntity, RestoreEntity):
                 self._attr_native_value = self._setup_value
                 return
             try:
-                self._attr_native_value = float(last_state.state)
+                val = float(last_state.state)
+                if math.isfinite(val):
+                    self._attr_native_value = val
             except (ValueError, TypeError):
                 # Keep default value if restore fails
                 pass
@@ -1241,6 +1246,11 @@ class CropSteeringNumber(NumberEntity, RestoreEntity):
         """Update the value, append who moved it from what to the room's change log, and open or end an
         AI overlay. A moisture level that breaks the ladder's order is refused (ladder.py); a recipe
         stage is judged as one set before any of it is written."""
+        from .admin import async_require_entity_admin
+
+        await async_require_entity_admin(
+            self.hass, getattr(self, "_context", None), self.entity_id
+        )
         key = self.entity_description.key
         if self._zone_num is not None:
             key = key.removeprefix(f"zone_{self._zone_num}_")

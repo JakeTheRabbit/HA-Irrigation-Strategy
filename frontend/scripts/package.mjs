@@ -45,7 +45,7 @@ function redirect(filename, route) {
     (classic
       ? 'const room=query.get("room");if(!room||!room.startsWith("room:"))query.set("room",room==="f1"?"room:f1_":"room:");\n'
       : "") +
-    'const view=query.get("view");query.delete("view");const route=legacyViews[view]||view||' +
+    'const view=query.get("view");query.delete("view");const route=(view&&Object.hasOwn(legacyViews,view)?legacyViews[view]:view)||' +
     JSON.stringify(route) +
     ';location.replace("./dashboard.html"+(query.size?"?"+query.toString():"")+(location.hash||' +
     (landing ? '(view ? "#/"+route : "")' : '"#/"+route') +

@@ -98,17 +98,19 @@ def plan_day(model, recipe, lights_on_h, lights_off_h, start_vwc):
     # day. A vegetative day keeps them until its last 3 hours (where the engine's own early stop acts), a
     # generative one until the middle of the day, and P1 always runs in full. A dryback that needs more is
     # not chased: the zone gets the deepest one left, and says so.
-    earliest = max((p1_end - lights_on_h) % 24, day_h / 2.0 if recipe.generative else day_h - 3.0)
-    early_h = min(max(0.0, (need - night_pts) / model.day_rate), max(0.0, day_h - earliest))
+    day_rate = model.day_rate if model.day_rate and model.day_rate > 0 else 1e-6
+    safe_peak = peak if peak and peak > 0 else 1e-6
+    earliest = max(min(day_h, max(0.0, p1_end - lights_on_h)), day_h / 2.0 if recipe.generative else day_h - 3.0)
+    early_h = min(max(0.0, (need - night_pts) / day_rate), max(0.0, day_h - earliest))
     p2_stop, note = lights_on_h + day_h - early_h, ""
-    achievable = (early_h * model.day_rate + night_pts) / peak * 100.0
+    achievable = (early_h * day_rate + night_pts) / safe_peak * 100.0
     if achievable < recipe.dryback_pct - 0.01:
         note = (f"{recipe.dryback_pct:g}% dryback unreachable at this zone's uptake: about "
                 f"{achievable:.0f}% tonight, with maintenance shots until {clock(p2_stop)}")
     floor = peak * (1.0 - min(recipe.dryback_pct, achievable) / 100.0)
     return DayPlan(
         lights_on_h, lights_off_h, start_vwc, peak, p1_start, n, p1_end, p2_lift,
-        p2_lift / model.day_rate * 60.0, (round(peak - p2_lift, 2), peak), p2_stop, achievable, floor, note,
+        p2_lift / day_rate * 60.0, (round(peak - p2_lift, 2), peak), p2_stop, achievable, floor, note,
         model.day_rate, model.night_rate,
     )
 

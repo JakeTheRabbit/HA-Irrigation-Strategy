@@ -1153,6 +1153,8 @@ class CalibrationStore:
             "stable_s": measured["stable_s"],
             "forced": not measured["stable"],
         }
+        # Reset stability sample buffer after capturing a point so the next buffer must equilibrate
+        session["samples"] = [(self._now().timestamp(), measured["raw"])]
         self._journal(
             "calibration.captured",
             who,
@@ -1525,7 +1527,10 @@ async def async_setup_calibration(hass, entry):
             vol.Optional("preview"): bool,
         },
     }
+    has_service = getattr(hass.services, "has_service", None)
     for service in SERVICES:
+        if callable(has_service) and has_service(DOMAIN, service):
+            continue
         hass.services.async_register(
             DOMAIN,
             service,

@@ -24,6 +24,7 @@ should be, from how the probe actually behaved:
 `learn` is a plain JSON-safe dict so it persists in the controller's state file.
 """
 import copy
+import math
 
 import curve_tracker as ct
 import setpoint_supervisor as ss
@@ -74,15 +75,22 @@ def restore(saved):
         out = copy.deepcopy({k: saved.get(k, v) for k, v in base.items()})
         for k in _NUMBERS + ("ramp_start", "stalled_at", "prev_peak"):
             if out[k] is not None:
-                out[k] = float(out[k])
+                val = float(out[k])
+                if not math.isfinite(val) or (k in ("day_rate", "peak", "gain") and val <= 0):
+                    return base
+                out[k] = val
         for k in ("day_n", "night_n", "hold_days", "prev_hold"):
             out[k] = int(out[k])
         if not isinstance(out["ramp"], list) or not all(
             isinstance(r, dict) and {"pct", "rise", "settled"} <= set(r) for r in out["ramp"]
         ):
             return base
-        if out["pending"] is not None and not {"t", "pre", "pct", "ramp"} <= set(out["pending"]):
-            return base
+        if out["pending"] is not None:
+            if not isinstance(out["pending"], dict) or not {"t", "pre", "pct", "ramp"} <= set(out["pending"]):
+                return base
+            pct_v = float(out["pending"]["pct"])
+            if not math.isfinite(pct_v) or pct_v <= 0:
+                out["pending"] = None
         for k in ("day_acc", "night_acc"):
             out[k] = [float(out[k][0]), int(out[k][1])]
         lo, hi = JEV_PEAK_ADJ_RANGE

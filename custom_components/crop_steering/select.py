@@ -360,6 +360,11 @@ class CropSteeringSelect(SelectEntity, RestoreEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
+        from .admin import async_require_entity_admin
+
+        await async_require_entity_admin(
+            self.hass, getattr(self, "_context", None), self.entity_id
+        )
         if option in self.options:
             # A recipe stage is applied first: the select shows it only once its setpoints
             # are written, and a refused stage (ServiceValidationError) leaves it unchanged.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from copy import deepcopy
 from datetime import date, datetime, timezone
+from functools import lru_cache
 import math
 import re
 from uuid import uuid4
@@ -14,6 +15,12 @@ from .api_v2 import StaleRevision, Unavailable
 from .const import DOMAIN, MAX_ZONES
 from .room import room_prefix
 from .strategy_model import MODE_KEYS, PARAMETERS as STRATEGY_PARAMETERS
+
+
+@lru_cache(maxsize=32)
+def _zoneinfo(tz: str) -> ZoneInfo:
+    """Cache ZoneInfo lookups to avoid repeated tzdata disk reads on the event loop."""
+    return ZoneInfo(tz)
 
 MAX_RUNS = 100
 PARAMETERS = set(STRATEGY_PARAMETERS)
@@ -102,7 +109,7 @@ def normalize_record(raw, room_id):
         raise ValueError("Invalid run ID")
     dates(raw.get("start_date"), raw.get("end_date"))
     tz = bounded_text(raw.get("time_zone"), "Time zone", 80)
-    ZoneInfo(tz)
+    _zoneinfo(tz)
     captured = datetime.fromisoformat(
         str(raw.get("captured_at", "")).replace("Z", "+00:00")
     )
@@ -486,7 +493,7 @@ class RunStore:
                 if not isinstance(raw, dict):
                     raise ValueError("A run record is required")
                 first, last = dates(raw.get("start_date"), raw.get("end_date"))
-                today = datetime.now(ZoneInfo(self.time_zone)).date()
+                today = datetime.now(_zoneinfo(self.time_zone)).date()
                 if not last and (today - first).days > 365:
                     raise ValueError("Close runs older than 366 days with an end date")
                 existing = next((r for r in values if r["id"] == raw.get("id")), None)
@@ -542,7 +549,7 @@ class RunStore:
                     first, last = dates(record["start_date"], record["end_date"])
                     if (
                         not last
-                        and (datetime.now(ZoneInfo(self.time_zone)).date() - first).days
+                        and (datetime.now(_zoneinfo(self.time_zone)).date() - first).days
                         > 365
                     ):
                         raise ValueError(

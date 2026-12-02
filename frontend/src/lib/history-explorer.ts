@@ -894,7 +894,13 @@ export function inDisplayUnits(
   return { unit, values: [...values] };
 }
 
-const csvField = (text: string) => (/[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
+const csvField = (text: string) => {
+  const safe =
+    /^[=@\t\r]/.test(text) || (/^[+-]/.test(text) && !/^[+-]?\d+(?:\.\d+)?$/.test(text))
+      ? `'${text}`
+      : text;
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+};
 /** The selected series as a table: one row per grid step on the room's clock, one column per series
  * ("Zone 1 VWC (%)"), values as recorded (no rounding), blank where there is no reading. */
 export function explorerCsv(

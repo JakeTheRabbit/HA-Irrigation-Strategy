@@ -806,7 +806,11 @@ def validate_params(p):
     warns, fixes = [], {}
     for name, (lo, hi) in _PARAM_BOUNDS.items():
         v = getattr(p, name)
-        if v < lo or v > hi:
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v):
+            nv = int(lo) if name in ("p1_max_shots", "p1_max_extra_shots", "p1_stall_shots") else lo
+            fixes[name] = nv
+            warns.append(f"{name}={v!r} not finite -> fail-closed to {nv:g}")
+        elif v < lo or v > hi:
             nv = max(lo, min(hi, v))
             if name in ("p1_max_shots", "p1_max_extra_shots", "p1_stall_shots"):
                 nv = int(nv)

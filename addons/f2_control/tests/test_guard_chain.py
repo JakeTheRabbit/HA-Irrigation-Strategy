@@ -734,7 +734,7 @@ def _first_raises(journal):
 def _held_named(new, old):
     """The pre-open and sized holds name their guard and code; everything else in the journal is as recorded, less a
     standing alert's repeated raises (_first_raises)."""
-    old = _first_raises(old)
+    old = _without_guard(_first_raises(old))
     assert len(new) == len(old)
     stripped = _without_guard(new)
     for n, o, full in zip(stripped, old, new):

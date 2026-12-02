@@ -251,11 +251,14 @@ def cools_down(why):
 
 
 def _admit_values(d, ctx, attr):
-    """The values the AI assistant set with the owner's power (targets, shot_size): admitted as given, only its own
-    settings and only numbers. No limit applies here: the owner's power hands them to code, which clamps each only to
-    the setting's own range (brain_bridge.apply_values). The power itself, and dry run, are checked before."""
+    """The values the AI assistant set with the owner's power (targets, shot_size): admitted at most once
+    per grow-day, never while a Grow Plan owns the room, only its own settings, and only finite numbers."""
     view = getattr(ctx, attr, None) or {}
     vals = (d.value or {}).get("values") if isinstance(d.value, dict) else None
+    if view.get("changed_today"):
+        return False, "one change per zone per grow-day"
+    if view.get("plan_owned"):
+        return False, "an armed grow plan owns this room's setpoints"
     if not view.get("current") or not isinstance(vals, dict) or not vals:
         return False, "nothing to set on this zone"
     if set(vals) - set(view["current"]):

@@ -18,6 +18,7 @@ setting: a number the brain wrote before the update is a plain value and never g
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 from functools import partial
 import logging
@@ -128,37 +129,43 @@ class Overlays:
 
     async def end(self, entity_id, *, put_back=False, context=None):
         """End the overlay on `entity_id` -> its row, or None when there is none. `put_back`: the
-        operator's value goes back on the number, if it still holds the AI's value."""
-        row = self.rows.pop(entity_id, None)
-        self._cancel(entity_id)
-        if row is None:
-            return None
-        await self._save()
-        state = self.hass.states.get(entity_id)
-        try:
-            holds = abs(float(state.state) - float(row["new"])) < 1e-6
-        except (AttributeError, TypeError, ValueError):
-            holds = False
-        if put_back and holds:
-            log = setpoint_log.log_for(self.hass, self.entry.entry_id)
-            # Running out (no caller): the change log records the AI's change going back.
-            if context is None and log is not None:
-                log.claim(
-                    {
-                        "entity_id": entity_id,
-                        "value": row["old"],
-                        "who": "brain",
-                        "reason": "overlay ran out",
-                    }
+        operator's value goes back on the number, if it still holds the AI's value. Write back
+        BEFORE deleting the overlay so a failed write never leaves an AI setpoint stuck permanently."""
+        lock = getattr(self, "_lock", None)
+        if lock is None:
+            lock = self._lock = asyncio.Lock()
+        async with lock:
+            row = self.rows.get(entity_id)
+            if row is None:
+                return None
+            state = self.hass.states.get(entity_id)
+            try:
+                holds = abs(float(state.state) - float(row["new"])) < 1e-6
+            except (AttributeError, TypeError, ValueError):
+                holds = False
+            if put_back and holds:
+                log = setpoint_log.log_for(self.hass, self.entry.entry_id)
+                # Running out (no caller): the change log records the AI's change going back.
+                if context is None and log is not None:
+                    log.claim(
+                        {
+                            "entity_id": entity_id,
+                            "value": row["old"],
+                            "who": "brain",
+                            "reason": "overlay ran out",
+                        }
+                    )
+                await self.hass.services.async_call(
+                    "number",
+                    "set_value",
+                    {"entity_id": entity_id, "value": row["old"]},
+                    blocking=True,
+                    context=context,
                 )
-            await self.hass.services.async_call(
-                "number",
-                "set_value",
-                {"entity_id": entity_id, "value": row["old"]},
-                blocking=True,
-                context=context,
-            )
-        return row
+            self.rows.pop(entity_id, None)
+            self._cancel(entity_id)
+            await self._save()
+            return row
 
     def journal(self, row, call, *, undone):
         """Keep or Undo on an overlay -> a `target.changed` on the overlay layer that says the overlay is gone

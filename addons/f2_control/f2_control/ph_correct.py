@@ -85,7 +85,11 @@ class Watch:
 
 
 def target(way, lo, hi, margin):
-    """The pH a correction stops at: margin inside the band from the side it started on."""
+    """The pH a correction stops at: margin inside the band from the side it started on,
+    clamped to the band midpoint so a margin wider than half the band can never force overshoot."""
+    if lo > 0 and hi > 0 and hi > lo:
+        mid = (lo + hi) / 2.0
+        return min(lo + margin, mid) if way == "up" else max(hi - margin, mid)
     return lo + margin if way == "up" else hi - margin
 
 

@@ -43,7 +43,10 @@ async def async_setup_runs(hass, entry):
         except (ValueError, KeyError, OSError) as error:
             raise HomeAssistantError(str(error)) from error
 
+    has_service = getattr(hass.services, "has_service", None)
     for service in SERVICES:
+        if callable(has_service) and has_service(DOMAIN, service):
+            continue
         schema = {vol.Required("room_id"): str}
         if service != "runs_get":
             schema[vol.Required("expected_revision")] = vol.All(int, vol.Range(min=0))
