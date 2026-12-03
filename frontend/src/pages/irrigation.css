@@ -9,7 +9,24 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+}
+.irrigation-context-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+.irrigation-context-actions .irrigation-editor-actions {
+  margin: 0;
+}
+@media (max-width: 720px) {
+  .irrigation-context {
+    flex-wrap: wrap;
+  }
+  .irrigation-context-actions {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
 }
 .irrigation-context label {
   font-weight: 600;

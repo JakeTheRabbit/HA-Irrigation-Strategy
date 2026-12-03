@@ -1,25 +1,37 @@
-/* Flat Home Assistant–style workspace navigation in the sidebar. */
+/* Clean grouped sidebar navigation: 4 primary daily workspaces + subtle divider + Manage items. */
 .nav-tree ul {
   list-style: none;
   margin: 0;
   padding: 0;
-}
-.nav-tree > ul {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
+.nav-tree-divider {
+  height: 1px;
+  margin: 12px 6px 10px;
+  background: color-mix(in srgb, var(--border) 70%, transparent);
+}
+.nav-tree-group-label {
+  margin: 0 0 4px 12px;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
 .nav-tree .nav-tree-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   width: 100%;
   min-height: 38px;
   padding: 7px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
-  color: var(--muted-foreground);
+  color: var(--foreground);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 500;
@@ -28,17 +40,25 @@
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease;
 }
+.nav-tree .nav-tree-head > svg:first-child {
+  color: var(--muted-foreground);
+  flex: none;
+}
+.nav-tree-secondary .nav-tree-head {
+  min-height: 36px;
+  color: var(--muted-foreground);
+}
 .nav-tree .nav-tree-head:hover {
   background: var(--muted);
   color: var(--foreground);
 }
 .nav-tree .nav-tree-head[data-active] {
   background: color-mix(in srgb, var(--primary) 13%, transparent);
-  color: var(--primary-strong);
+  color: var(--primary-strong, var(--primary));
   font-weight: 600;
 }
 .nav-tree .nav-tree-head[data-active] > svg:first-child {
-  color: var(--primary-strong);
+  color: var(--primary-strong, var(--primary));
 }
 .nav-tree-head .nav-draft-count {
   margin-left: auto;

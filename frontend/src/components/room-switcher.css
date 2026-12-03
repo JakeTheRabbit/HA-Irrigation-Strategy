@@ -1,0 +1,164 @@
+/* Sleek top-of-sidebar Room Switcher built on @ui-sdk/react/popover. */
+.room-switcher-wrap {
+  margin-bottom: 12px;
+}
+
+.room-switcher-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 11px;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.room-switcher-trigger:hover,
+.room-switcher-trigger[data-open] {
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+  background: color-mix(in srgb, var(--muted) 55%, var(--surface));
+}
+
+.room-switcher-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--success);
+}
+
+.room-switcher-dot[data-tone="watering"] {
+  background: var(--primary);
+}
+
+.room-switcher-dot[data-tone="stopped"],
+.room-switcher-dot[data-tone="stale"] {
+  background: var(--destructive);
+}
+
+.room-switcher-dot[data-tone="off"] {
+  background: var(--muted-foreground);
+}
+
+.room-switcher-dot[data-tone="all"] {
+  background: var(--primary);
+}
+
+.room-switcher-label {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.room-switcher-label strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.room-switcher-label small {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+}
+
+.room-switcher-caret {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.room-switcher-menu {
+  z-index: 60;
+  width: var(--anchor-width, 212px);
+  min-width: 210px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+  display: grid;
+  gap: 2px;
+}
+
+.room-switcher-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
+
+.room-switcher-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.room-switcher-item:hover {
+  background: var(--muted);
+}
+
+.room-switcher-item[data-selected] {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.room-switcher-icon {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.room-switcher-item-text {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.room-switcher-item-text strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.room-switcher-item-text small {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+}
+
+.room-switcher-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.room-switcher-check {
+  flex: none;
+  color: var(--primary);
+}

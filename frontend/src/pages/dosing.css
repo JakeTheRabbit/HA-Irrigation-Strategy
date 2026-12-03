@@ -8,6 +8,13 @@
 .dosing-page > .ha-kpi-grid {
   display: none;
 }
+@media (min-width: 721px) {
+  .dosing-page > .page-heading {
+    margin: -58px 0 16px;
+    justify-content: flex-end;
+    min-height: 44px;
+  }
+}
 [data-hue="0"] {
   --pump-hue: #2f8f6a;
 }

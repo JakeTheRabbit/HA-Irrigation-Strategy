@@ -37,6 +37,7 @@ export function Irrigation({
     if (roomOnlyFeature(feature)) setView("current");
   }, [feature]);
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
+  const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
   const [reviewSlot, setReviewSlot] = useState<HTMLDivElement | null>(null);
   const [scheduleDirty, setScheduleDirty] = useState(false);
   const [canonicalDirty, setCanonicalDirty] = useState(false);
@@ -60,6 +61,10 @@ export function Irrigation({
   const currentCurve = useCallback(
     (curve: ReactNode) => (canvas && view === "current" ? createPortal(curve, canvas) : null),
     [canvas, view],
+  );
+  const currentActions = useCallback(
+    (actions: ReactNode) => (actionsSlot && view === "current" ? createPortal(actions, actionsSlot) : null),
+    [actionsSlot, view],
   );
   // Current day's Review & apply bar spans the canvas and the table.
   const currentReview = useCallback(
@@ -120,6 +125,7 @@ export function Irrigation({
             Calendar{scheduleDirty ? " · unsaved" : ""}
           </button>
         </nav>
+        <div className="irrigation-context-actions" ref={setActionsSlot} />
       </div>
       <p className="irrigation-source" role="status">
         <strong>Target source: {source}.</strong>{" "}
@@ -145,6 +151,7 @@ export function Irrigation({
             embedded
             active={view === "current"}
             renderCurve={currentCurve}
+            renderActions={currentActions}
             renderReview={currentReview}
             onCanonicalDirtyChange={setCanonicalDirty}
           />

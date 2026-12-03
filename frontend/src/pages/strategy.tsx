@@ -91,6 +91,7 @@ export function Strategy({
   embedded = false,
   active = true,
   renderCurve,
+  renderActions,
   renderReview,
   onCanonicalDirtyChange,
 }: {
@@ -101,6 +102,7 @@ export function Strategy({
   embedded?: boolean;
   active?: boolean;
   renderCurve?: (curve: ReactNode) => ReactNode;
+  renderActions?: (actions: ReactNode) => ReactNode;
   /** Where the Review & apply bar goes: under the canvas and the table together, in Irrigation. */
   renderReview?: (bar: ReactNode) => ReactNode;
   onCanonicalDirtyChange?: (dirty: boolean) => void;
@@ -684,45 +686,48 @@ export function Strategy({
     phaseFilter === "all"
       ? TARGET_GROUPS
       : TARGET_GROUPS.filter((group) => group.phase === phaseFilter);
+  const headingNode = (
+    <WorkspaceHeading
+      embedded={embedded}
+      title="Current day"
+      action={
+        <div className="heading-actions">
+          <AutoSetpointsControl controller={controller} jevManaged={jevManaged} />
+          <Button
+            variant="outline"
+            onClick={exportFile}
+            disabled={planEngaged || !allSettings.length}
+            title={
+              planEngaged
+                ? "While a grow plan is armed the room follows it: export the plan instead"
+                : "Save these targets to a file, both steering modes, for another room"
+            }
+          >
+            <Download size={16} /> Export
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => fileRef.current?.click()}
+            disabled={!canEdit || Object.keys(drafts).length > 0}
+            title={
+              Object.keys(drafts).length
+                ? "Review or discard your draft first"
+                : "Load a targets file into the draft, to review before anything changes"
+            }
+          >
+            <Upload size={16} /> Import
+          </Button>
+          <UiTip copyKey="import targets" />
+          {!planEngaged && (
+            <p className="targets-not-sent">Nothing is sent to the controller until you apply</p>
+          )}
+        </div>
+      }
+    />
+  );
   return (
     <>
-      <WorkspaceHeading
-        embedded={embedded}
-        title="Current day"
-        action={
-          <div className="heading-actions">
-            <AutoSetpointsControl controller={controller} jevManaged={jevManaged} />
-            <Button
-              variant="outline"
-              onClick={exportFile}
-              disabled={planEngaged || !allSettings.length}
-              title={
-                planEngaged
-                  ? "While a grow plan is armed the room follows it: export the plan instead"
-                  : "Save these targets to a file, both steering modes, for another room"
-              }
-            >
-              <Download size={16} /> Export
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => fileRef.current?.click()}
-              disabled={!canEdit || Object.keys(drafts).length > 0}
-              title={
-                Object.keys(drafts).length
-                  ? "Review or discard your draft first"
-                  : "Load a targets file into the draft, to review before anything changes"
-              }
-            >
-              <Upload size={16} /> Import
-            </Button>
-            <UiTip copyKey="import targets" />
-            {!planEngaged && (
-              <p className="targets-not-sent">Nothing is sent to the controller until you apply</p>
-            )}
-          </div>
-        }
-      />
+      {renderActions ? renderActions(headingNode) : headingNode}
       {planEngaged && (
         <div className="workspace-message">
           The armed grow plan sets these targets. Change them in its schedule.{" "}

@@ -49,6 +49,7 @@ import { AppHeader, StaleBanner } from "@/components/app-header";
 import { UiTip } from "@/components/info-tip";
 import { PageTabs, pageLabel } from "@/components/page-tabs";
 import { NavTree } from "@/components/nav-tree";
+import { RoomSwitcher } from "@/components/room-switcher";
 import { RoomPickContext, RoomTree, type RoomPick } from "@/components/room-tree";
 import { useNarrow } from "@/lib/use-narrow";
 import { WaterViewProvider } from "@/lib/water-view";
@@ -339,7 +340,7 @@ export default function App() {
   }, [controller.roomId]);
   const versions = runningVersions(controller.states, controller.room.room);
   const section = sectionOf(page);
-  const sidebar = (variant: string) => (
+  const sidebar = (_variant: string) => (
     <>
       <div className="sidebar-brand-row">
         <a
@@ -358,58 +359,36 @@ export default function App() {
           </span>
         </a>
       </div>
-      {variant === "mobile" ? (
-        <>
-          <RoomTree
-            controller={controller}
-            allRooms={page === "all-zones"}
-            currentZone={page === "zone" ? (route.zone ?? controller.room.zones[0]?.id ?? null) : null}
-            openRoom={openRoom}
-            openZone={(room, zone) =>
-              page === "history/changes"
-                ? narrowChanges(room, zone)
-                : ZONE_FOCUS_PAGES.includes(page)
-                  ? room === controller.roomId
-                    ? navigate(page, zone)
-                    : openRoomPage(room, page, zone)
-                  : room === controller.roomId
-                    ? navigate("zone", zone)
-                    : openRoomPage(room, "zone", zone)
-            }
-            pick={null}
-          />
-          <NavTree
-            page={page}
-            navigate={(next) => navigate(next)}
-            badges={{ "plan/targets": Object.keys(drafts).length }}
-          />
-        </>
-      ) : (
-        <>
-          <NavTree
-            page={page}
-            navigate={(next) => navigate(next)}
-            badges={{ "plan/targets": Object.keys(drafts).length }}
-          />
-          <RoomTree
-            controller={controller}
-            allRooms={page === "all-zones"}
-            currentZone={page === "zone" ? (route.zone ?? controller.room.zones[0]?.id ?? null) : null}
-            openRoom={openRoom}
-            openZone={(room, zone) =>
-              page === "history/changes"
-                ? narrowChanges(room, zone)
-                : ZONE_FOCUS_PAGES.includes(page)
-                  ? room === controller.roomId
-                    ? navigate(page, zone)
-                    : openRoomPage(room, page, zone)
-                  : room === controller.roomId
-                    ? navigate("zone", zone)
-                    : openRoomPage(room, "zone", zone)
-            }
-            pick={!phone ? roomPick : null}
-          />
-        </>
+      <RoomSwitcher
+        controller={controller}
+        allRooms={page === "all-zones"}
+        openRoom={openRoom}
+        openAllRooms={() => navigate("all-zones")}
+      />
+      <NavTree
+        page={page}
+        navigate={(next) => navigate(next)}
+        badges={{ "plan/targets": Object.keys(drafts).length }}
+      />
+      {!phone && roomPick && (
+        <RoomTree
+          controller={controller}
+          allRooms={page === "all-zones"}
+          currentZone={page === "zone" ? (route.zone ?? controller.room.zones[0]?.id ?? null) : null}
+          openRoom={openRoom}
+          openZone={(room, zone) =>
+            page === "history/changes"
+              ? narrowChanges(room, zone)
+              : ZONE_FOCUS_PAGES.includes(page)
+                ? room === controller.roomId
+                  ? navigate(page, zone)
+                  : openRoomPage(room, page, zone)
+                : room === controller.roomId
+                  ? navigate("zone", zone)
+                  : openRoomPage(room, "zone", zone)
+          }
+          pick={roomPick}
+        />
       )}
       <div className="sidebar-footer">
         {haShell.available && (
@@ -423,11 +402,6 @@ export default function App() {
             <House size={17} /> Home Assistant
           </Button>
         )}
-        <span className="small">
-          {controller.demo
-            ? "Demo data: changes stay in this tab."
-            : "Every change is reviewed before it is written."}
-        </span>
         {!controller.demo && (
           <dl
             className="sidebar-versions"
