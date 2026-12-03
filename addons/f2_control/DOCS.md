@@ -6,7 +6,7 @@ The controller (the Crop Steering Controller app) runs the decisions of the four
 
 Follow the [installation guide](https://github.com/JakeTheRabbit/HA-Irrigation-Strategy/blob/main/docs/INSTALL.md). After you install the add-on, examine its Configuration tab. Then start the add-on and open the **Crop Steering** page in the sidebar. The add-on also shows the same dashboard through ingress. Without the Supervisor (Home Assistant Container or Core), run the controller as a container: see [Home Assistant Container or Core](https://github.com/JakeTheRabbit/HA-Irrigation-Strategy/blob/main/docs/INSTALL.md#home-assistant-container-or-core).
 
-Use **Equipment › Setup** to map the hardware and to set the size of each zone. Keep the kill switch of each room off while you commission the room. A new installation makes the kill switch entities. An existing mapped kill switch stays as it is. The kill switch of the old default room can be `input_boolean.f2_control_enabled`. The room descriptor and the heartbeat of the controller show the kill switch in use. Do not make a second kill switch before you examine them.
+Use **Hardware › Setup & supply** to map the hardware and to set the size of each zone. Keep the kill switch of each room off while you commission the room. A new installation makes the kill switch entities. An existing mapped kill switch stays as it is. The kill switch of the old default room can be `input_boolean.f2_control_enabled`. The room descriptor and the heartbeat of the controller show the kill switch in use. Do not make a second kill switch before you examine them.
 
 ## AI assistant
 

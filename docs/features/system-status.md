@@ -1,6 +1,6 @@
 # System status
 
-**Bottom line:** Settings › System status shows, on one page, every device your rooms' setups map,
+**Bottom line:** System › Status & upgrades shows, on one page, every device your rooms' setups map,
 whether each one is online, when it last reported and how much of the last 7 days it was online,
 plus each room's controller heartbeat and the software versions in use. The same numbers come from
 the `crop_steering.system_status_get` service and the site-wide `sensor.crop_steering_system_health`
@@ -9,7 +9,7 @@ Acknowledge button on an alert writes anything, and that write is read back.
 
 ## Getting there
 
-- In the dashboard menu: **Settings › System status** (route `#/settings/system`).
+- In the dashboard menu: **System › Status & upgrades** (route `#/settings/system`).
 - The page polls `system_status_get` every 30 s. The time of the last good read is shown as
   **Checked HH:MM**. If a later poll fails, the page says so and keeps showing the last good read,
   with a **Read again** button.
@@ -17,7 +17,7 @@ Acknowledge button on an alert writes anything, and that write is read back.
 
 ## What the page shows
 
-![Settings › System status: health line, Upgrade report, software, heartbeat and every mapped device](../screens/system-status-desktop-light.png)
+![System › Status & upgrades: health line, Upgrade report, software, heartbeat and every mapped device](../screens/system-status-desktop-light.png)
 
 ### Health line
 

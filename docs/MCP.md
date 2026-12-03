@@ -6,7 +6,7 @@ For the step-by-step runbook (a Home Assistant user for the assistant, read-only
 
 ## Prerequisites and connection
 
-Install Crop Steering in Home Assistant and create the room in **Equipment › Setup: pumps & valves** first. The integration must expose response-bearing `crop_steering.setup_read`, `setup_save`, `strategy_get`, `strategy_preview`, `strategy_save`, and `runs_get` services, and for the newer tools the API v2 services listed under [Tools](#tools). Setup services, and the services that save, arm or disarm a plan, change run records or save any of the stores below, require an authenticated Home Assistant administrator. Run this package on a computer that can reach that HA instance.
+Install Crop Steering in Home Assistant and create the room in **Hardware › Setup & supply** first. The integration must expose response-bearing `crop_steering.setup_read`, `setup_save`, `strategy_get`, `strategy_preview`, `strategy_save`, and `runs_get` services, and for the newer tools the API v2 services listed under [Tools](#tools). Setup services, and the services that save, arm or disarm a plan, change run records or save any of the stores below, require an authenticated Home Assistant administrator. Run this package on a computer that can reach that HA instance.
 
 Install Node.js 22 or newer, then build the server:
 

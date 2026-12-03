@@ -166,11 +166,11 @@ as before.
 
 ## On the dashboard
 
-![Irrigation › Grow plan & presets, with the Presets panel on the right](../screens/grow-plan-presets-desktop-light.png)
+![Watering › Grow plan, with the Presets panel on the right](../screens/grow-plan-presets-desktop-light.png)
 
 ![The Presets panel: saved presets, save the current plan, copy to another room](../screens/presets-desktop-light.png)
 
-The **Presets** panel sits beside the grow planner in **Irrigation › Grow plan & presets**
+The **Presets** panel sits beside the grow planner in **Watering › Grow plan**
 (`#/plan/schedule`).
 
 1. The cards list the room's live plan first ("Running in F2 · its live settings"), then each stored

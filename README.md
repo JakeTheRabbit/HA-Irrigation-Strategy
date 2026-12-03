@@ -95,7 +95,7 @@ The AI assistant is optional. Without it, the controller uses its rules, and the
 
 ## Troubleshooting
 
-A notification or a Repairs card ends with a code, for example **CS-101**. Find the code in **Settings › Help** or in [Error codes](docs/ERROR_CODES.md). Symptoms and what to check: [Troubleshooting](docs/troubleshooting.md).
+A notification or a Repairs card ends with a code, for example **CS-101**. Find the code in **System › Help & codes** or in [Error codes](docs/ERROR_CODES.md). Symptoms and what to check: [Troubleshooting](docs/troubleshooting.md).
 
 ## Documents
 

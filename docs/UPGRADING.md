@@ -24,7 +24,7 @@ without guessing. Nothing new that waters or doses is switched on for you.
   browser (export them). Optional: alert rules, quiet hours, camera, CO2 and light panels, new
   dashboards.
 - Each room's **Upgrade report** lists exactly what was carried and what needs you: Crop Steering →
-  Settings → System status, and a card in Home Assistant's Settings → Repairs.
+  System → Status & upgrades, and a card in Home Assistant's Settings → Repairs.
 
 **Get your AI to configure it.** Point your AI assistant (Claude, ChatGPT, or any assistant connected
 through the Crop Steering MCP server) at the new documentation and have it work through the Upgrade
@@ -43,7 +43,7 @@ A tour of the new pages, with pictures, is in the [changelog](../CHANGELOG.md#31
 3.18 is a big upgrade. The update keeps every zone watering and dosing by the same settings (with one new
 fail-closed hold, see [Upgrade to 3.18: the plan](UPGRADING-TO-PARITY.md#what-stays-the-same)), carries your
 settings into the new features where it can do that without guessing, and lists the rest in each room's
-**Upgrade report**: Crop Steering → Settings › System status, one card in HA Settings › Repairs (code
+**Upgrade report**: Crop Steering → System › Status & upgrades, one card in HA Settings › Repairs (code
 CS-616) and the `crop_steering.migration_report` service. The plan for update day, a first-hour checklist
 and how to go back are in [Upgrade to 3.18: the plan](UPGRADING-TO-PARITY.md).
 
@@ -67,7 +67,7 @@ calibration.
 **did not save a supply**. Saving one turns on pump sharing: two rooms on one pump then take turns, and a
 zone that needs more water than its pump can give raises CS-214. Until you save, watering is as before.
 
-To set it: Crop Steering → Equipment › Setup: pumps & valves › Supply, or `crop_steering.supply_get` then
+To set it: Crop Steering → Hardware › Setup & supply › Supply, or `crop_steering.supply_get` then
 `crop_steering.supply_save` with `expected_revision` and `irrigation_pumps`:
 `[{entity_id, max_flow_lph, max_concurrent_zones, flow_meter}]`.
 
@@ -94,7 +94,7 @@ as before. In full: [Timer programs and irrigation modes](features/timers-and-mo
 
 *Report rows `presets.recipe`, `presets.snapshot`, `presets.recipe_keys`.* Presets save a room's or a zone's
 targets, phase timing, water limits and timer programs, and copy them to other rooms or zones. They are
-in Crop Steering → Irrigation → Grow plan & presets.
+in Crop Steering → Watering → Grow plan.
 
 - Each recipe stage you had edited (one that differs from the shipped default) was copied as a preset
   named `<room> – <stage> (from 3.17 recipe)`. The recipe itself is unchanged and still works.
@@ -111,7 +111,7 @@ In full: [Presets and copying settings](features/presets-and-copy.md).
 
 ## Alerts
 
-*Report row `alerts.rules`.* Alert rules (Crop Steering → Settings › Alert rules) are new and there are none. Your
+*Report row `alerts.rules`.* Alert rules (Crop Steering → Alerts › Alert rules) are new and there are none. Your
 irrigation pH and EC limits (`number.crop_steering_<prefix>irrigation_ph_min/max`, `irrigation_ec_min/max`)
 still stop watering as before; a rule is only a notification. To add one: `crop_steering.alert_rule_preview`
 to see how often it would have fired, then `crop_steering.alert_rule_set`. Optional.
@@ -122,7 +122,7 @@ In full: [Alerts](features/alerts.md).
 *Report rows `units.temperature`, `units.ec`, `units.clock`.* Display only: what the dashboard shows,
 never what is stored or what the controller uses. Temperatures follow Home Assistant (°F where Home
 Assistant uses °F). EC is shown in mS/cm; if you work in ppm, pick the 500 or 700 scale. Set them in
-Crop Steering → Settings › Dashboards & display, or `crop_steering.display_get` then
+Crop Steering → System › Display & HA, or `crop_steering.display_get` then
 `crop_steering.display_save` with `options: {ec_unit: "ppm500" | "ppm700" | "mS/cm", temp_unit: "C" | "F",
 clock: 12 | 24}`. The API and the MCP tools always answer in mS/cm and °C.
 
@@ -136,7 +136,7 @@ per phone with `crop_steering.notify_save` ([Quiet hours](features/alerts.md#qui
 ## Feed calibration
 
 *Report rows `calibration.feed_ph`, `calibration.feed_ec`.* Each feed probe reads raw, as before. The
-2-point calibration is new: Crop Steering → Equipment › Feed pH/EC calibration, two buffer solutions, and
+2-point calibration is new: Crop Steering → Dosing & Tank › Feed pH/EC cal., two buffer solutions, and
 the correction is applied only when you commit it. While a session is open, batches and pH auto-correct
 wait, and a room with a feed band for that probe holds its shots. Once committed, the source-water gate
 uses the corrected reading. In full: [Calibration](features/calibration.md). An old calibration
@@ -147,11 +147,11 @@ assistant can explain it but cannot run it.
 
 *Report rows `dosing.ph_pumps`, `dosing.pump.<id>`.* The dosing setup was not changed. A pH up/down pump
 keeps its pH role. Each other pump is listed: pick its solution (nutrient or additive) in Crop Steering →
-Equipment › Feed & dosing.
+Dosing & Tank › Batch & pumps.
 
 - A pump with a flow sensor (`flow_entity`) doses from that sensor, as before. Its flow sensor always wins
   over a calibrated mL/min, so a pump calibration changes nothing for it.
-- A pump without one: run a pump calibration (Equipment › Prime & calibrate a pump, `pump_calibrate`, then
+- A pump without one: run a pump calibration (Dosing & Tank › Pump calibration, `pump_calibrate`, then
   `pump_calibration_commit`) so its doses are sized from a measured mL/min. Until then it doses as before.
 
 ## Feed EC fallback
@@ -161,8 +161,8 @@ Equipment › Feed & dosing.
 high EC. 3.18 does not invent a feed EC, so the update keeps the old 3.0 for this room, and the controller
 says so (CS-907). It stops by itself when either of these is done:
 
-- map a feed EC probe (Crop Steering → Equipment › Setup: pumps & valves, `hardware.feed_ec_sensor`), or
-- set the EC of the feed recipe in use (Crop Steering → Equipment › Feed & dosing).
+- map a feed EC probe (Crop Steering → Hardware › Setup & supply, `hardware.feed_ec_sensor`), or
+- set the EC of the feed recipe in use (Crop Steering → Dosing & Tank › Batch & pumps).
 
 The report checks the probe mapped in Setup. A feed EC probe mapped only in the controller app's options is
 used by the controller, which then ignores the kept 3.0: map it in Setup too and this line goes away.
@@ -178,7 +178,7 @@ is only for rooms with no probe at all.
 ## New panels
 
 *Report row `panels.new`.* The camera, CO2 and light-level (PPFD, DLI) panels show once their entities are
-mapped in Setup. New dashboards (wall, tablet, dosing) are made from Settings › Dashboards & display
+mapped in Setup. New dashboards (wall, tablet, dosing) are made from System › Display & HA
 ([Dashboards and display](features/dashboards-and-display.md)); the ones you
 made yourself are never changed. Optional.
 
@@ -196,7 +196,7 @@ adds its own dosing history and AI records after it updates. In full: [History](
 ## Browser recipes
 
 Grow-plan recipes saved "on this browser" before 3.18 stay in that browser. They are not presets and are
-never imported without you. Export them as a backup from Irrigation › Grow plan & presets › Recipes, or
+never imported without you. Export them as a backup from Watering › Grow plan › Recipes, or
 import them there with **Import as presets**: a preview names each preset first (one for the vegetative
 and one for the generative end of each profile, with its targets), each is saved on its own with a
 receipt, a name the controller already has is not saved again, and nothing is applied. An administrator

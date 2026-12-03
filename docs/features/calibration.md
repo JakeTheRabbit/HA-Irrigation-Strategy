@@ -22,11 +22,11 @@ Where to do it today:
 
 | Calibration | Dashboard | Services |
 |---|---|---|
-| Moisture probe offset (match handheld) | **Equipment › Probes & offsets** | `crop_steering.probe_offset_set` |
-| Moisture probe curve | Shown read-only on **Equipment › Probes & offsets** | `crop_steering.probe_offset_set` (`curve`) |
-| Feed pH/EC 2-point wizard | **Equipment › Feed pH/EC calibration** | `crop_steering.calibration_start` … `calibration_commit` |
-| Feed probe check (judged only, never applied) | **Equipment › Probes & offsets › Feed probe calibration** | `crop_steering.calibration_record` |
-| Dosing pump prime and calibrate | **Equipment › Prime & calibrate a pump** | `crop_steering.pump_precheck`, `pump_prime`, `pump_stop`, `pump_calibrate`, `pump_calibration_commit` |
+| Moisture probe offset (match handheld) | **Hardware › Probes & offsets** | `crop_steering.probe_offset_set` |
+| Moisture probe curve | Shown read-only on **Hardware › Probes & offsets** | `crop_steering.probe_offset_set` (`curve`) |
+| Feed pH/EC 2-point wizard | **Dosing & Tank › Feed pH/EC cal.** | `crop_steering.calibration_start` … `calibration_commit` |
+| Feed probe check (judged only, never applied) | **Hardware › Probes & offsets › Feed probe calibration** | `crop_steering.calibration_record` |
+| Dosing pump prime and calibrate | **Dosing & Tank › Pump calibration** | `crop_steering.pump_precheck`, `pump_prime`, `pump_stop`, `pump_calibrate`, `pump_calibration_commit` |
 
 An AI assistant or an automation can call the same services from **Developer Tools › Actions** in
 Home Assistant, with **Return response** ticked.
@@ -71,7 +71,7 @@ unavailable, so an old value is never shown in its place.
 
 ### Match a handheld meter (dashboard)
 
-1. Open **Equipment › Probes & offsets** and pick the room.
+1. Open **Hardware › Probes & offsets** and pick the room.
 2. Press **Match handheld** on the probe's row.
 3. Take a handheld reading at the same spot and depth as the probe, and type it in (0 to 100).
 4. The page asks the integration for a preview. It shows the offset it would set and what the zone
@@ -138,7 +138,7 @@ A successful write is journaled as `config.changed`, with `store: calibration` a
 
 ## Feed pH/EC 2-point calibration
 
-![Equipment › Feed pH/EC calibration: the guided 2-point calibration at the tank](../screens/feed-calibration-desktop-light.png)
+![Dosing & Tank › Feed pH/EC cal.: the guided 2-point calibration at the tank](../screens/feed-calibration-desktop-light.png)
 
 ### What it does
 
@@ -237,7 +237,7 @@ Records made before this release have no due date and never go due.
 
 ### The check on Probes & offsets is not the wizard
 
-**Equipment › Probes & offsets › Feed probe calibration** saves a check made by hand with
+**Hardware › Probes & offsets › Feed probe calibration** saves a check made by hand with
 `calibration_record`: you enter the two references and what the probe read in each, and it shows the
 verdict. Such a record **only judges the probe. It is never applied** and does not change any
 reading.
@@ -273,7 +273,7 @@ check), `calibration.committed` (with `applied` and `superseded_record_id`) and
 
 ## Dosing pump prime and calibrate
 
-![Equipment › Prime & calibrate a pump: prime the line, run a timed dose and enter what came out](../screens/pump-calibration-desktop-light.png)
+![Dosing & Tank › Pump calibration: prime the line, run a timed dose and enter what came out](../screens/pump-calibration-desktop-light.png)
 
 ### What it does
 

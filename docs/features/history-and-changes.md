@@ -2,7 +2,7 @@
 
 **Bottom line:** Crop Steering keeps one event Journal for the whole site. It records every shot,
 hold, phase change, alert, dose, AI action and setting change. Three pages read it: **History ›
-Changes** (who changed what, with a button to put a change back), **Irrigation › Timeline** (what each
+Changes** (who changed what, with a button to put a change back), **Watering › Timeline** (what each
 zone did and is planned to do) and **History › Explorer** (readings with phase and shot lanes). Watering
 never depends on the Journal. If the Journal cannot open, shots carry on, and only these pages and
 services report "unavailable".
@@ -358,14 +358,14 @@ For Undos that do use the Journal:
   not read back is refused, and the error toast shows the raw "Not put back: …" message.
 - **No silent success.** A refused Undo shows the reason in an error toast. Nothing reads as undone
   when it was not.
-- **Two known gaps.** **Skip this shot** on the Timeline and saves on Settings › Alert rules also offer
+- **Two known gaps.** **Skip this shot** on the Timeline and saves on Alerts › Alert rules also offer
   Undo. The Journal does not count timer skips or alert-rule changes as revertible (`changes.py`
   `REVERTIBLE_SECTIONS`), so that Undo is refused with "This change can't be put back". A skip
   expires by itself 15 minutes after the shot's time. Change an alert rule back by editing it.
 
-## Irrigation › Timeline
+## Watering › Timeline
 
-![Irrigation › Timeline on a phone, dark theme: done, failed and planned shots per zone](../screens/irrigation-timeline-phone-dark.png)
+![Watering › Timeline on a phone, dark theme: done, failed and planned shots per zone](../screens/irrigation-timeline-phone-dark.png)
 
 `#/plan/watering`. This page shows, for every room at once, what each zone did and what it is planned
 to do. Each room has a header row, then one row per zone.

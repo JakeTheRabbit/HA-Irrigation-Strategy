@@ -10,9 +10,9 @@ timeline. Every program save is checked, previewed, read back and written to the
 
 ## Getting there
 
-- Dashboard menu: **Irrigation › Timer programs** (route `#/plan/timers`). This page holds the
+- Dashboard menu: **Watering › Timers** (route `#/plan/timers`). This page holds the
   room's programs, the program editor and the **Irrigation mode** panel (who waters each zone).
-- Dashboard menu: **Irrigation › Timeline** (route `#/plan/watering`). This shows the planned
+- Dashboard menu: **Watering › Timeline** (route `#/plan/watering`). This shows the planned
   timer shots and has the **Skip this shot** button.
 - With an integration that has no timer programs, the Timer programs page says so and shows no
   programs. The Timeline still works; only **Skip this shot** answers "Skipping a shot needs Crop
@@ -20,7 +20,7 @@ timeline. Every program save is checked, previewed, read back and written to the
 
 ## Irrigation modes (Watering by)
 
-![Irrigation › Timer programs: the programs, each zone's irrigation mode and the next 24 hours](../screens/timer-programs-desktop-light.png)
+![Watering › Timers: the programs, each zone's irrigation mode and the next 24 hours](../screens/timer-programs-desktop-light.png)
 
 Each zone has one select:
 
@@ -48,7 +48,7 @@ Safety-critical points:
 
 ### Changing a zone's mode
 
-On **Irrigation › Timer programs › Irrigation mode**, pick the mode, read the sentence that says what
+On **Watering › Timers › Irrigation mode**, pick the mode, read the sentence that says what
 will change, then press **Switch <zone name> to …** (Steering, Timer or Off) or **Keep …**. The
 button uses the zone's display name. The sentences are:
 
@@ -211,7 +211,7 @@ the feed-tank level guard hold timer shots as they hold steering shots.
 
 ## Skipping one planned shot
 
-On **Irrigation › Timeline**, a planned shot has a **Skip this shot** button.
+On **Watering › Timeline**, a planned shot has a **Skip this shot** button.
 
 A skip covers one zone at one time:
 
