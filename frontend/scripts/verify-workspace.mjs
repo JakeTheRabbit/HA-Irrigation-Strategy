@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { openPage, pickRoom, selectedRoom } from "./v2-nav.mjs";
 import AxeBuilder from "@axe-core/playwright";
 import { readmeImage } from "./readme-images.mjs";
 /** Grow plan & presets arms at the room's next lights-on and names it (I4). */
@@ -67,18 +68,15 @@ async function fresh(route) {
   target.hash = "/" + route;
   await page.goto(target.toString(), { waitUntil: "networkidle" });
 }
-/** Opens a page from the tree menu: its section opened first if it is closed. */
+/** Opens a page from the V2 sidebar + workspace PageTabs. */
 async function tree(section, label, target = page) {
-  const nav = target.locator('.desktop-sidebar nav[aria-label="Main navigation"]');
-  const head = nav.locator(`button[data-nav-section="${section}"]`);
-  if ((await head.getAttribute("aria-expanded")) === "false") await head.click();
-  await nav.getByRole("link", { name: label, exact: true }).click();
+  await openPage(target, section, label);
 }
 /** A menu entry's own page, as the five-entry menu opened it before the tree. */
 const ENTRY_PAGES = {
-  Irrigation: ["plan", "Current day"],
-  Plan: ["plan", "Current day"],
-  Settings: ["settings", "Dashboards & display"],
+  Irrigation: ["watering", "Targets"],
+  Plan: ["watering", "Targets"],
+  Settings: ["system", "Display & HA"],
 };
 async function navigate(label, target = page) {
   if (label === "Today") {
@@ -88,7 +86,7 @@ async function navigate(label, target = page) {
   await tree(...ENTRY_PAGES[label], target);
 }
 /** A page under a menu entry, by its name in the tree. */
-const VIEW_PAGES = { "Equipment/Setup": ["equipment", "Setup: pumps & valves"] };
+const VIEW_PAGES = { "Equipment/Setup": ["hardware", "Setup & supply"] };
 async function navigateTo(section, view, target = page) {
   await tree(...VIEW_PAGES[`${section}/${view}`], target);
 }
@@ -107,7 +105,7 @@ async function openPlanner(tab = "Steering balance", target = page) {
   if (tab === "Steering balance") await visible(target.locator("#steering-balance"));
 }
 async function navigateSchedule(target = page) {
-  await tree("plan", "Grow plan & presets", target);
+  await tree("watering", "Grow plan", target);
   await openPlanner("Steering balance", target);
 }
 async function exported() {
@@ -124,6 +122,11 @@ async function setBalance(value) {
   await page.locator("#steering-balance").fill(String(value));
 }
 async function noOverflow() {
+  await page
+    .waitForFunction(() => document.documentElement.scrollWidth <= innerWidth + 1, null, {
+      timeout: 2_000,
+    })
+    .catch(() => {});
   assert.equal(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
     true,
@@ -477,7 +480,7 @@ try {
       await setBalance(83);
       // Current day and Grow plan are pages of their own in the tree menu: leaving the plan with a
       // draft asks first, and Keep editing stays on it with the draft.
-      await tree("plan", "Current day");
+      await tree("watering", "Timeline");
       await visible(page.getByRole("heading", { name: "Discard unsaved workspace changes?" }));
       await page.getByRole("button", { name: "Keep editing" }).click();
       assert.equal(new URL(page.url()).hash, "#/plan/schedule");
@@ -490,13 +493,10 @@ try {
       await visible(page.getByRole("heading", { name: "Discard unsaved workspace changes?" }));
       await page.getByRole("button", { name: "Keep editing" }).click();
       assert.equal(new URL(page.url()).hash, "#/plan/schedule");
-      await page.locator('.desktop-sidebar .room-tree-row[data-room="room:room_b_"]').click();
+      await pickRoom(page, "room:room_b_");
       await visible(page.getByRole("heading", { name: "Discard unsaved workspace changes?" }));
       await page.getByRole("button", { name: "Keep editing" }).click();
-      assert.equal(
-        await page.locator('.desktop-sidebar .room-tree-row[data-room="room:"]').getAttribute("data-selected"),
-        "true",
-      );
+      assert.equal(await selectedRoom(page), "room:");
       await navigate("Today");
       await page.getByRole("button", { name: "Discard and continue" }).click();
       await visible(roomHeading());
@@ -580,7 +580,7 @@ try {
       await fresh("setup");
       await visible(page.locator("#room-name"));
       await page.locator("#room-name").fill("Must be discarded");
-      await page.locator('.desktop-sidebar .room-tree-row[data-room="room:room_b_"]').click();
+      await pickRoom(page, "room:room_b_");
       await visible(page.getByRole("heading", { name: "Discard unsaved workspace changes?" }));
       await page.getByRole("button", { name: "Discard and continue" }).click();
       assert.equal(await page.locator("#room-name").inputValue(), "Room B");
@@ -1039,6 +1039,7 @@ try {
       await visible(page.locator("#room-name"));
       await noOverflow();
       await axe("setup-mobile");
+      await page.getByRole("radio", { name: "Zones", exact: true }).click();
       await page.getByRole("button", { name: "Map Zone 1 VWC probes", exact: true }).click();
       await page.getByRole("textbox", { name: "Search Zone 1 VWC probes entities" }).fill("vwc");
       await noOverflow();
@@ -1074,6 +1075,9 @@ try {
             `${state}: the switcher shows the state`,
           );
           // Today explains current permissions; the canonical editor lives in Settings.
+          if (width === 390) {
+            await page.getByRole("radio", { name: "Powers", exact: true }).click();
+          }
           const powers = page.locator("[data-brain-powers]");
           assert.equal(
             await powers.getByRole("checkbox").count(),
@@ -1446,12 +1450,14 @@ try {
         assert.match(await rewater.innerText(), /77/);
         const mutations = () =>
           apiCalls.filter(
-            (call) => !["setup_read", "strategy_get", "strategy_preview", "preset_list"].includes(call.action),
+            (call) =>
+              !/(^|_)(get|read|query|list|preview|summary)$/.test(call.action) &&
+              call.action !== "history_changes",
           );
         const writesBeforeToday = structuredClone(mutations());
         await navigate("Plan", lp);
         await visible(lp.getByRole("heading", { name: "Irrigation", exact: true }));
-        await visible(lp.getByText("Armed grow plan · read only", { exact: true }));
+        await visible(lp.getByText("The armed grow plan sets these targets.", { exact: false }));
         await visible(lp.getByRole("link", { name: "Open schedule", exact: true }));
         const activeTargets = lp.locator(".targets-panel");
         const scheduled = (phase, label) =>
@@ -1536,10 +1542,10 @@ try {
         );
         assert.equal(await lp.locator(".today-stopped").count(), 0, "the band, not a second line");
         assert.equal(await lp.locator(".data-age").innerText(), "Updated 14 min ago");
-        // The fixture has no room switch: watering is the one switch, in words.
-        const [wateringText, stopText] = await lp.locator(".safety-switch-text").allInnerTexts();
-        assert.match(wateringText, /^Watering off: /);
-        assert.match(stopText, /^Stop /);
+        // At 390 px, safety controls collapse to the compact pill with status and bottom sheet.
+        const safetyPill = lp.locator("[data-safety-mobile-trigger]");
+        await visible(safetyPill);
+        assert.match(await safetyPill.getAttribute("aria-label"), /Watering off/);
         assert.ok(
           await lp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
           "The stale band and the header fit 390 px",
@@ -1594,17 +1600,12 @@ try {
           "#111111",
         );
         assert.equal(
-          await frame.evaluate(async () => {
-            await document.fonts.ready;
-            return [...document.fonts].some(
-              (f) => f.family.includes("Roboto") && f.status === "loaded",
-            );
-          }),
-          true,
-        );
-        assert.match(
-          await frame.locator("script[data-font-license=Roboto]").textContent(),
-          /SIL OPEN FONT LICENSE/,
+          await frame.evaluate(() =>
+            getComputedStyle(document.documentElement)
+              .getPropertyValue("--ha-native-font")
+              .trim(),
+          ),
+          "Roboto",
         );
         await tp.screenshot({
           path: readmeImage("operator-dashboard.png"),

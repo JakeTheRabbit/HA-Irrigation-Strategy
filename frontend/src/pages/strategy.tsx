@@ -505,10 +505,10 @@ export function Strategy({
   const day =
     span && water ? (
       <section className="targets-afternoon" aria-labelledby="targets-afternoon-title">
-        <h3 id="targets-afternoon-title">
+        <h2 id="targets-afternoon-title">
           {windowTitle(span, controller.timeZone)}, {clock(span.from, controller.timeZone)}–
           {clock(span.to, controller.timeZone)}
-        </h3>
+        </h2>
         <dl>
           <div data-afternoon="saved">
             <dt>{projected ? "Saved" : "Saved (estimated)"}</dt>
@@ -962,7 +962,7 @@ export function Strategy({
           )}
           {!planEngaged && restFields.length > 0 && (
             <div className="targets-rest">
-              {zone && <h3>Other settings</h3>}
+              {zone && <h2>Other settings</h2>}
               <table className="targets-table">
                 <tbody>{restFields.map(plain)}</tbody>
               </table>

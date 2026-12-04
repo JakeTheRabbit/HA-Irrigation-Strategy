@@ -29,13 +29,13 @@
   --native-canvas-default: #f4f5f7;
   --native-card-default: #ffffff;
   --native-text-default: #09090b;
-  --native-muted-default: #71717a;
+  --native-muted-default: #52525b;
   --native-border-default: #e4e4e7;
   --native-input-default: #f4f4f5;
-  --native-warning-default: #b45309;
-  --native-error-default: #dc2626;
-  --native-success-default: #16a34a;
-  --native-primary-default: #0284c7;
+  --native-warning-default: #92400e;
+  --native-error-default: #b91c1c;
+  --native-success-default: #15803d;
+  --native-primary-default: #0369a1;
   --card-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 12px rgb(0 0 0 / 0.03);
   color-scheme: light;
   font-family: var(--ha-native-font, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
@@ -2010,11 +2010,13 @@ nav button.active > svg {
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
   white-space: nowrap;
+  clip-path: inset(50%);
 }
-.main-inner:has(.page-tabs:not([data-section="overview"])) .page-heading:not(:has(button, a)) {
-  display: none;
+.main-inner:has(.page-tabs:not([data-section="overview"])) .page-heading:not(:has(button, a, p)) {
+  margin: 0;
+  min-height: 0;
+  height: 0;
 }
 /* A phone is read close up and is short: the small sizes stay a step smaller there. */
 @media (max-width: 720px) {

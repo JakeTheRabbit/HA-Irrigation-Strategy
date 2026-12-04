@@ -22,7 +22,9 @@ def _install_entity_stubs():
         def __init__(self, **kw):
             self.__dict__.update(kw)
 
-    comp = sys.modules.setdefault("homeassistant.components", ModuleType("homeassistant.components"))
+    comp = sys.modules.setdefault(
+        "homeassistant.components", ModuleType("homeassistant.components")
+    )
     for name, cls_name, desc_name in (
         ("button", "ButtonEntity", "ButtonEntityDescription"),
         ("switch", "SwitchEntity", "SwitchEntityDescription"),
@@ -39,6 +41,7 @@ def _install_entity_stubs():
             sys.modules[fq] = mod
             setattr(comp, name, mod)
     if "homeassistant.helpers.restore_state" not in sys.modules:
+
         class _RestoreEntity:
             pass
 
@@ -67,7 +70,9 @@ def _install_entity_stubs():
         sys.modules["homeassistant.helpers.event"] = ev
     if "homeassistant.helpers.issue_registry" not in sys.modules:
         ir = ModuleType("homeassistant.helpers.issue_registry")
-        ir.IssueSeverity = SimpleNamespace(CRITICAL="critical", ERROR="error", WARNING="warning")
+        ir.IssueSeverity = SimpleNamespace(
+            CRITICAL="critical", ERROR="error", WARNING="warning"
+        )
         ir.async_create_issue = lambda *a, **k: None
         ir.async_delete_issue = lambda *a, **k: None
         sys.modules["homeassistant.helpers.issue_registry"] = ir
@@ -162,14 +167,23 @@ def test_stock_flow_converts_ml_min_and_refuses_unknown():
     store = stock_api.StockStore(hass, entry)
 
     hass.states.set("number.p_flow", "120", {"unit_of_measurement": "mL/min"})
-    assert store._flow({"flow_entity": "number.p_flow", "calibrated_ml_min": 60}) == pytest.approx(2.0)
+    assert store._flow(
+        {"flow_entity": "number.p_flow", "calibrated_ml_min": 60}
+    ) == pytest.approx(2.0)
 
     hass.states.set("number.p_flow_bad", "120", {"unit_of_measurement": "gal/min"})
-    assert store._flow({"flow_entity": "number.p_flow_bad", "calibrated_ml_min": 60}) is None
+    assert (
+        store._flow({"flow_entity": "number.p_flow_bad", "calibrated_ml_min": 60})
+        is None
+    )
 
     # Unavailable flow entity falls back to calibrated_ml_min / 60
-    hass.states.set("number.p_flow_off", "unavailable", {"unit_of_measurement": "mL/min"})
-    assert store._flow({"flow_entity": "number.p_flow_off", "calibrated_ml_min": 180}) == pytest.approx(3.0)
+    hass.states.set(
+        "number.p_flow_off", "unavailable", {"unit_of_measurement": "mL/min"}
+    )
+    assert store._flow(
+        {"flow_entity": "number.p_flow_off", "calibrated_ml_min": 180}
+    ) == pytest.approx(3.0)
 
 
 # ------------------------------------------------------------------ C-02: permittivity curve monotonicity
@@ -229,20 +243,32 @@ def test_shot_backstop_restores_persisted_open_shot_after_ha_restart():
                 "zone": 1,
                 "valve": "switch.z1",
                 "opened_s": 5.0,
-                "max_s": 10.0,
+                "max_s": 60.0,
                 "started": now.isoformat(),
             },
         }
     )
-    restored = asyncio.run(guard._restore_state())
-    assert restored is not None and restored.state == "open"
-    assert restored.attributes["valve"] == "switch.z1"
+    hass.states.set("switch.z1", "on", last_changed=now)
+    t = [100.0]
+    guard.clock = lambda: t[0]
+
+    asyncio.run(guard.tick())
+    assert guard.memory.get("shot") is not None
+
+    # Second tick before timeout: live entity is still absent, restored snapshot must NOT be cleared
+    t[0] = 110.0
+    asyncio.run(guard.tick())
+    assert guard.memory.get("shot") is not None
+    assert guard._store.value is not None
 
 
 # ------------------------------------------------------------------ H-02: safety_ops stops dosing hardware
 def test_safety_ops_room_devices_includes_dosing_and_batch_hardware():
     data = {
-        "hardware": {"pump_switch": "switch.irr_pump", "main_line_switch": "switch.main"},
+        "hardware": {
+            "pump_switch": "switch.irr_pump",
+            "main_line_switch": "switch.main",
+        },
         "zones": {"1": {"zone_switch": "switch.z1"}},
     }
     dosing_data = {
@@ -305,7 +331,9 @@ def test_non_admin_blocked_on_mutating_entities_but_allowed_emergency_stops():
         asyncio.run(latch.async_turn_off())
 
     # Select requires admin
-    sel_desc = SimpleNamespace(key="zone_1_set_phase", name="Set Phase", options=["P1", "P2"])
+    sel_desc = SimpleNamespace(
+        key="zone_1_set_phase", name="Set Phase", options=["P1", "P2"]
+    )
     sel = select.CropSteeringSelect(entry, sel_desc)
     sel.hass = hass
     sel.entity_id = "select.crop_steering_zone_1_set_phase"

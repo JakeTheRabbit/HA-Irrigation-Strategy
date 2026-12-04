@@ -51,6 +51,6 @@ describe("ui-sdk integration and agent readiness", () => {
     expect(markup).toContain('data-slot="tabs"');
     expect(markup).toContain('role="tablist"');
     expect(markup).toContain('role="tab"');
-    expect(markup).toContain('aria-current="page"');
+    expect(markup).toContain('aria-selected="true"');
   });
 });

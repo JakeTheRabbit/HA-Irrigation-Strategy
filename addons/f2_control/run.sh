@@ -14,7 +14,17 @@ if { [ -n "${SUPERVISOR_TOKEN:-}" ] && [ "${F2_RUNTIME:-}" != "container" ]; } |
   nginx || echo "[Crop Steering Controller] nginx failed to start — web UI unavailable, engine continues"
 fi
 if [ "$(id -u)" = "0" ] && command -v su-exec >/dev/null 2>&1 && id cropsteering >/dev/null 2>&1; then
-  mkdir -p /data && chown -R cropsteering:cropsteering /data /tmp 2>/dev/null || true
-  exec su-exec cropsteering python3 controller.py
+  can_drop=1
+  for secret_var in HA_TOKEN_FILE ANTHROPIC_API_KEY_FILE OPENAI_API_KEY_FILE; do
+    secret_path="$(printenv "$secret_var" 2>/dev/null || true)"
+    if [ -n "$secret_path" ] && [ -e "$secret_path" ] && [ ! -d "$secret_path" ] && ! su-exec cropsteering test -r "$secret_path"; then
+      can_drop=0
+      break
+    fi
+  done
+  if [ "$can_drop" = "1" ]; then
+    mkdir -p /data && chown -R cropsteering:cropsteering /data /tmp 2>/dev/null || true
+    exec su-exec cropsteering python3 controller.py
+  fi
 fi
 exec python3 controller.py

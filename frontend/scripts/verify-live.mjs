@@ -5,6 +5,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { openPage, pickRoom, selectedRoom as readSelectedRoom } from "./v2-nav.mjs";
 const root = fileURLToPath(new URL("../../", import.meta.url)),
   out = path.join(root, "output/playwright");
 await mkdir(out, { recursive: true });
@@ -185,32 +186,23 @@ const visible = (locator) => locator.waitFor({ state: "visible", timeout: 10000 
 const connected = (target = page) =>
   visible(target.locator('header.topbar[data-connection="live"]'));
 const menu = async (name) => {
-  await page
-    .getByRole("navigation", { name: "Main navigation" })
-    // Status is a link to its page; the other sections are disclosures.
-    .getByRole(name === "Today" ? "link" : "button", { name: name === "Today" ? "Status" : name, exact: true })
-    .click();
-  if (name === "Today")
-    // The Status tabs give way to the room tree on a desktop; open the room page directly.
+  if (name === "Today") {
     await page.evaluate(() => {
       location.hash = "#/today";
     });
+    return;
+  }
+  await openPage(page, name, name);
 };
 /** Opens a page from the tree menu: its section opened first if it is closed. */
-const tree = async (section, label) => {
-  const nav = page.getByRole("navigation", { name: "Main navigation" });
-  const head = nav.locator(`button[data-nav-section="${section}"]`);
-  if ((await head.getAttribute("aria-expanded")) === "false") await head.click();
-  await nav.getByRole("link", { name: label, exact: true }).click();
-};
+const tree = async (section, label) => openPage(page, section, label);
 async function check(name, run) {
   await run();
   checks.push(name);
   console.log("PASS " + name);
 }
-const roomChip = (id) => page.locator(`.desktop-sidebar .room-tree-row[data-room="${id}"]`);
-const selectedRoom = () =>
-  page.locator(".desktop-sidebar .room-tree-row[data-selected]").getAttribute("data-room");
+const roomChip = (id) => ({ click: () => pickRoom(page, id) });
+const selectedRoom = () => readSelectedRoom(page);
 const field = (key) =>
   page.locator(`input[id="setting-number.crop_steering_room_b_zone_1_${key}"]`);
 try {
@@ -246,7 +238,7 @@ try {
       try {
         await phone.setViewportSize({ width: 390, height: 400 });
         await phone.goto(`${base}/dashboard.html?room=room_b#/today`, { waitUntil: "networkidle" });
-        await phone.getByRole("button", { name: "Open navigation", exact: true }).click();
+        await phone.locator(".bottom-nav").getByRole("button", { name: "More", exact: true }).click();
         const drawer = phone.locator(".mobile-sidebar");
         await drawer.waitFor({ state: "visible" });
         const fits = await drawer.evaluate((el) => ({
@@ -263,7 +255,7 @@ try {
         assert.ok((await drawer.evaluate((el) => el.scrollTop)) > 0, "it really scrolled");
         // and the first item is still reachable on the way back
         await drawer
-          .getByRole("link", { name: "Status", exact: true })
+          .getByRole("link", { name: "Overview", exact: true })
           .scrollIntoViewIfNeeded();
       } finally {
         await phone.close();
@@ -396,15 +388,15 @@ try {
     );
     assert.equal(await page.getByText("Invalid Date", { exact: false }).count(), 0);
     assert.equal(await page.locator(".demo-pill").count(), 0);
-    // The room's line first, then today's strip, then a row per zone; the AI assistant's changes
+    // The room's summary first, then its zone cards, then today's strip; the AI assistant's changes
     // are not repeated on the room page.
     const order = await page.evaluate(() =>
-      [...document.querySelectorAll(".today-head, [data-today-strip], .today-zones, [data-jev-today]")].map(
+      [...document.querySelectorAll(".m-hero, [data-today-strip], .today-mobile-zones, [data-jev-today]")].map(
         (el) => (el.matches("[data-today-strip]") ? "today-strip" : el.classList[0]),
       ),
     );
-    assert.deepEqual(order, ["today-head", "today-strip", "today-zones"]);
-    assert.equal(await page.locator("article.today-zone").count(), 2);
+    assert.deepEqual(order, ["m-hero", "today-mobile-zones", "today-strip"]);
+    assert.equal(await page.locator("article.m-zone-card").count(), 2);
   });
   await check(
     "stale probe is unavailable on Equipment › Probes and in the controller's sensors",
@@ -684,7 +676,7 @@ try {
     await page.goto(`${base}/dashboard.html?room=missing-room#/strategy`, {
       waitUntil: "networkidle",
     });
-    assert.equal(await page.locator(".desktop-sidebar .room-tree-row[data-selected]").count(), 0);
+    assert.equal(await selectedRoom(), "");
     assert.equal(await page.locator('input[type="number"]').count(), 0);
   });
   await check(

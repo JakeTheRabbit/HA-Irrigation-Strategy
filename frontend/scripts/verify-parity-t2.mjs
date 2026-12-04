@@ -134,8 +134,8 @@ await runParity({
 
     // Quiet hours 22:00–06:00 on Grower, and on Grower only: the strip goes from 6 h to 8 h.
     const legend = quiet.locator("[data-quiet-legend]");
-    assert.match(await legend.innerText(), /quiet 6 h/, `${label}: owner's quiet hours`);
-    assert.match(await legend.innerText(), /lights on: Room A 10:00–22:00, Room B 08:00–20:00/, `${label}: lights`);
+    assert.match(await legend.innerText(), /Quiet hours\s+6 h/i, `${label}: owner's quiet hours`);
+    assert.match(await legend.innerText(), /Lights on:?\s+Room A 10:00–22:00, Room B 08:00–20:00/i, `${label}: lights`);
     const chips = quiet.getByRole("radiogroup", { name: "Quiet hours for" });
     const chip = (name) => chips.getByRole("radio", { name: new RegExp(`^${name} `) });
     assert.equal((await chip("Owner").innerText()).replace(/\s+/g, " ").trim(), "Owner 23:00–05:00", `${label}: Owner's window`);
@@ -151,7 +151,7 @@ await runParity({
     await quiet.getByLabel("From").fill("22:00");
     await quiet.getByLabel("to", { exact: true }).fill("06:00");
     assert.equal(await quiet.getByRole("switch", { name: /^Quiet hours on Grower/ }).isChecked(), true, `${label}: Grower on`);
-    assert.match(await legend.innerText(), /quiet 8 h/, `${label}: strip 8 h`);
+    assert.match(await legend.innerText(), /Quiet hours\s+8 h/i, `${label}: strip 8 h`);
     assert.deepEqual(
       await quiet.locator("[data-quiet-span]").evaluateAll((spans) => spans.map((span) => span.dataset.quietSpan)),
       ["0-360", "1320-1440"],
@@ -176,7 +176,7 @@ await runParity({
     );
     await quietBar.getByRole("button", { name: "Discard", exact: true }).click();
     if (phone && (await quietBar.isVisible())) await quietBar.getByRole("button", { name: "Close" }).click();
-    assert.match(await legend.innerText(), /quiet 6 h/, `${label}: discarded`);
+    assert.match(await legend.innerText(), /Quiet hours\s+6 h/i, `${label}: discarded`);
     region("quiet");
   },
 });

@@ -708,7 +708,7 @@ export function PlanningCurve({
                     fill="var(--muted-foreground)"
                     fontSize="12"
                   >
-                    {((ecMax * tick) / 100).toFixed(1)}
+                    {formatEc((ecMax * tick) / 100, 1).replace(/\s*(mS\/cm|ppm)$/, "")}
                   </text>
                 )}
               </g>

@@ -184,7 +184,8 @@ class StockStore:
     def _flow(self, pump):
         """The pump's flow in mL/s: its flow entity's reading converted from its unit
         (`mL/s`, `mL/min`, `L/h`), or with none/unavailable its calibrated_ml_min / 60
-        (as the controller doses it). Non-empty unrecognised units are refused (None)."""
+        (as the controller doses it). Non-empty unrecognised units are refused (None).
+        """
         entity = pump.get("flow_entity")
         if entity:
             state = self.hass.states.get(entity)

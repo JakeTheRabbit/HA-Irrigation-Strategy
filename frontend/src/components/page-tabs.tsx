@@ -80,11 +80,7 @@ export function PageTabs({
         aria-label={`${SECTION_LABELS[section]} pages`}
       >
         {tabs.map((tab) => (
-          <TabsTab
-            key={tab.page}
-            value={tab.page}
-            aria-current={tab.page === page ? "page" : undefined}
-          >
+          <TabsTab key={tab.page} value={tab.page}>
             <span className="page-tab-full">{tab.label}</span>
             <span className="page-tab-short">{tab.short ?? tab.label}</span>
             {badges[tab.page] ? (

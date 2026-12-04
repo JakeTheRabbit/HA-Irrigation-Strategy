@@ -22,6 +22,7 @@ def _zoneinfo(tz: str) -> ZoneInfo:
     """Cache ZoneInfo lookups to avoid repeated tzdata disk reads on the event loop."""
     return ZoneInfo(tz)
 
+
 MAX_RUNS = 100
 PARAMETERS = set(STRATEGY_PARAMETERS)
 
@@ -549,7 +550,9 @@ class RunStore:
                     first, last = dates(record["start_date"], record["end_date"])
                     if (
                         not last
-                        and (datetime.now(_zoneinfo(self.time_zone)).date() - first).days
+                        and (
+                            datetime.now(_zoneinfo(self.time_zone)).date() - first
+                        ).days
                         > 365
                     ):
                         raise ValueError(

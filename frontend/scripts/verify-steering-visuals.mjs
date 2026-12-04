@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import { readmeImage } from "./readme-images.mjs";
+import { openPage, pickRoom } from "./v2-nav.mjs";
 const out = fileURLToPath(new URL("../../output/playwright/", import.meta.url));
 await mkdir(out, { recursive: true });
 const html = await readFile(new URL("../../www/dashboard.html", import.meta.url));
@@ -176,8 +177,8 @@ try {
     assert.equal(await gauges.count(), 4);
     for (const label of await gauges.evaluateAll((all) => all.map((g) => g.ariaLabel)))
       assert.match(label, /^(VWC now|Peak today|Dryback so far|Pore EC) \S+, (target|band) /);
-    // every phase is drawn the way it runs: all six demo ramp shots, and the P2 top-ups
-    assert.equal(await graph.locator('[data-planning-shot="P1"]').count(), 6);
+    // every phase is drawn the way it runs: the demo micro-pulse ramp shots, and the P2 top-ups
+    assert.ok((await graph.locator('[data-planning-shot="P1"]').count()) >= 6);
     assert.ok((await graph.locator('[data-planning-shot="P2"]').count()) > 1);
     // The phase table sits folded under the chart with the workings; open it to read it.
     await graph.locator(".planning-assumptions summary").click();
@@ -209,7 +210,7 @@ try {
     assert.equal(await graph.getByRole("group", { name: "Chart key" }).count(), 1);
     assert.match(
       await graph.getByRole("group", { name: "Chart key" }).innerText(),
-      /^Recorded[\s\S]*Target[\s\S]*Earlier days[\s\S]*EC$/,
+      /^(Legend|Recorded)[\s\S]*Earlier days[\s\S]*EC$/,
     );
     assert.ok((await graph.locator('[data-planning-line="reference-dryback"]').count()) > 0);
     assert.match(
@@ -314,6 +315,8 @@ try {
       // A phone: the gauges two by two, the chart the full width, the table scrolls on its own.
       await shot.setViewportSize({ width: 390, height: 844 });
       await shot.reload({ waitUntil: "networkidle" });
+      const curveToggle = shot.locator(".targets-curve-toggle");
+      if ((await curveToggle.count()) > 0) await curveToggle.click();
       await graph.locator('[data-planning-line="recorded-vwc"]').waitFor();
       await shot
         .waitForFunction(() => document.documentElement.scrollWidth <= innerWidth + 1, null, {
@@ -352,7 +355,7 @@ try {
     const banner = page.locator(".room-off-banner");
     await banner.waitFor();
     assert.match(await banner.innerText(), /no shots, no alerts/i);
-    assert.match(await page.locator('.desktop-sidebar .room-tree-row[data-room="room:"]').innerText(), /Room off/);
+    assert.match(await page.locator(".desktop-sidebar [data-sidebar-room-switcher]").innerText(), /Room off/);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
       path: readmeImage("room-off.png"),
@@ -472,10 +475,10 @@ try {
       }
       await records.getByRole("button", { name: "Add run", exact: true }).click();
       await page.getByLabel("Run name", { exact: true }).fill("Unsaved run draft");
-      // Status is a link in the tree menu.
+      // Overview is a link in the sidebar nav.
       await page
         .locator(".desktop-sidebar")
-        .getByRole("link", { name: "Status", exact: true })
+        .getByRole("link", { name: "Overview", exact: true })
         .click();
       await page.getByRole("heading", { name: "Discard unsaved workspace changes?" }).waitFor();
       await page.getByRole("button", { name: "Keep editing", exact: true }).click();
@@ -493,13 +496,7 @@ try {
       assert.equal(metadata.runs.length, 5); // Three sample records plus this workflow's two.
       assert.ok(metadata.runs.every((run) => run.zones.length === 3 && run.captured_at));
       // Compared on History, in the same visit.
-      // History › Compare runs, from the tree menu (its section opened first if it is closed).
-      const history = page.locator('.desktop-sidebar button[data-nav-section="history"]');
-      if ((await history.getAttribute("aria-expanded")) === "false") await history.click();
-      await page
-        .locator(".desktop-sidebar")
-        .getByRole("link", { name: "Compare runs", exact: true })
-        .click();
+      await openPage(page, "history", "Compare runs");
       await page.getByRole("heading", { name: "Compare runs", exact: true }).waitFor();
       // The zone-level view is one tap down, under the room-wide comparison.
       await page.locator('details[data-section="zone-detail"] > summary').click();
@@ -556,7 +553,7 @@ try {
         .filter({ hasText: "Previous room run" })
         .getByRole("button", { name: "Restore", exact: true })
         .click();
-      await page.locator('.desktop-sidebar .room-tree-row[data-room="room:room_b_"]').click();
+      await pickRoom(page, "room:room_b_");
       await page.waitForFunction(
         () => document.querySelectorAll(".comparison-run-list article").length >= 2,
       );

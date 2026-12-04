@@ -91,10 +91,14 @@ def test_pass_cache_reduces_200_reads_to_one_snapshot_and_invalidates_on_write(m
         assert controller.ha_get("sensor.crop_steering_vwc_zone_1")[0] == "61.5"
         assert len(sess.gets) == 3
 
-        # clear_active forces live reads (used before opening shot actuators)
+        # clear_active forces live reads and suspends caching for the rest of the pass
         ha_pass_cache.clear_active()
         assert controller.ha_get("sensor.crop_steering_vwc_zone_2")[0] == "52"
         assert len(sess.gets) == 4
+        # Subsequent reads must stay live (never repopulated by put())
+        sess.states["sensor.crop_steering_vwc_zone_2"]["state"] = "49"
+        assert controller.ha_get("sensor.crop_steering_vwc_zone_2")[0] == "49"
+        assert len(sess.gets) == 5
 
 
 def test_pass_cache_bypasses_for_auth_probe(monkeypatch):

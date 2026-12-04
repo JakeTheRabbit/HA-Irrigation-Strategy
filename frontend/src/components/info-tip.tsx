@@ -56,36 +56,37 @@ export function InfoTip({
       <PopoverContent
         className="setting-help info-tip"
         aria-label={label}
-        tabIndex={0}
         side="bottom"
         align="start"
         sideOffset={6}
         collisionPadding={12}
       >
-        <div className="setting-help-head">
-          <strong>{label}</strong>
-          {code && <code>{code}</code>}
+        <div className="setting-help-scroll" tabIndex={0}>
+          <div className="setting-help-head">
+            <strong>{label}</strong>
+            {code && <code>{code}</code>}
+          </div>
+          <p className="info-tip-what">{fill(copy.tooltip)}</p>
+          {copy.warning && <Notice kind="warning" text={fill(copy.warning)} />}
+          {copy.caution && <Notice kind="caution" text={fill(copy.caution)} />}
+          {(copy.impact || copy.guidance) && (
+            <dl>
+              {copy.impact && (
+                <div>
+                  <dt>Impact:</dt>
+                  <dd>{fill(copy.impact)}</dd>
+                </div>
+              )}
+              {copy.guidance && (
+                <div>
+                  <dt>Guidance:</dt>
+                  <dd>{fill(copy.guidance)}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+          {children}
         </div>
-        <p className="info-tip-what">{fill(copy.tooltip)}</p>
-        {copy.warning && <Notice kind="warning" text={fill(copy.warning)} />}
-        {copy.caution && <Notice kind="caution" text={fill(copy.caution)} />}
-        {(copy.impact || copy.guidance) && (
-          <dl>
-            {copy.impact && (
-              <div>
-                <dt>Impact:</dt>
-                <dd>{fill(copy.impact)}</dd>
-              </div>
-            )}
-            {copy.guidance && (
-              <div>
-                <dt>Guidance:</dt>
-                <dd>{fill(copy.guidance)}</dd>
-              </div>
-            )}
-          </dl>
-        )}
-        {children}
       </PopoverContent>
     </Popover>
   );

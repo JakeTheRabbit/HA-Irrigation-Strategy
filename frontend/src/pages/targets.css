@@ -167,6 +167,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
+.targets-afternoon h2,
 .targets-afternoon h3 {
   margin: 0 0 8px;
   font-size: var(--text-base);
@@ -221,6 +222,7 @@
 .targets-review[data-pending] .review-apply {
   box-shadow: 0 5px 25px rgb(20 45 30 / 12%);
 }
+.targets-rest h2,
 .targets-rest h3 {
   padding: 12px 20px 4px;
   font-size: var(--text-sm);
@@ -271,7 +273,8 @@
   .targets-review[data-pending] {
     bottom: 76px;
   }
-  .targets-rest h3 {
+  .targets-rest h2,
+.targets-rest h3 {
     padding-left: 14px;
     padding-right: 14px;
   }

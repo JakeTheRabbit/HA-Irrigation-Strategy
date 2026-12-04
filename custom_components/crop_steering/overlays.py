@@ -18,7 +18,6 @@ setting: a number the brain wrote before the update is a plain value and never g
 
 from __future__ import annotations
 
-import asyncio
 from datetime import timedelta
 from functools import partial
 import logging
@@ -130,14 +129,21 @@ class Overlays:
     async def end(self, entity_id, *, put_back=False, context=None):
         """End the overlay on `entity_id` -> its row, or None when there is none. `put_back`: the
         operator's value goes back on the number, if it still holds the AI's value. Write back
-        BEFORE deleting the overlay so a failed write never leaves an AI setpoint stuck permanently."""
-        lock = getattr(self, "_lock", None)
-        if lock is None:
-            lock = self._lock = asyncio.Lock()
-        async with lock:
-            row = self.rows.get(entity_id)
-            if row is None:
-                return None
+        BEFORE deleting the overlay so a failed write never leaves an AI setpoint stuck permanently.
+
+        Track in-flight entity IDs without holding an asyncio.Lock across `number.set_value`
+        (which re-enters `written()` -> `end()` synchronously inside the service call).
+        """
+        ending = getattr(self, "_ending", None)
+        if ending is None:
+            ending = self._ending = set()
+        if entity_id in ending:
+            return None
+        row = self.rows.get(entity_id)
+        if row is None:
+            return None
+        ending.add(entity_id)
+        try:
             state = self.hass.states.get(entity_id)
             try:
                 holds = abs(float(state.state) - float(row["new"])) < 1e-6
@@ -166,6 +172,8 @@ class Overlays:
             self._cancel(entity_id)
             await self._save()
             return row
+        finally:
+            ending.discard(entity_id)
 
     def journal(self, row, call, *, undone):
         """Keep or Undo on an overlay -> a `target.changed` on the overlay layer that says the overlay is gone

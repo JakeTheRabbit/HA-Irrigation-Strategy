@@ -763,7 +763,8 @@ class DosingStore:
     async def _write_flow(self, entity_id, ml_s) -> bool:
         """Set a number/input_number flow entity to `ml_s` converted into the entity's own
         unit_of_measurement (`mL/s`, `mL/min`, `L/h`) and read it back; a sensor is never written,
-        and a non-empty unrecognised flow unit is refused rather than writing raw mL/s."""
+        and a non-empty unrecognised flow unit is refused rather than writing raw mL/s.
+        """
         from .generated.defaults import UNITS
         from .units import normalise
 

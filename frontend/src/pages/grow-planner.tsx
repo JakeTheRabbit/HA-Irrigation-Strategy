@@ -1515,6 +1515,13 @@ export function GrowPlanner({
             </Button>
             <Button
               disabled={busy || !connected || (review === "save" && errors.length > 0)}
+              data-agent-confirm={
+                review === "save"
+                  ? `Save grow plan draft for ${controller.room.room.name}`
+                  : review === "activate"
+                    ? `Arm grow plan for ${controller.room.room.name}`
+                    : `Disarm grow plan for ${controller.room.room.name}`
+              }
               onClick={() => void commit()}
             >
               {busy

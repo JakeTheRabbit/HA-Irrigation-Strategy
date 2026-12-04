@@ -95,7 +95,7 @@ await runParity({
     // Pore EC chart.
     const ec = page.locator("[data-zone-ec-chart]");
     await ec.locator('[data-series="pore-ec"]').waitFor({ state: "attached" });
-    assert.match(await ec.locator(".panel-heading").innerText(), /Today · Pore EC\s+target [\d.]+–[\d.]+/, `${label}: ec heading`);
+    assert.match(await ec.locator(".panel-heading").innerText(), /Today · Pore EC[\s\S]*target [\d.]+–[\d.]+/, `${label}: ec heading`);
     region("pore ec chart");
 
     // On a phone, the charts swipe: VWC first, then pore EC.

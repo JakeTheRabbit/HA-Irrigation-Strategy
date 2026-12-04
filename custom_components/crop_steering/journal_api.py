@@ -345,26 +345,32 @@ async def history_changes(hass, hub, args: dict) -> dict:
 
     rooms = [args["room_id"]] if args.get("room_id") else _room_ids(hass)
     events = []
-    # Bound in-memory event scan to prevent OOM on long-running installations
+    # Bound in-memory event scan to prevent OOM on long-running installations while keeping the newest edits.
     max_scan = MAX_CHANGES * 4
     hit_cap = False
     for room_id in rooms:
         cursor = None
-        while len(events) < max_scan:
+        room_events = []
+        while len(room_events) < max_scan:
             page = await hub.query(
                 room_id=room_id,
                 since=args["since"],
                 until=args.get("until"),
                 kinds=list(KINDS),
                 cursor=cursor,
+                order="desc",
             )
-            events += page["events"]
+            room_events += page["events"]
             cursor = page["cursor"]
             if cursor is None:
                 break
-        if len(events) >= max_scan:
+        if cursor is not None or len(room_events) > max_scan:
             hit_cap = True
-            break
+        events.extend(room_events[:max_scan])
+    if len(events) > max_scan:
+        events.sort(key=lambda e: (e.get("ts") or "", e.get("id") or ""), reverse=True)
+        events = events[:max_scan]
+        hit_cap = True
     limits = {r: {"step_scope": _step_scope(hass, r)} for r in rooms}
     rows = await hass.async_add_executor_job(_folded, events, limits, dict(args))
     out = {"changes": rows[:MAX_CHANGES]}

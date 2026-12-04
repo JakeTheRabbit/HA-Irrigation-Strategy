@@ -76,10 +76,10 @@ EARLY_S = (
     5.0  # a switch may read on this long before the write (the controller's window)
 )
 LONGEST_S = 4 * 3600.0  # a length over this is not a shot's: the state is not trusted
-ATTEMPTS = (
-    3  # initial back-to-back ticks; thereafter retry on RETRY_EVERY_TICKS backoff while still ON
+ATTEMPTS = 3  # initial back-to-back ticks; thereafter retry on RETRY_EVERY_TICKS backoff while still ON
+RETRY_EVERY_TICKS = (
+    4  # keep retrying every ~2 min after ATTEMPTS so recovered switches still close
 )
-RETRY_EVERY_TICKS = 4  # keep retrying every ~2 min after ATTEMPTS so recovered switches still close
 LATE_S = 5.0  # tolerate slight state-feedback lag right after shot_in_flight is written
 PAUSE_S = (
     1.0  # after the valve, before the main line and the pump, as the controller closes
@@ -121,7 +121,9 @@ def plan(hass: HomeAssistant, state) -> tuple[list[str], str] | None:
         return None
     others = [e for e in attrs.get("line_valves") or [] if isinstance(e, str)]
     holds = [e for e in attrs.get("holds") or [] if isinstance(e, str)]
-    opened_map = attrs.get("opened_at") if isinstance(attrs.get("opened_at"), dict) else {}
+    opened_map = (
+        attrs.get("opened_at") if isinstance(attrs.get("opened_at"), dict) else {}
+    )
     close: list[str] = []
     reasons: list[str] = []
     for entity_id in order:
@@ -136,8 +138,14 @@ def plan(hass: HomeAssistant, state) -> tuple[list[str], str] | None:
         # Upstream mainline/pump can legitimately have opened earlier during a primed multi-zone pass;
         # also tolerate brief post-write feedback lag (+LATE_S) or an explicit controller opened_at match.
         recorded_ts = opened_map.get(entity_id)
-        matches_recorded = bool(recorded_ts) and read.last_changed.isoformat() == str(recorded_ts)
-        lo_bound = -(opened_s + EARLY_S) if entity_id == valve else -(max_s + opened_s + EARLY_S)
+        matches_recorded = bool(recorded_ts) and read.last_changed.isoformat() == str(
+            recorded_ts
+        )
+        lo_bound = (
+            -(opened_s + EARLY_S)
+            if entity_id == valve
+            else -(max_s + opened_s + EARLY_S)
+        )
         in_window = lo_bound <= since <= LATE_S
         if not (matches_recorded or in_window):
             reasons.append(f"{entity_id} was not switched on by this shot")
@@ -209,6 +217,7 @@ class Backstop:
         self._acting = False
         self._store = None
         self._loaded = False
+        self._restored = None
         try:
             from homeassistant.helpers.storage import Store
 
@@ -229,33 +238,44 @@ class Backstop:
     async def _restore_state(self):
         """Restore a persisted 'open' shot snapshot after a Home Assistant restart when
         the controller has not yet rewritten sensor.crop_steering_*_shot_in_flight."""
-        if self._loaded or self._store is None:
-            return None
-        self._loaded = True
-        try:
-            saved = await self._store.async_load()
-        except Exception:  # noqa: BLE001
-            return None
-        if not isinstance(saved, dict) or saved.get("state") != "open":
-            return None
-        attrs = saved.get("attributes")
-        raw_stamp = str(saved.get("last_updated") or "")
-        try:
-            from datetime import datetime, timezone
+        if not self._loaded:
+            self._loaded = True
+            if self._store is None:
+                return None
+            try:
+                saved = await self._store.async_load()
+            except Exception:  # noqa: BLE001
+                return None
+            if not isinstance(saved, dict) or saved.get("state") != "open":
+                return None
+            attrs = saved.get("attributes")
+            raw_stamp = str(saved.get("last_updated") or "")
+            try:
+                from datetime import datetime, timezone
 
-            stamp = datetime.fromisoformat(raw_stamp.replace("Z", "+00:00"))
-            if stamp.tzinfo is None:
-                stamp = stamp.replace(tzinfo=timezone.utc)
-        except ValueError:
-            stamp = None
-        if not isinstance(attrs, dict) or stamp is None:
-            return None
-        if (dt_util.utcnow() - stamp).total_seconds() > LONGEST_S:
-            await self._persist(None)
-            return None
-        from types import SimpleNamespace
+                stamp = datetime.fromisoformat(raw_stamp.replace("Z", "+00:00"))
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=timezone.utc)
+            except ValueError:
+                stamp = None
+            if not isinstance(attrs, dict) or stamp is None:
+                return None
+            if (dt_util.utcnow() - stamp).total_seconds() > LONGEST_S:
+                await self._persist(None)
+                return None
+            from types import SimpleNamespace
 
-        return SimpleNamespace(state="open", attributes=attrs, last_updated=stamp)
+            self._restored = SimpleNamespace(
+                state="open", attributes=attrs, last_updated=stamp
+            )
+        if self._restored is not None:
+            if (
+                dt_util.utcnow() - self._restored.last_updated
+            ).total_seconds() > LONGEST_S:
+                self._restored = None
+                await self._persist(None)
+                return None
+        return self._restored
 
     def silent(self) -> bool:
         """Whether the controller has stopped reporting: no heartbeat, one that says "stopped", or
@@ -273,7 +293,9 @@ class Backstop:
             return
         silent = self.silent()
         state = self.hass.states.get(self.entity_id)
-        if state is None:
+        if state is not None:
+            self._restored = None
+        else:
             state = await self._restore_state()
         if state is None or state.state != "open":
             if self.memory:

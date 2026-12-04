@@ -302,7 +302,7 @@
         "If the kill switch is off, set it to on.",
         "If no zone needs water, compare the VWC of each zone with its re-water point.",
         "Make sure that each probe is in its cube.",
-        "To change the number of hours, go to Crop Steering → Settings → Notifications."
+        "To change the number of hours, go to Crop Steering → Alerts › Notifications."
       ]
     },
     {
@@ -1037,7 +1037,7 @@
       ],
       "fixes": [
         "CAUTION: Do not leave the plan in this hold for many days. The zones get only safety shots, and the crop steering stops.",
-        "Open Irrigation › Calendar in the Crop Steering sidebar.",
+        "Open Watering › Grow plan in the Crop Steering sidebar.",
         "Read the reason.",
         "Correct the cause.",
         "If the error stays, disarm the plan and arm it again."
@@ -1146,7 +1146,7 @@
         "A calibration was not finished, so the last calibration is still the old one."
       ],
       "fixes": [
-        "Calibrate the probe in two reference solutions: open Crop Steering → Equipment → Tank and feed and press Calibrate.",
+        "Calibrate the probe in two reference solutions: open Crop Steering › Dosing & Tank › Feed pH/EC cal. and press Calibrate.",
         "The card clears when each probe has a calibration less than 30 days old. A calibration from before this release is never due."
       ]
     },
@@ -1208,7 +1208,7 @@
         "The room was set up on a release before 3.18 and has just been updated."
       ],
       "fixes": [
-        "Open Crop Steering → Settings → System status → Upgrade report. Each line under Needs you links to the page to open and to the section of the upgrade guide to read.",
+        "Open Crop Steering → System → Status & upgrades → Upgrade report. Each line under Needs you links to the page to open and to the section of the upgrade guide to read.",
         "Mark the card as read to close it. The report stays in Settings."
       ]
     },

@@ -55,6 +55,7 @@ await runParity({
         await page.screenshot({ path: out(`h2-full-${width}-${backend}-${scheme}.png`), fullPage: true, animations: "disabled" });
       }
       await page.emulateMedia({ colorScheme: "light" });
+      await page.waitForTimeout(500);
       return;
     }
 
@@ -139,6 +140,7 @@ await runParity({
       await page.screenshot({ path: out(`h2-full-${width}-${backend}-${scheme}.png`), fullPage: true, animations: "disabled" });
     }
     await page.emulateMedia({ colorScheme: "light" });
+    await page.waitForTimeout(500);
     await page.evaluate(() => window.scrollTo(0, 0));
   },
 });

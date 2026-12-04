@@ -24,7 +24,9 @@ export function RoomSwitcher({
   const now = Date.now();
   const rooms = facilityRooms(controller.states, controller.rooms);
   const alerts = openAlerts(controller);
-  const current = controller.rooms.find((r) => r.id === controller.roomId) ?? controller.rooms[0];
+  const current = controller.roomId
+    ? controller.rooms.find((r) => r.id === controller.roomId)
+    : undefined;
   const currentStatus = current ? roomStatus(controller.states, current, now) : null;
 
   if (!controller.rooms.length) return null;
@@ -35,6 +37,7 @@ export function RoomSwitcher({
         <PopoverTrigger
           className="room-switcher-trigger"
           data-sidebar-room-switcher
+          data-room={current?.id ?? ""}
           aria-label={allRooms ? "Switch room (viewing all rooms)" : `Switch room (current: ${current?.name ?? "Room"})`}
         >
           <span
@@ -86,6 +89,7 @@ export function RoomSwitcher({
                 key={room.id}
                 type="button"
                 className="room-switcher-item"
+                data-room={room.id}
                 data-selected={selected || undefined}
                 onClick={() => {
                   setOpen(false);

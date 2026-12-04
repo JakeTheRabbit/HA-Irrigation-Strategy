@@ -56,6 +56,7 @@ class StatePassCache:
         self._lock = threading.RLock()
         self._states = {}
         self._dirty = set()
+        self._suspended = False
         self.served_at = served_at
         self.complete = bool(complete)
         self.raw_states = list(raw_states) if raw_states else []
@@ -74,12 +75,12 @@ class StatePassCache:
 
         On cache hit: (True, 200, HAState) or (True, 404, HAState()) when the
         snapshot was complete and the entity was absent.
-        On cache miss (invalidated or incomplete snapshot): (False, None, None).
+        On cache miss (suspended, invalidated, or incomplete snapshot): (False, None, None).
         """
         if not entity:
             return False, None, None
         with self._lock:
-            if entity in self._dirty:
+            if self._suspended or entity in self._dirty:
                 self.misses += 1
                 return False, None, None
             found = self._states.get(entity)
@@ -95,10 +96,12 @@ class StatePassCache:
             return False, None, None
 
     def put(self, entity, state):
-        """Record a freshly fetched state (does not make an incomplete snapshot complete)."""
+        """Record a freshly fetched state unless the pass cache has been suspended."""
         if not entity:
             return
         with self._lock:
+            if self._suspended:
+                return
             self._dirty.discard(entity)
             self._states[entity] = state
 
@@ -115,11 +118,13 @@ class StatePassCache:
                     self.invalidations += 1
 
     def invalidate_all(self):
-        """Drop all cached entries so subsequent reads hit Home Assistant live."""
+        """Drop all cached entries and suspend caching for the remainder of the pass
+        so subsequent reads always hit Home Assistant live and never repopulate stale state."""
         with self._lock:
             self._states.clear()
             self._dirty.clear()
             self.complete = False
+            self._suspended = True
             self.invalidations += 1
 
 

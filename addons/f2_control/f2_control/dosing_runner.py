@@ -741,12 +741,16 @@ class DosingRunner:
                                      f"A stop of {pump['name']} did not read its power off.",
                                      "Check the pump and the tank before the next dose.", event, alerted=True)
                 block = self._block(room)
-                existing_off = list((block.get("inflight") or {}).get("off") or [])
-                block["inflight"] = {
+                existing = block.get("inflight") if isinstance(block.get("inflight"), dict) else {}
+                existing_off = list(existing.get("off") or [])
+                existing_held = list(existing.get("held") or [])
+                merged = dict(existing) if existing else {
                     "kind": "stop_pump", "at": self._now().isoformat(), "by": request.get("by"),
-                    "off": list(dict.fromkeys(existing_off + left)), "hold": None,
-                    "held": [room.slug], "doses": {},
+                    "hold": None, "doses": {},
                 }
+                merged["off"] = list(dict.fromkeys(existing_off + left))
+                merged["held"] = list(dict.fromkeys(existing_held + [room.slug]))
+                block["inflight"] = merged
                 self._write()
         return "stopped" + (f"; {_does(left)} not read off" if left else "")
 

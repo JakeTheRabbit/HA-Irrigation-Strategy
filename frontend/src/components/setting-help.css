@@ -19,9 +19,6 @@
 .setting-help {
   z-index: 50;
   width: min(420px, calc(100vw - 24px));
-  max-height: min(70vh, var(--available-height, 70vh));
-  overflow-y: auto;
-  padding: 14px 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--popover);
@@ -29,6 +26,16 @@
   box-shadow: 0 10px 30px rgb(0 0 0 / 18%);
   font-size: var(--text-sm);
   line-height: 1.5;
+}
+.setting-help-scroll {
+  max-height: min(70vh, var(--available-height, 70vh));
+  overflow-y: auto;
+  padding: 14px 16px;
+}
+.setting-help-scroll:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: inherit;
 }
 .setting-help-head {
   display: flex;

@@ -58,7 +58,8 @@ def is_permittivity(unit) -> bool:
 
 def apply(raw: float, offset: float = 0.0, curve: str | None = None) -> float:
     """The probe's reading under its offset and curve. `raw` is what the probe reports (percent when
-    there is no curve). Permittivity quadratics never invert downward above their fitted range."""
+    there is no curve). Permittivity quadratics never invert downward above their fitted range.
+    """
     if curve is None:
         return raw + offset
     try:

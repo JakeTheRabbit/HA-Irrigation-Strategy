@@ -1038,6 +1038,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
+}
+.m-hero-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .m-hero-title {
   display: flex;
@@ -1087,7 +1094,7 @@
 }
 .m-status-pill[data-tone="holding"] {
   background: color-mix(in srgb, var(--success) 13%, var(--surface));
-  color: var(--success);
+  color: color-mix(in srgb, var(--success) 75%, var(--foreground));
 }
 .m-status-pill[data-tone="holding"] i {
   background: var(--success);

@@ -433,7 +433,8 @@ def summarise(events, days, *, rooms, tz, now=None) -> list[dict]:
     """[{date, rooms: [{room_id, shots, failed, warnings, held, queued}]}] for each of `days` (YYYY-MM-DD, each
     once), each block counted on the local (`tz`) day it started. failed: error blocks; warnings: warning shots and
     non-info alerts that do not duplicate an already-counted failed shot on the same room/zone/code (held and
-    queued have their own counts; a running shot is a shot). Raises ValueError for more than 14 days."""
+    queued have their own counts; a running shot is a shot). Raises ValueError for more than 14 days.
+    """
     wanted = list(dict.fromkeys(check_days(days)))
     now = at(now, tz) if now is not None else datetime.now(UTC)
     counts = {

@@ -152,7 +152,10 @@ def _controller_codes() -> set[str]:
     for path in sorted(CONTROLLER.parent.glob("controller*.py")):
         source = path.read_text(encoding="utf-8")
         for node in ast.walk(ast.parse(source)):
-            if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "_alert":
+            if (
+                isinstance(node, ast.Call)
+                and getattr(node.func, "attr", "") == "_alert"
+            ):
                 code = node.args[1]
                 if isinstance(code, ast.Constant):
                     found.add(code.value)
@@ -349,7 +352,10 @@ def test_the_alerts_point_at_a_page_the_dashboard_has():
     assert (INTEGRATION / "translations" / "en.json").read_text(encoding="utf-8") == (
         INTEGRATION / "strings.json"
     ).read_text(encoding="utf-8")
-    for source in (CONTROLLER.parent / "controller_monitors.py", INTEGRATION / "notify_api.py"):
+    for source in (
+        CONTROLLER.parent / "controller_monitors.py",
+        INTEGRATION / "notify_api.py",
+    ):
         assert f"What it means and what to do: {WHERE}." in one_line(
             source
         ), source.name

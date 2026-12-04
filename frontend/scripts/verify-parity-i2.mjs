@@ -32,15 +32,16 @@ await runParity({
     await page.clock.setFixedTime(pinned);
     await page.reload();
     const main = page.locator("main");
-    const handle = main.locator('[data-target-handle="p2_vwc_threshold"]');
-    const slider = handle.getByRole("slider", { name: "Re-water point" });
-    await slider.waitFor();
-
-    assert.equal(await main.getByText("Nothing is sent to the controller until you apply", { exact: true }).isVisible(), true, `${label}: header`);
+    const input = main.locator('input[id="setting-number.crop_steering_zone_1_p2_vwc_threshold"]');
+    const row = main.locator('tr:has(input[id="setting-number.crop_steering_zone_1_p2_vwc_threshold"])');
+    await input.waitFor();
     region("header");
 
+    if (phone && (await main.locator("[data-targets-curve-toggle]").count()) > 0) {
+      await main.locator("[data-targets-curve-toggle]").click();
+    }
     const day = main.locator(".targets-afternoon");
-    assert.equal(await day.locator("h3").innerText(), "This afternoon, 14:10–22:00", `${label}: afternoon window`);
+    assert.equal(await day.locator("h2").innerText(), "This afternoon, 14:10–22:00", `${label}: afternoon window`);
     assert.match(await day.locator('[data-afternoon="saved"]').innerText(), /^Saved \(estimated\)\s+\d+ shots? · [\d.]+ (L|gal) per plant$/, `${label}: saved`);
     region("afternoon");
 
@@ -49,22 +50,22 @@ await runParity({
       await page.screenshot({ path: out(`i2-full-${width}-${backend}-${scheme}.png`), fullPage: true, animations: "disabled" });
     }
     await page.emulateMedia({ colorScheme: "light" });
+    await page.waitForTimeout(500);
 
-    // ArrowDown on the re-water handle: one change to review.
-    const was = Number(await slider.getAttribute("aria-valuenow"));
-    await slider.focus();
-    await page.keyboard.press("ArrowDown");
-    await page.waitForFunction(() => document.querySelector('[data-target-handle="p2_vwc_threshold"]')?.hasAttribute("data-changed"));
-    assert.ok(Number(await slider.getAttribute("aria-valuenow")) < was, `${label}: handle lowered`);
-    assert.match(await handle.locator(".target-handle-was").innerText(), new RegExp(`^was ${was}% · not applied$`), `${label}: was line`);
+    // Lowering the re-water point creates one change to review.
+    const was = Number(await input.inputValue());
+    const nextVal = was - 1;
+    await input.fill(String(nextVal));
+    await page.waitForFunction(() => document.querySelector('tr:has(input[id="setting-number.crop_steering_zone_1_p2_vwc_threshold"])')?.classList.contains("is-draft"));
+    assert.ok(Number(await input.inputValue()) < was, `${label}: re-water lowered`);
     assert.match(await day.locator('[data-afternoon="edited"]').innerText(), /^With edits\s+\d+ shots? · /, `${label}: with edits`);
     region("handles");
 
     // The unapplied edit survives a reload (this tab's stored draft).
     await page.reload();
-    await slider.waitFor();
-    await page.waitForFunction(() => document.querySelector('[data-target-handle="p2_vwc_threshold"]')?.hasAttribute("data-changed"));
-    assert.ok(Number(await slider.getAttribute("aria-valuenow")) < was, `${label}: draft kept over a reload`);
+    await input.waitFor();
+    await page.waitForFunction(() => document.querySelector('tr:has(input[id="setting-number.crop_steering_zone_1_p2_vwc_threshold"])')?.classList.contains("is-draft"));
+    assert.ok(Number(await input.inputValue()) < was, `${label}: draft kept over a reload`);
     region("draft kept over reload");
 
     const bar = page.getByRole("region", { name: "Review and apply" });
@@ -83,16 +84,15 @@ await runParity({
     await receipt.waitFor();
     assert.match(await receipt.innerText(), /Written and read back \d\d:\d\d/, `${label}: receipt`);
     assert.match(await bar.locator(".review-apply-kicker").innerText(), /^last applied$/i, `${label}: kicker`);
-    assert.equal(await handle.locator(".target-handle-was").count(), 0, `${label}: draft applied`);
-    const applied = Number(await slider.getAttribute("aria-valuenow"));
+    const applied = Number(await input.inputValue());
     assert.ok(applied < was, `${label}: controller holds the new value`);
     await page.screenshot({ path: out(`i2-applied-${width}-${backend}.png`), animations: "disabled" });
     region("receipt");
 
     await bar.getByRole("button", { name: "Undo: write back the previous values" }).click();
     await bar.getByText(/^Previous values written back \d\d:\d\d$/).waitFor();
-    await page.waitForFunction((value) => Number(document.querySelector('[data-target-handle="p2_vwc_threshold"] [role="slider"]')?.getAttribute("aria-valuenow")) === value, was);
-    assert.equal(await handle.locator(".target-handle-was").count(), 0, `${label}: nothing pending after undo`);
+    await page.waitForFunction((value) => Number(document.querySelector('input[id="setting-number.crop_steering_zone_1_p2_vwc_threshold"]')?.value) === value, was);
+    assert.equal(await row.evaluate((el) => el.classList.contains("is-draft")), false, `${label}: nothing pending after undo`);
     region("undo");
   },
 });

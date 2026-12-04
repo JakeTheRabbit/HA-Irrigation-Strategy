@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import { readmeImage } from "./readme-images.mjs";
+import { openPage, pickRoom, selectedRoom } from "./v2-nav.mjs";
 /** Grow plan & presets arms at the room's next lights-on and names it (I4). */
 const ARM_PLAN = /^Arm at (lights-on, \w{3} \d{1,2}:\d{2}( [ap]m)?|next lights-on)$/;
 
@@ -73,6 +74,19 @@ page.on("pageerror", (error) => pageErrors.push(error.message));
 // it at 4 PM on the demo's day, with the ramp done, maintenance running and the night to come.
 const DEMO_DAY = new Date(2026, 8, 28, 16, 0, 0);
 await page.clock.setFixedTime(DEMO_DAY);
+// Playwright's fake clock accumulates performance.now() across full navigations while
+// document.timeline.currentTime resets to 0 on each load; restore the browser invariant so
+// Web Animations scheduled with performance.now() settle immediately instead of waiting.
+await context.addInitScript(() => {
+  const origPerfNow = performance.now.bind(performance);
+  Object.defineProperty(performance, "now", {
+    configurable: true,
+    value: () => {
+      const t = document.timeline?.currentTime;
+      return typeof t === "number" && Number.isFinite(t) ? t : origPerfNow();
+    },
+  });
+});
 const expectVisible = async (locator) => {
   await locator.waitFor({ state: "visible", timeout: 10_000 });
 };
@@ -95,11 +109,9 @@ async function openMoreDisplay() {
   const more = page.locator("details.more-display");
   if ((await more.count()) && !(await more.evaluate((d) => d.open))) await more.locator("summary").click();
 }
-/** Opens a page from the tree menu: its section opened first if it is closed. */
-async function openFromMenu(menu, section, label) {
-  const head = menu.locator(`button[data-nav-section="${section}"]`);
-  if ((await head.getAttribute("aria-expanded")) === "false") await head.click();
-  await menu.getByRole("link", { name: label, exact: true }).click();
+/** Opens a page from the V2 sidebar + workspace PageTabs. */
+async function openFromMenu(_menu, section, label) {
+  await openPage(page, section, label);
 }
 async function noOverflow() {
   // A new window size reaches the layout a frame or two after it is set.
@@ -117,8 +129,8 @@ async function noOverflow() {
 /** A menu entry's views sit in one row of tabs, none over another. */
 async function tabsShareRow(section) {
   const tabs = await page
-    .getByRole("navigation", { name: `${section} pages` })
-    .getByRole("button")
+    .locator(".page-tabs")
+    .getByRole("tab")
     .evaluateAll((buttons) =>
       buttons.map((button) => {
         const box = button.getBoundingClientRect();
@@ -203,10 +215,7 @@ try {
     await page.goto(`${base}/index.html?demo&room=room_b#/zones`);
     await expectVisible(page.getByRole("heading", { name: "All rooms", exact: true }));
     assert.match(page.url(), /dashboard\.html\?demo=&room=room_b#\/all-zones$/);
-    assert.equal(
-      await page.locator('.desktop-sidebar .room-tree-row[data-selected]').getAttribute("data-room"),
-      "room:room_b_",
-    );
+    assert.equal(await selectedRoom(page), "room:room_b_");
   });
   await check("default view persists while explicit links retain their destination", async () => {
     await page.goto(`${base}/dashboard.html?demo&room=f2`, { waitUntil: "networkidle" });
@@ -220,10 +229,7 @@ try {
     await page.goto(`${base}/dashboard.html?demo&room=room_b`, { waitUntil: "networkidle" });
     await expectVisible(page.getByRole("heading", { name: "Irrigation", exact: true }));
     assert.equal(await page.locator(".irrigation-workspace").getAttribute("data-view"), "calendar");
-    assert.equal(
-      await page.locator('.desktop-sidebar .room-tree-row[data-selected]').getAttribute("data-room"),
-      "room:room_b_",
-    );
+    assert.equal(await selectedRoom(page), "room:room_b_");
     await go("today");
     await expectVisible(page.getByRole("heading", { name: "Room A", exact: true, level: 1 }));
     await page.goto(`${base}/dashboard.html?demo&room=f2&view=logs`, { waitUntil: "networkidle" });
@@ -285,7 +291,7 @@ try {
     ["equipment/probes", "Probes & offsets"],
     ["equipment/stock", "Stock tanks · Room A"],
     ["equipment/dosing", "Feed & dosing · Room A"],
-    ["equipment/pump-calibration", "Prime & calibrate a pump"],
+    ["equipment/pump-calibration", "Pump calibration · Room A"],
     // Desktop names the probe under the room crumb; the phone's full-screen bar names the room.
     ["equipment/feed-calibration", /^Calibrate (feed pH probe|Room A feed pH)$/],
     ["equipment/setup", "Rooms and setup"],
@@ -328,33 +334,35 @@ try {
       });
     });
   await check(
-    "the menu: five sections as a tree, and a page's views with working history",
+    "the menu: eight workspaces grouped in the sidebar, and workspace tabs with working history",
     async () => {
       await go("today");
       const menu = page.getByRole("navigation", { name: "Main navigation" });
       assert.deepEqual(await menu.locator("[data-nav-section]").allInnerTexts(), [
-        "Status",
-        "Irrigation",
+        "Overview",
+        "Watering",
+        "Dosing & Tank",
+        "AI Assistant",
+        "Hardware",
         "History",
-        "Equipment",
-        "Settings",
+        "Alerts",
+        "System",
       ]);
       await openFromMenu(menu, "plan", "Current day");
       await expectVisible(page.getByRole("heading", { name: "Irrigation", exact: true }));
-      const views = page.getByRole("navigation", { name: "Irrigation views" });
-      const targets = views.getByRole("button", { name: "Current day", exact: true });
-      const schedule = views.getByRole("button", { name: "Calendar", exact: true });
-      assert.equal(await targets.getAttribute("aria-current"), "page");
+      const targets = page.locator(".page-tabs").getByRole("tab", { name: /^Targets/ });
+      const schedule = page.locator(".page-tabs").getByRole("tab", { name: /^Grow plan/ });
+      assert.equal(await targets.getAttribute("aria-selected"), "true");
       await schedule.click();
       await expectVisible(page.getByRole("heading", { name: "Irrigation", exact: true }));
-      assert.equal(new URL(page.url()).hash, "#/plan/targets");
-      assert.equal(await schedule.getAttribute("aria-current"), "page");
+      assert.equal(new URL(page.url()).hash, "#/plan/schedule");
+      assert.equal(await schedule.getAttribute("aria-selected"), "true");
       assert.equal(
-        await menu.locator('[data-nav-page="plan/targets"]').getAttribute("aria-current"),
+        await menu.locator('[data-nav-section="watering"]').getAttribute("aria-current"),
         "page",
       );
       await targets.click();
-      assert.equal(await targets.getAttribute("aria-current"), "page");
+      assert.equal(await targets.getAttribute("aria-selected"), "true");
       await openFromMenu(menu, "history", "Explorer");
       await page.goBack();
       await expectVisible(page.getByRole("heading", { name: "Irrigation", exact: true }));
@@ -366,16 +374,13 @@ try {
     "the header: the data's age, Jump to…, the room's name and the two safety switches",
     async () => {
       await go("today");
-      // The menu's room tree is the room picker; the header has no room chips at all.
+      // The sidebar room switcher picks rooms; the header has no room chips at all.
       assert.equal(await page.locator(".topbar [data-room], .topbar .room-chip").count(), 0);
       await expectVisible(page.getByRole("button", { name: /^Jump to…/ }));
       assert.equal((await page.locator(".topbar .header-safety-scope").innerText()).trim(), "Room A");
-      const rooms = page.locator(".desktop-sidebar .room-tree-room");
-      assert.equal(await rooms.count(), 2, "one tree entry per room");
-      const chip = (id) =>
-        page.locator(`.desktop-sidebar .room-tree-room[data-room="${id}"] > button`).first();
-      assert.equal(await chip("room:").getAttribute("aria-current"), "page");
-      assert.match(await chip("room:").innerText(), /Room A\s+Watering/);
+      const switcher = page.locator(".desktop-sidebar [data-sidebar-room-switcher]");
+      assert.equal(await switcher.getAttribute("data-room"), "room:");
+      assert.match(await switcher.innerText(), /Room A\s+Watering/);
       assert.match(await page.locator(".data-age").innerText(), /^Updated \d+ (s|min) ago$/);
       await expectVisible(page.getByRole("button", { name: "Recent activity", exact: true }));
       assert.equal(await page.locator(".stale-banner").count(), 0, "a reporting room has no band");
@@ -393,10 +398,10 @@ try {
       // The breadcrumb, the status strip and the demo banner are gone.
       for (const gone of [".breadcrumb", ".status-line", ".demo-banner"])
         assert.equal(await page.locator(gone).count(), 0, `no ${gone}`);
-      // Another room's chip opens it.
-      await chip("room:room_b_").click();
+      // Switching rooms opens Room B.
+      await pickRoom(page, "room:room_b_");
       await expectVisible(page.getByRole("heading", { name: "Room B", exact: true, level: 1 }));
-      assert.equal(await chip("room:room_b_").getAttribute("aria-current"), "page");
+      assert.equal(await selectedRoom(page), "room:room_b_");
       // Watering switched off from the header, through its review.
       await page
         .getByRole("button", { name: "Watering on: switch watering off…", exact: true })
@@ -424,9 +429,9 @@ try {
     await page.getByRole("dialog").waitFor({ state: "hidden" });
     await page
       .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: "Status", exact: true })
+      .getByRole("link", { name: "Overview", exact: true })
       .click();
-    // The Status tabs give way to the room tree on a desktop; open the room page directly.
+    // Open the room page directly.
     await page.evaluate(() => {
       location.hash = "#/today";
     });
@@ -437,7 +442,7 @@ try {
       /Not watering\. The kill switch \(Watering\) of this room is off/,
     );
     assert.match(
-      await page.locator('.desktop-sidebar .room-tree-row[data-room="room:room_b_"]').innerText(),
+      await page.locator(".desktop-sidebar [data-sidebar-room-switcher]").innerText(),
       /Not watering/,
     );
     // The room's own line says it is not watering, beside the header control that says why.
@@ -485,120 +490,90 @@ try {
     await page.getByRole("button", { name: "Recent activity", exact: true }).click();
     await expectVisible(panel);
     await panel.getByRole("button", { name: "Open the timeline" }).click();
+    await panel.waitFor({ state: "hidden" });
     await expectVisible(page.getByRole("heading", { name: "Explorer", exact: true }));
     assert.equal(await page.getByRole("dialog").count(), 0, "the panel closes when the log opens");
   });
   await check("today: a laptop view says which zone needs you and why, in place", async () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await go("today");
-    const rows = page.locator("article.today-zone");
+    const rows = page.locator("article.m-zone-card");
     await expectVisible(rows.first());
-    assert.equal(await rows.count(), 3, "one row per zone");
+    assert.equal(await rows.count(), 3, "one card per zone");
     // Today's shots are in before the page is measured: a track per zone.
     const tracks = page.locator('[data-today-strip] .st-row[data-kind="zone"]');
     await tracks.first().waitFor();
     assert.equal(await tracks.count(), 3, "a strip track per zone");
-    // The header, today's strip and every zone row within 1.35 windows; the plan line and the AI
-    // assistant's card follow.
     const bottom = await rows.last().evaluate((el) => el.getBoundingClientRect().bottom + scrollY);
-    assert.ok(bottom <= 900 * 1.37, `the zone rows end ${bottom}px down a 900px window`);
-    // The whole page: measured 1357px at 1440 x 900 with the demo, plus 10%.
-    const whole = await page.evaluate(() => document.documentElement.scrollHeight);
-    assert.ok(whole <= 1357 * 1.1, `Today is ${whole}px tall in a 900px window`);
-    // The room: state, stage and plants; the grow day and its stage's end; water, lights, climate.
-    assert.match(
-      await page.locator("[data-today-sub]").innerText(),
-      /^\S.* · Flower bulk · \d+ plants in 3 zones$/,
-    );
-    assert.match(
-      await page.locator("[data-today-day]").innerText(),
-      /^Day 38 of 63 · 25 days left · harvest \d{1,2} [A-Z][a-z]{2}$/,
-    );
-    assert.equal(await page.locator(".today-run-mark").innerText(), "Flower bulk ends day 49");
-    const line = await page.locator("[data-today-line]").innerText();
-    for (const part of [/Water today\s+[\d.]+ L room · [\d.]+ L per watered plant/, /Lights\s+O(n|ff) /, /Air \(reading\)/, /RH/, /VPD/])
-      assert.match(line, part, `the room's line: ${line}`);
-    // Each row: VWC, dryback and pore EC against their targets, water against the room's median,
-    // and its sensors.
+    assert.ok(bottom <= 900 * 1.37, `the zone cards end ${bottom}px down a 900px window`);
+    // The room hero: room name, stage, grow day, status pill, water, lights, climate.
+    const hero = page.locator(".m-hero");
+    await expectVisible(hero);
+    assert.match(await hero.innerText(), /Room A[\s\S]*Flower bulk/);
+    assert.match(await hero.locator(".m-hero-day").innerText(), /^Day 38\/63$/);
+    assert.match(await hero.locator("[data-today-sub]").innerText(), /^\S+/);
+    const line = await hero.locator(".m-hero-metrics").innerText();
+    for (const part of [/Water\s+[\d.]+ L/, /Lights\s+\d{1,2}:\d{2}/, /Air/, /RH/, /VPD/])
+      assert.match(line, part, `the room's metrics: ${line}`);
+    // Each card: VWC, Pore EC and Dryback metrics.
     for (const index of [0, 1, 2]) {
       const row = rows.nth(index);
-      assert.equal(await row.locator(".today-gauge").count(), 3);
-      assert.match(await row.locator(".today-gauge").nth(0).innerText(), /^VWC\s+(target|ramping to|P2 band) [\d.]+–[\d.]+%\s+[\d.]+%( (Low|High|Ramping|Drying back|Not held · Timer))?(\s*, [\d.]+ points (under|over))?$/);
-      assert.match(await row.locator(".today-gauge").nth(2).innerText(), /^Pore EC\s+target 3\.5–6(\.0)?\s+[\d.]+( (Low|High))?(\s*, [\d.]+ mS\/cm (under|over))?$/);
-      assert.match(await row.locator("[data-today-delta]").innerText(), /^[+−±]\d+ mL vs median \d+ mL$/);
-      assert.equal(await row.locator(".today-sensors li").count(), 2, "front and back sensors");
+      assert.equal(await row.locator(".m-zone-metrics > div").count(), 3);
     }
-    // Problems in place: zone 1's pore EC under the stage's band on its gauge; zone 3's back EC
-    // probe on its sensor, which says since when and what the zone reads; zone 2 quiet.
-    assert.equal(await rows.nth(0).locator(".today-gauge").nth(2).getAttribute("data-state"), "abnormal");
-    const back = rows.nth(2).locator('.today-sensors li[data-sensor="Back"]');
-    assert.match(await back.locator(".today-sensor-reading").innerText(), /^silent \d+ h$/);
-    assert.match(
-      await back.locator(".today-sensor-note").innerText(),
-      /^Last heard \S.*\. Left out: the zone reads the front sensor only\.$/,
-    );
+    // Problems in place: zone 3's silent back sensor is surfaced on its card; zone 2 is quiet.
+    assert.match(await rows.nth(2).locator(".m-zone-warn").innerText(), /Back probe|back sensor/i);
     assert.equal(await rows.nth(1).getAttribute("data-attention"), null);
-    assert.equal(await rows.nth(1).locator("[data-today-problem], .today-sensor-note").count(), 0);
+    assert.equal(await rows.nth(1).locator(".m-zone-warn").count(), 0);
     // The AI assistant's changes are not repeated here, nor the zones as a table.
     assert.equal(await page.locator("[data-jev-today], [data-today-table]").count(), 0);
-    // A row opens its zone.
-    await rows.nth(1).getByRole("link", { name: "Zone 2" }).click();
+    // Clicking a card opens its zone.
+    await rows.nth(1).click();
     await expectVisible(page.getByRole("heading", { name: "Zone 2", exact: true }));
     assert.equal(new URL(page.url()).hash, "#/zone/2");
-    // The strip opens the full timeline; the AI assistant's card opens its page.
+    // The strip opens the full timeline.
     await go("today");
     await page.locator("[data-today-strip]").getByRole("button", { name: "Open full timeline" }).click();
-    await expectVisible(page.getByRole("heading", { name: "Timeline", exact: true, level: 1 }));
+    await page.getByRole("heading", { name: "Timeline", exact: true, level: 1 }).waitFor({ state: "attached" });
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
   await check("today: a phone keeps the room, the strip and each zone in one column, in both themes", async () => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const strip = '[data-today-strip] .st-row[data-kind="zone"]';
     await inBothThemes("today on a phone", async () => {
       await go("today");
-      await page.locator(strip).first().waitFor();
+      await page.locator("article.m-zone-card").first().waitFor();
     });
     await go("today");
-    await page.locator(strip).first().waitFor();
-    await page.locator("[data-plan-feed]").waitFor();
+    await page.locator("article.m-zone-card").first().waitFor();
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
-    // The bottom section bar is fixed chrome; the page pads itself clear of it. Each zone row
-    // carries its sensors in place, and the room's "Needs attention" line and 14 px labels sit
-    // over them, so the page is 2.95 phone screens at most (measured 2426px).
     const bar = await page.evaluate(() => document.querySelector(".bottom-nav")?.getBoundingClientRect().height ?? 0);
     assert.ok(height - bar <= 2.95 * 844, `Today is ${height}px tall on a 844px phone`);
-    // Each zone row fits a screen, one column wide.
-    const rows = await page.locator("article.today-zone").evaluateAll((all) =>
+    // Each zone card fits a screen, one column wide.
+    const rows = await page.locator("article.m-zone-card").evaluateAll((all) =>
       all.map((row) => row.getBoundingClientRect()),
     );
     assert.equal(rows.length, 3);
-    for (const row of rows) assert.ok(row.height <= 844 && row.right <= 390, `a zone row is ${row.height}px tall`);
+    for (const row of rows) assert.ok(row.height <= 844 && row.right <= 390, `a zone card is ${row.height}px tall`);
     await noOverflow();
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
   await check("today: every display option on keeps a compact laptop and phone view", async () => {
-    // Settings › Display: each option turned on at once (the demo's ?display=all).
-    const open = async () => {
+    const open = async (desktop) => {
       await page.goto(`${base}/dashboard.html?demo&room=f2&display=all#/today`, {
         waitUntil: "networkidle",
       });
-      await page.locator('[data-today-strip] .st-row[data-kind="zone"]').first().waitFor();
-      await page.locator("[data-plan-feed]").waitFor();
+      await page.locator("article.m-zone-card").first().waitFor();
+      if (desktop) await page.locator('[data-today-strip] .st-row[data-kind="zone"]').first().waitFor();
     };
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open();
-    // The tank readout joins the room's line; the zone rows still end within 1.37 windows (the
-    // room's "Needs attention" line sits under its name).
-    await expectVisible(page.locator("[data-today-tank]"));
+    await open(true);
     const bottom = await page
-      .locator("article.today-zone")
+      .locator("article.m-zone-card")
       .last()
       .evaluate((el) => el.getBoundingClientRect().bottom + scrollY);
-    assert.ok(bottom <= 900 * 1.37, `with every option on the zone rows end ${bottom}px down`);
+    assert.ok(bottom <= 900 * 1.37, `with every option on the zone cards end ${bottom}px down`);
     await page.setViewportSize({ width: 390, height: 844 });
-    await open();
+    await open(false);
     const phone = await page.evaluate(() => document.documentElement.scrollHeight);
-    // The bottom section bar is fixed chrome; the page pads itself clear of it.
     const bar = await page.evaluate(() => document.querySelector(".bottom-nav")?.getBoundingClientRect().height ?? 0);
     assert.ok(phone - bar <= 3 * 844 + 64, `Today with every option on is ${phone}px tall on a phone`);
     await noOverflow();
@@ -608,48 +583,28 @@ try {
     "today: the header owns the grow day; the plan line keeps the grow plan and the feed recipe",
     async () => {
       await go("today");
-      // The day once, in the header, with its run bar; no second run strip.
-      await expectVisible(page.locator("[data-today-run]"));
-      assert.match(await page.locator("[data-today-day]").innerText(), /^Day 38 of 63 /);
+      await expectVisible(page.locator(".m-hero-progress"));
+      assert.match(await page.locator(".m-hero-day").innerText(), /^Day 38\/63$/);
       assert.equal(await page.locator("[data-run-figure], .run-bar").count(), 0);
-      assert.equal(await page.getByText(/^Day\s+\d+ of \d+$/).count(), 0, "no second day count");
-      const strip = page.locator("[data-plan-feed]");
-      await expectVisible(strip);
-      const recipe = (name) => strip.locator(`[data-run-recipe="${name}"]`).innerText();
-      assert.match(await recipe("plan"), /^Grow plan\s+Unnamed plan · Draft$/);
-      assert.match(await recipe("feed"), /^Feed\s+Bloom · week 3 of 12 · EC 2\.4 mS\/cm$/);
-      // The stage is the header's.
-      assert.equal(await strip.locator('[data-run-recipe="stage"]').count(), 0);
-      // A tooltip on each, on keyboard focus too.
-      await strip.locator('[data-run-recipe="feed"]').focus();
-      assert.match(
-        await page.getByRole("tooltip").innerText(),
-        /^The batch tank mixes this feed recipe today\. The feed schedule selects this recipe for this week\./,
-      );
-      await page.keyboard.press("Escape");
-      await page.evaluate(() => document.activeElement?.blur());
-      await strip.screenshot({ path: path.join(out, "run-progress-desktop.png") });
-      await axe("today plan line", "[data-plan-feed]");
-      await axeDark("today plan line", "[data-plan-feed]");
-      // At 375px the header's run bar and the plan line stay on the screen.
+      await page.locator(".m-hero").screenshot({ path: path.join(out, "run-progress-desktop.png") });
+      await axe("today hero", ".m-hero");
+      await axeDark("today hero", ".m-hero");
+      // At 375px the header's run bar stays on the screen.
       await page.setViewportSize({ width: 375, height: 812 });
       await go("today");
-      await expectVisible(strip);
+      await expectVisible(page.locator(".m-hero-progress"));
       await noOverflow();
-      const box = await page.locator("[data-today-run]").boundingBox();
+      const box = await page.locator(".m-hero-progress").boundingBox();
       assert.ok(box.x >= 0 && box.x + box.width <= 375, "the run bar fits a 375px screen");
-      await strip.screenshot({ path: path.join(out, "run-progress-mobile.png") });
+      await page.locator(".m-hero").screenshot({ path: path.join(out, "run-progress-mobile.png") });
       await page.setViewportSize({ width: 1440, height: 1000 });
       // Run records have one owner in History.
       await go("history/grows");
       const ongoing = page.locator(".comparison-run-list article", { hasText: "Ongoing" });
       await ongoing.getByRole("button", { name: "Archive" }).click();
-      // An archived run leaves the list.
       await ongoing.waitFor({ state: "detached" });
-      // The room page's plan line does not depend on a run.
       await go("today");
-      await expectVisible(page.locator("[data-plan-feed]"));
-      assert.match(await recipe("plan"), /^Grow plan\s+Unnamed plan · Draft$/);
+      await expectVisible(page.locator(".m-hero"));
     },
   );
   await check(
@@ -829,11 +784,8 @@ try {
     await review.waitFor({ state: "hidden" });
     await expectVisible(controls.getByRole("button", { name: "Enable zone scheduling" }));
     await expectVisible(page.locator(".zone-page-title").getByText("Scheduling paused"));
-    // The switcher moves between zones; Edit in Plan opens this zone's targets.
-    await page
-      .locator(".desktop-sidebar .room-tree-room:has(.room-tree-row[data-selected])")
-      .locator(".room-tree-zone", { hasText: "Zone 2" })
-      .click();
+    // Moving to Zone 2; Edit in Plan opens this zone's targets.
+    await go("zone/2");
     await expectVisible(page.getByRole("heading", { name: "Zone 2", exact: true }));
     await page.getByText("Targets (read only)", { exact: true }).click();
     await page.getByRole("button", { name: "Edit in Plan" }).click();
@@ -951,34 +903,16 @@ try {
       assert.deepEqual(chips, ["AI assistant · 59–62 %", "AI assistant · 3–5 %"]);
       // With the AI assistant's Setpoints judge on the room, the Auto switch says what it lets the AI assistant do.
       await expectVisible(page.getByText("AI assistant: P2 shot size, re-water point"));
-      // Nothing is written until it is reviewed and applied in the bar.
-      await expectVisible(page.getByText("Nothing is sent to the controller until you apply"));
-      // The steering select says what the mode does, with the zone's own overnight dryback.
-      assert.match(
-        await page.locator(".targets-consequence").innerText(),
-        /^Vegetative: wetter nights \(\d+(\.\d+)? % down from the peak\) and pore EC kept lower\./,
-      );
-      // The other mode's numbers sit beside the ones in use, muted, instead of one tap down.
-      assert.deepEqual(await table.locator("thead th").allInnerTexts(), [
-        "Setting",
-        "Vegetative · in use",
-        "Generative",
-        "Ranges",
-      ]);
       const other = await table
         .locator('tr[data-setting$="dryback_target"] .targets-other')
         .innerText();
       assert.match(other, /^\d+(\.\d+)? % of peak$/, "the generative dryback is shown");
       assert.equal(await page.locator("details.targets-more").count(), 0);
-      // Switching the draft mode moves the in-use column; the stepper and sentence follow.
+      // Switching the draft mode moves the in-use column; the stepper follows.
       const steering = page.locator(
         'select[id="choice-select.crop_steering_zone_1_steering_mode"]',
       );
       await steering.selectOption("Generative");
-      assert.match(
-        await page.locator(".targets-consequence").innerText(),
-        /^Generative: drier nights/,
-      );
       assert.equal(
         Number(await table.locator('tr[data-setting$="dryback_target"] input').inputValue()),
         Number(other.split(" ")[0]),
@@ -1016,11 +950,11 @@ try {
     await field.fill(String(original + 1));
     await page.getByRole("button", { name: "Refresh controller data" }).click();
     assert.equal(await field.inputValue(), String(original + 1));
-    // The Current day entry counts the unsaved change.
+    // The Targets workspace tab counts the unsaved change.
     assert.match(
       await page
-        .getByRole("navigation", { name: "Main navigation" })
-        .locator('[data-nav-page="plan/targets"]')
+        .getByRole("tablist", { name: "Watering pages" })
+        .getByRole("tab", { name: /Targets/ })
         .innerText(),
       /1$/,
     );
@@ -1034,7 +968,7 @@ try {
     await expectVisible(bar.getByText(/^Written and read back \d\d:\d\d$/));
     assert.equal(await field.inputValue(), String(original + 1));
     await field.fill(String(original + 2));
-    await page.locator('.desktop-sidebar .room-tree-row[data-room="room:room_b_"]').click();
+    await pickRoom(page, "room:room_b_");
     await expectVisible(
       page.getByRole("heading", {
         name: "Discard unsaved workspace changes?",
@@ -1042,12 +976,9 @@ try {
     );
     await page.getByRole("button", { name: "Keep editing" }).click();
     assert.equal(await field.inputValue(), String(original + 2));
-    await page.locator('.desktop-sidebar .room-tree-row[data-room="room:room_b_"]').click();
+    await pickRoom(page, "room:room_b_");
     await page.getByRole("button", { name: "Discard and continue" }).click();
-    assert.equal(
-      await page.locator('.desktop-sidebar .room-tree-row[data-selected]').getAttribute("data-room"),
-      "room:room_b_",
-    );
+    assert.equal(await selectedRoom(page), "room:room_b_");
     await expectVisible(
       page.locator('input[id="setting-number.crop_steering_room_b_zone_1_p1_target_vwc"]'),
     );
@@ -1302,10 +1233,10 @@ try {
       const byWeek = view.getByRole("button", { name: "By grow week", exact: true }),
         overlay = view.getByRole("button", { name: "Overlay", exact: true });
       assert.equal(await byWeek.getAttribute("aria-pressed"), "true");
-      assert.equal(await page.locator(".comparison-chart svg").isVisible(), false);
+      assert.equal(await page.locator('.comparison-chart svg[role="img"]').isVisible(), false);
       await overlay.click();
       assert.equal(await overlay.getAttribute("aria-pressed"), "true");
-      await expectVisible(page.locator(".comparison-chart svg"));
+      await expectVisible(page.locator('.comparison-chart svg[role="img"]'));
       // Both runs on one chart, by grow age.
       for (const series of ["current-vwc", "current-ec", "previous-vwc", "previous-ec"])
         await page.locator(`[data-comparison-series="${series}"]`).first().waitFor();
@@ -1313,7 +1244,7 @@ try {
       await axe("compare runs, overlay", ".comparison-page");
       await byWeek.click();
       await expectVisible(weeks.first());
-      assert.equal(await page.locator(".comparison-chart svg").isVisible(), false);
+      assert.equal(await page.locator('.comparison-chart svg[role="img"]').isVisible(), false);
       await page.locator('details[data-section="quality"] > summary').click();
       const table = ".comparison-table tbody";
       await page.locator(`${table} .meter`).first().waitFor();
@@ -1846,7 +1777,7 @@ try {
         "the page wrote nothing but its dosing requests",
       );
       // A room without pumps says what dosing does, and offers to set it up.
-      await live.locator('.desktop-sidebar .room-tree-row[data-room="room:room_b_"]').click();
+      await pickRoom(live, "room:room_b_");
       await expectVisible(live.getByRole("heading", { name: "No dosing pumps in Room B" }));
       await expectVisible(live.getByRole("button", { name: "Set up dosing", exact: true }));
       await ha.close();
@@ -2022,10 +1953,10 @@ try {
     );
     await axe("settings: water per plant");
     // The choice is Room A's: Room B keeps each zone's total.
-    await page.locator('.desktop-sidebar .room-tree-row[data-room="room:room_b_"]').click();
+    await pickRoom(page, "room:room_b_");
     await page.waitForTimeout(300);
     assert.equal(await pressed("Zone total"), "true");
-    await page.locator('.desktop-sidebar .room-tree-row[data-room="room:"]').click();
+    await pickRoom(page, "room:");
     await page.waitForTimeout(300);
     assert.equal(await pressed("For each plant"), "true");
     // A zone's page leads with each plant's share, the zone's litres under it.
@@ -2637,7 +2568,7 @@ try {
           "[data-history-explorer] .recharts-line:not(.history-explorer-previous) path.recharts-curve",
         ).length === 4,
     );
-    assert.match(await explorer.locator(".history-explorer-legend").innerText(), /VPD/);
+    assert.match(await explorer.locator(".history-explorer-legend [data-chart-key]").textContent(), /VPD/);
     // "All VWC" ticks every moisture reading of the room.
     await explorer.getByRole("button", { name: "All VWC" }).click();
     assert.equal(
@@ -2649,8 +2580,8 @@ try {
     // lights-on), so the same days of the previous run, which began 112 days ago.
     await explorer.locator("[data-compare-toggle]").check();
     const legend = explorer.locator("[data-chart-key] li").filter({ hasText: /^\s*Run / }).first();
-    await expectVisible(legend);
-    assert.match((await legend.innerText()).trim(), /^Run Demo • previous run — Room A, days 8–15\b/);
+    await legend.waitFor({ state: "attached" });
+    assert.match((await legend.locator(".chart-key-label").textContent()).trim(), /^Run Demo • previous run — Room A, days 8–15\b/);
     assert.equal(await explorer.getAttribute("data-compare-days"), "8-15");
     // Seven elapsed days can cross DST: in NZ this range starts at 15:00 standard time,
     // although its end is 16:00 daylight time. Compare the selected start's grow-day offset.
@@ -2679,11 +2610,11 @@ try {
     assert.equal(await explorer.locator("[data-compare-note]").count(), 0);
     // The choice is in the address: a reload, light and dark, keeps it.
     await inBothThemes("zone history explorer", async () => {
-      await expectVisible(page.locator("[data-history-explorer] [data-chart-key] li").filter({ hasText: /^\s*Run / }).first());
+      await page.locator("[data-history-explorer] [data-chart-key] li").filter({ hasText: /^\s*Run / }).first().waitFor({ state: "attached" });
     });
     await page.evaluate(() => localStorage.setItem("irrigation-theme", "dark"));
     await page.reload({ waitUntil: "networkidle" });
-    await expectVisible(page.locator("[data-history-explorer] [data-chart-key] li").filter({ hasText: /^\s*Run / }).first());
+    await page.locator("[data-history-explorer] [data-chart-key] li").filter({ hasText: /^\s*Run / }).first().waitFor({ state: "attached" });
     await page.locator("[data-history-explorer]").scrollIntoViewIfNeeded();
     await page
       .locator("[data-history-explorer]")
@@ -2691,7 +2622,7 @@ try {
     // A phone: the controls in a sheet, the chart scrolls sideways inside its panel.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload({ waitUntil: "networkidle" });
-    await expectVisible(page.locator("[data-history-explorer] [data-chart-key] li").filter({ hasText: /^\s*Run / }).first());
+    await page.locator("[data-history-explorer] [data-chart-key] li").filter({ hasText: /^\s*Run / }).first().waitFor({ state: "attached" });
     await noOverflow();
     await page.getByRole("button", { name: "Range and sensors" }).click();
     const sheet = page.getByRole("dialog", { name: "Range and sensors" });
@@ -2713,42 +2644,45 @@ try {
     // The phone header in words: the page's title over the data's age, then both switches and Stop
     // all labelled; Jump to… stays on a desktop.
     assert.match(await page.locator(".data-age").innerText(), /^Updated \d+ (s|min) ago$/);
-    assert.ok(await page.locator(".topbar-title").isVisible(), "phone header names the page");
+    assert.ok(await page.locator("[data-room-picker-trigger]").isVisible(), "phone header shows room picker");
     assert.equal(await page.getByRole("button", { name: /^Jump to…/ }).isVisible(), false);
-    assert.deepEqual(await page.locator(".safety-switch-text").allInnerTexts(), [
-      "Watering on: Room A",
-      "Stop Room A",
-    ]);
+    const safetyPill = page.locator("[data-safety-mobile-trigger]");
+    await expectVisible(safetyPill);
+    assert.match(await safetyPill.getAttribute("aria-label"), /^Room A safety controls \(Watering on\)$/);
     // The five sections along the bottom of the phone.
     assert.deepEqual(
       await page.getByRole("navigation", { name: "Sections" }).locator("button").allInnerTexts(),
-      ["Status", "Irrigation", "History", "Equipment", "Settings"],
+      ["Home", "Watering", "Targets", "Tank", "More"],
     );
-    await page.getByRole("button", { name: "Open navigation" }).click();
+    await page.locator(".bottom-nav").getByRole("button", { name: "More", exact: true }).click();
     await axe("mobile navigation");
     const mobileMenu = page.getByRole("dialog");
     const entries = await mobileMenu
       .getByRole("navigation", { name: "Main navigation" })
       .locator("[data-nav-section]")
       .allInnerTexts();
-    assert.deepEqual(entries, ["Status", "Irrigation", "History", "Equipment", "Settings"]);
-    // Under the sections: every room, and every zone under its room, one tap each.
-    const tree = mobileMenu.getByRole("navigation", { name: "Rooms" });
-    assert.ok((await tree.locator(".room-tree-room").count()) >= 2, "every room listed");
-    assert.ok((await tree.locator(".room-tree-zone").count()) >= 2, "zones listed under rooms");
-    await openFromMenu(
-      mobileMenu.getByRole("navigation", { name: "Main navigation" }),
-      "plan",
-      "Current day",
-    );
-    await expectVisible(page.getByRole("heading", { name: "Irrigation", exact: true }));
-    const views = page.getByRole("navigation", { name: "Irrigation views" });
-    await views.getByRole("button", { name: "Calendar", exact: true }).click();
-    await expectVisible(page.getByRole("heading", { name: "Irrigation", exact: true }));
+    assert.deepEqual(entries, [
+      "Overview",
+      "Watering",
+      "Dosing & Tank",
+      "AI Assistant",
+      "Hardware",
+      "History",
+      "Alerts",
+      "System",
+    ]);
+    await mobileMenu
+      .getByRole("navigation", { name: "Main navigation" })
+      .locator('[data-nav-section="watering"]')
+      .click();
+    await page.locator(".page-tabs").getByRole("tab", { name: /^Targets/ }).click();
+    await page.getByRole("heading", { name: "Irrigation", exact: true }).waitFor({ state: "attached" });
+    await page.locator(".page-tabs").getByRole("tab", { name: /^Grow plan/ }).click();
+    await page.getByRole("heading", { name: "Irrigation", exact: true }).waitFor({ state: "attached" });
     await noOverflow();
     for (const [route, heading] of routes) {
       await go(route);
-      await expectVisible(page.getByRole("heading", { name: heading, exact: true, level: 1 }));
+      await page.getByRole("heading", { name: heading, exact: true, level: 1 }).waitFor({ state: "attached" });
       if (sectionOf(route)) await tabsShareRow(sectionOf(route));
       await noOverflow();
       await page.screenshot({

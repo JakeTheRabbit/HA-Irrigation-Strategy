@@ -116,8 +116,8 @@ await runParity({
     region("stock");
 
     if (desktop && v318) {
-      // The demo's timer zone shows its T badge in the room tree.
-      assert.equal(await page.locator('.room-tree [data-mode="timer"]').count(), 1, `${label}: T badge`);
+      // The demo's timer zone shows its Timer badge on the facility overview.
+      assert.ok((await page.locator('[data-facility-zone="room:/3"]').innerText()).includes("Timer"), `${label}: Timer badge`);
       // Following a zone link opens that zone in its room.
       const other = await page.context().newPage();
       await other.goto(page.url());
@@ -143,6 +143,7 @@ await runParity({
       await page.screenshot({ path: out(`s1-full-${width}-${backend}-${scheme}.png`), fullPage: true, animations: "disabled" });
     }
     await page.emulateMedia({ colorScheme: "light" });
+    await page.waitForTimeout(500);
   },
 });
 console.log("PASS: S1 all rooms (headings, grow day, zone links, problems in place, queue, flow, feed due, stock)");

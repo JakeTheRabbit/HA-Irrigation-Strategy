@@ -439,20 +439,6 @@
     font-weight: 400;
   }
 }
-/* Keep desktop top bar calm: live age, Jump to, and the room's safety controls. */
-@media (min-width: 721px) {
-  .topbar-facts .brain-chip,
-  .topbar-facts-dot,
-  .topbar .connection-info > [aria-label="Recent activity"],
-  .topbar .connection-info > [aria-label="Refresh controller data"],
-  .topbar .header-safety-scope {
-    display: none;
-  }
-  .safety-switches {
-    border-left: 0;
-    padding-left: 4px;
-  }
-}
 /* Medium desktop / split-pane inside Home Assistant: compact secondary header chrome so the room's
    Stop all switch never clips off the right edge of the viewport. */
 @media (max-width: 1360px) and (min-width: 721px) {

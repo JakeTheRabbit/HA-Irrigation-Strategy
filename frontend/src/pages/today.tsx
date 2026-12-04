@@ -1142,6 +1142,8 @@ function MobileRoomHero({
   desktop?: boolean;
   navigate: (page: Page, zone?: number) => void;
 }) {
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const alertsListId = useId();
   const { room, states, timeZone } = controller;
   const status = roomStatus(states, room.room, now);
   const banner = staleBanner(states, room.room, now) !== null;
@@ -1154,6 +1156,11 @@ function MobileRoomHero({
   const vpd = r.climate.find((c) => c.key === "vpd");
   const items = roomAttention(r);
   const leadFault = items.find((i) => i.level === "critical") ?? items[0] ?? null;
+  const notices = room.alerts.filter((notice) => !notice.id.endsWith("-stock-low"));
+  const alerts = notices.filter((notice) => notice.severity !== "info");
+  const critical = notices.filter(
+    (notice) => notice.severity === "critical" && notice.zoneId === undefined,
+  );
   const lightsLabel = day
     ? `${clock(day.start, timeZone)}–${clock(day.lightsOff, timeZone)}`
     : null;
@@ -1178,10 +1185,40 @@ function MobileRoomHero({
             </span>
           )}
         </div>
-        <span className="m-status-pill" data-tone={status.tone}>
-          <i aria-hidden="true" />
-          {status.text}
-        </span>
+        <div className="m-hero-pills">
+          {notices.length > 0 && (
+            <button
+              type="button"
+              className="today-alerts"
+              data-severity={
+                alerts.some((notice) => notice.severity === "critical")
+                  ? "critical"
+                  : alerts.length
+                    ? "warning"
+                    : "info"
+              }
+              aria-expanded={alertsOpen}
+              aria-controls={alertsListId}
+              onClick={() => setAlertsOpen((current) => !current)}
+            >
+              {alerts.length > 0 ? (
+                <>
+                  <TriangleAlert size={14} aria-hidden="true" />
+                  {alerts.length} {alerts.length === 1 ? "alert" : "alerts"}
+                </>
+              ) : (
+                <>
+                  No alerts · {notices.length} {notices.length === 1 ? "note" : "notes"}
+                </>
+              )}
+              <ChevronDown size={14} aria-hidden="true" className="today-alerts-chevron" />
+            </button>
+          )}
+          <span className="m-status-pill" data-tone={status.tone} data-today-sub>
+            <i aria-hidden="true" />
+            {status.text}
+          </span>
+        </div>
       </div>
       {grow?.of != null && (
         <Progress
@@ -1216,6 +1253,23 @@ function MobileRoomHero({
         </div>
       </dl>
       {!room.roomActive && <RoomOffBanner controller={controller} />}
+      {room.roomActive && status.tone === "stopped" && !banner && (
+        <p className="today-stopped" role="status">
+          <TriangleAlert size={16} aria-hidden="true" />
+          <span>
+            <strong>{status.text}.</strong> {status.detail}{" "}
+            {status.action && (
+              <button
+                type="button"
+                className="inline-action"
+                onClick={() => navigate(status.action!.route as Page)}
+              >
+                {status.action.label}
+              </button>
+            )}
+          </span>
+        </p>
+      )}
       {room.roomActive && status.tone === "holding" && !banner && isActiveHold(status.detail) && (
         <button
           type="button"
@@ -1230,6 +1284,16 @@ function MobileRoomHero({
           <ChevronRight size={15} aria-hidden="true" />
         </button>
       )}
+      {critical.map((notice) => (
+        <NoticeLine key={notice.id} notice={notice} zones={room.zones} navigate={navigate} />
+      ))}
+      <ul className="today-alert-list" id={alertsListId} hidden={!alertsOpen}>
+        {notices.map((notice) => (
+          <li key={notice.id} data-severity={notice.severity}>
+            <NoticeLine notice={notice} plain zones={room.zones} navigate={navigate} />
+          </li>
+        ))}
+      </ul>
       {leadFault && (
         <button
           type="button"
@@ -1416,7 +1480,22 @@ function MobileZoneCard({
       </dl>
 
       <div className="m-zone-foot">
-        <span>{footerParts.join(" · ") || nowLine || ZONE_MODE[z.mode]}</span>
+        <span>
+          {shots !== null && zone.lastIrrigation.timestamp && shots > 0 ? (
+            <>
+              <time
+                dateTime={zone.lastIrrigation.timestamp}
+                data-last-irrigation={zone.id}
+                title={`Last shot ${clock(Date.parse(zone.lastIrrigation.timestamp), timeZone)}`}
+              >
+                {shots} {shots === 1 ? "shot" : "shots"}
+              </time>
+              {footerParts.length > 1 ? ` · ${footerParts.slice(1).join(" · ")}` : ""}
+            </>
+          ) : (
+            footerParts.join(" · ") || nowLine || ZONE_MODE[z.mode]
+          )}
+        </span>
         <ChevronRight size={15} aria-hidden="true" className="m-zone-chevron" />
       </div>
 

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import { readmeImage } from "./readme-images.mjs";
+import { pickRoom } from "./v2-nav.mjs";
 const out = fileURLToPath(new URL("../../output/playwright/", import.meta.url));
 await mkdir(out, { recursive: true });
 const html = await readFile(new URL("../../www/dashboard.html", import.meta.url));
@@ -45,10 +46,7 @@ page.on("pageerror", (error) => errors.push(error.message));
 const library = () => page.locator("[data-recipe-library]");
 /** Irrigation › Calendar keeps the steering balance, endpoint profiles and recipes together. */
 async function openTab(name) {
-  await page
-    .getByRole("navigation", { name: "Irrigation views" })
-    .getByRole("button", { name: /^Calendar/ })
-    .click();
+  await page.locator(".page-tabs").getByRole("tab", { name: /^Grow plan/ }).click();
   const advanced = page.locator("details.plan-advanced");
   await advanced.waitFor();
   if ((await advanced.getAttribute("open")) === null) await advanced.locator("> summary").click();
@@ -171,12 +169,12 @@ try {
     const exported = await downloadPlan(
       page.getByRole("button", { name: "Export recipe My saved plan", exact: true }),
     );
-    await page.locator('.desktop-sidebar .room-tree-row[data-room="room:room_b_"]').click();
-    await page.getByRole("heading", { name: "Irrigation", exact: true }).waitFor();
+    await pickRoom(page, "room:room_b_");
+    await page.locator(".irrigation-workspace").waitFor();
     await openLibrary();
     assert.equal(await library().locator(".recipe-list li").count(), 2);
-    await page.locator('.desktop-sidebar .room-tree-row[data-room="room:"]').click();
-    await page.getByRole("heading", { name: "Irrigation", exact: true }).waitFor();
+    await pickRoom(page, "room:");
+    await page.locator(".irrigation-workspace").waitFor();
     await openLibrary();
     await page.getByRole("button", { name: "Remove recipe My saved plan", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();

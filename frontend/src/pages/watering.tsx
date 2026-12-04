@@ -297,6 +297,10 @@ export function Watering({
   const goZone = (b: TimelineBlock, page: Page) => {
     setOpen(null);
     if (b.roomId !== controller.roomId) controller.changeRoom(b.roomId);
+    if (b.zone <= 0) {
+      navigate(page === "zone" ? "today" : page);
+      return;
+    }
     navigate(page, b.zone);
   };
   const skip = async (b: TimelineBlock) => {
@@ -380,6 +384,16 @@ export function Watering({
     problems.warnings && `${problems.warnings} warning${problems.warnings === 1 ? "" : "s"}`,
   ].filter(Boolean);
 
+  const feedItems = useMemo(() => {
+    const list: { block: TimelineBlock; roomName: string; phase: string }[] = [];
+    for (const r of rows) {
+      if (r.zone === null) continue;
+      const roomName = names.get(r.roomId) ?? r.roomId;
+      for (const b of r.blocks) list.push({ block: b, roomName, phase: r.sublabel });
+    }
+    return list.sort((a, b) => b.block.start - a.block.start);
+  }, [rows, names]);
+
   if (timeline.state === "missing" || summary.state === "missing")
     return (
       <>
@@ -429,18 +443,9 @@ export function Watering({
   const totalShots = rows.reduce((sum, r) => (r.zone === null ? sum : sum + r.blocks.length), 0);
   const failedInView = problemBlocks.filter((p) => p.block.glyph === "failed").length;
   const warnInView = problemBlocks.filter((p) => p.block.glyph === "warning").length;
-  const feedItems = useMemo(() => {
-    const list: { block: TimelineBlock; roomName: string; phase: string }[] = [];
-    for (const r of rows) {
-      if (r.zone === null) continue;
-      const roomName = names.get(r.roomId) ?? r.roomId;
-      for (const b of r.blocks) list.push({ block: b, roomName, phase: r.sublabel });
-    }
-    return list.sort((a, b) => b.block.start - a.block.start);
-  }, [rows, names]);
   return (
     <>
-      {!phone && <Heading title="Timeline" />}
+      {phone ? <h1 className="sr-only">Timeline</h1> : <Heading title="Timeline" />}
       {!phone && (
         <KpiGrid>
           <KpiCard

@@ -1,5 +1,4 @@
 /* Clean single-toolbar Targets & Grow Plan layout: PageTabs already names & switches views. */
-.irrigation-workspace > .page-heading,
 .irrigation-context .zone-switcher,
 .irrigation-source {
   display: none;

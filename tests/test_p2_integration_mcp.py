@@ -56,13 +56,9 @@ def test_strategy_publish_deduplicates_draft_ticks_and_removes_sensors_on_unload
 
 def test_recipe_validate_blocks_cross_room_and_safety_params():
     with pytest.raises(ValueError, match="not an allowed recipe parameter"):
-        recipe.validate_recipe(
-            {"stages": {"Veg": {"max_shot_duration": 3600}}}
-        )
+        recipe.validate_recipe({"stages": {"Veg": {"max_shot_duration": 3600}}})
     with pytest.raises(ValueError, match="finite number"):
-        recipe.validate_recipe(
-            {"stages": {"Veg": {"p1_target_vwc": float("nan")}}}
-        )
+        recipe.validate_recipe({"stages": {"Veg": {"p1_target_vwc": float("nan")}}})
     clean = recipe.validate_recipe({"stages": {"Veg": {"p1_target_vwc": 65}}})
     assert clean["stages"]["Veg"]["p1_target_vwc"] == 65.0
 
@@ -129,6 +125,8 @@ def test_overlays_end_keeps_overlay_if_number_set_value_fails():
         "by": "brain",
     }
     with pytest.raises(RuntimeError):
-        asyncio.run(ov.end("number.crop_steering_f2_zone_1_p2_vwc_threshold", put_back=True))
+        asyncio.run(
+            ov.end("number.crop_steering_f2_zone_1_p2_vwc_threshold", put_back=True)
+        )
     # Overlay MUST still exist because put_back failed!
     assert "number.crop_steering_f2_zone_1_p2_vwc_threshold" in ov.rows

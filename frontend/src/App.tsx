@@ -139,13 +139,18 @@ export default function App() {
       setMobile(false);
       return;
     }
-    confirmNavigation(() => {
+    const sameIrrigation =
+      (page === "plan/targets" || page === "plan/schedule") &&
+      (next === "plan/targets" || next === "plan/schedule");
+    const go = () => {
       setRoute(target);
       setFocusZone(focused ? zone : undefined);
       window.history.pushState(null, "", routeHash(target));
       setMobile(false);
       window.scrollTo({ top: 0 });
-    });
+    };
+    if (sameIrrigation) go();
+    else confirmNavigation(go);
   }
   useEffect(() => {
     const hashChange = () => {

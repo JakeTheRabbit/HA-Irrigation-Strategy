@@ -598,7 +598,11 @@ export function DosingSetup({
             <Button variant="outline" disabled={busy} onClick={() => setReview(false)}>
               Back to editing
             </Button>
-            <Button disabled={busy || !changes.length} onClick={() => void save()}>
+            <Button
+              disabled={busy || !changes.length}
+              data-agent-confirm={`Save dosing setup for ${controller.room.room.name}`}
+              onClick={() => void save()}
+            >
               {busy && <LoaderCircle className="spin" size={16} />}
               {busy ? "Saving…" : "Save dosing setup"}
             </Button>

@@ -35,7 +35,8 @@ _LOGGER = logging.getLogger(__name__)
 
 def validate_recipe(recipe) -> dict:
     """Validate a recipe payload strictly: only known RECIPE_STAGES, only known RECIPE_PARAMS,
-    and only finite numeric values (prevents cross-room or safety-parameter overwrites)."""
+    and only finite numeric values (prevents cross-room or safety-parameter overwrites).
+    """
     import math
 
     if not isinstance(recipe, dict):
@@ -53,9 +54,17 @@ def validate_recipe(recipe) -> dict:
         clean_vals = {}
         for param, val in vals.items():
             if param not in allowed_params:
-                raise ValueError(f"Parameter {param!r} is not an allowed recipe parameter")
-            if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val):
-                raise ValueError(f"Value for {param!r} in stage {stage!r} must be a finite number")
+                raise ValueError(
+                    f"Parameter {param!r} is not an allowed recipe parameter"
+                )
+            if (
+                isinstance(val, bool)
+                or not isinstance(val, (int, float))
+                or not math.isfinite(val)
+            ):
+                raise ValueError(
+                    f"Value for {param!r} in stage {stage!r} must be a finite number"
+                )
             clean_vals[param] = float(val)
         clean_stages[stage] = clean_vals
     active = recipe.get("active_stage", RECIPE_STAGES[0])

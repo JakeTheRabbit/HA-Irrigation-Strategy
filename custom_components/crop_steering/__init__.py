@@ -536,7 +536,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         else [
             e
             for e in hass.config_entries.async_entries(DOMAIN)
-            if getattr(e, "state", None) is None or str(getattr(e, "state", "")).endswith("LOADED")
+            if getattr(e, "state", None) is None
+            or str(getattr(e, "state", "")).endswith("LOADED")
         ]
     )
     others_loaded = [e for e in all_entries if e.entry_id != entry.entry_id]

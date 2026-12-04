@@ -23,6 +23,7 @@
  * Also writes full-page light and dark screenshots of each run beside the harness's own. */
 import assert from "node:assert/strict";
 import { runParity } from "./parity-harness.mjs";
+import { pickRoom } from "./v2-nav.mjs";
 
 const out = (name) =>
   new URL(`../../output/playwright/parity/${name}`, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -82,7 +83,7 @@ await runParity({
       await amount.locator('select[aria-label="Every"]').selectOption("30");
     } else {
       assert.equal(await amount.locator("select").count(), 0, `${label}: listbox tokens on desktop`);
-      await amount.getByRole("button", { name: "Every: 45 min" }).click();
+      await amount.getByRole("combobox", { name: "Every: 45 min" }).click();
       await page.getByRole("option", { name: "30 min" }).click();
     }
     region("amount sentence");
@@ -165,7 +166,7 @@ await runParity({
 
     // Room B from the room tree: no timer yet.
     if (!phone) {
-      await page.locator('.room-tree [data-room="room:room_b_"] .room-tree-row').first().click();
+      await pickRoom(page, "room:room_b_");
       await main.getByRole("heading", { level: 1, name: "Timer programs", exact: true }).waitFor();
       const empty = main.locator("[data-timers-empty]");
       await empty.waitFor();

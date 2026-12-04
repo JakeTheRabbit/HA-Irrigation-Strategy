@@ -1396,13 +1396,27 @@ export function RoomExplorer({ controller, zone }: { controller: Controller; zon
 
   // Notes in place (3.18): band excursions on the saved band, refills, alerts on a charted sensor.
   const view = useMemo(() => roomView(controller, now), [controller.roomId, controller.states, now]); // eslint-disable-line react-hooks/exhaustive-deps
-  const vwcRow =
-    (zone !== undefined ? view?.rows.find((row) => row.zone === zone) : null) ??
-    view?.rows.find((row) => !row.view.timer && row.view.rewater !== null && row.view.target !== null) ??
-    null;
+  const vwcZones = [
+    ...new Set(
+      shown
+        .filter((series) => series.kind === "vwc" && series.zone !== null)
+        .map((series) => series.zone as number),
+    ),
+  ];
+  const bandZoneIds = zone !== undefined ? [zone] : vwcZones;
+  const vwcBands = bandZoneIds.map((zoneId) => {
+    const row = view?.rows.find((item) => item.zone === zoneId);
+    return row && !row.view.timer && row.view.rewater !== null && row.view.target !== null
+      ? ([row.view.rewater, row.view.target] as [number, number])
+      : null;
+  });
+  const firstBand = vwcBands[0] ?? null;
   const vwcBand: [number, number] | null =
-    vwcRow && !vwcRow.view.timer && vwcRow.view.rewater !== null && vwcRow.view.target !== null
-      ? [vwcRow.view.rewater, vwcRow.view.target]
+    firstBand !== null &&
+    vwcBands.every(
+      (band) => band !== null && band[0] === firstBand[0] && band[1] === firstBand[1],
+    )
+      ? firstBand
       : null;
   const poreBand = view?.room.stage?.poreEc ?? null;
   const ecMin = numeric(states[`number.crop_steering_${prefix}irrigation_ec_min`]);
@@ -1533,8 +1547,6 @@ export function RoomExplorer({ controller, zone }: { controller: Controller; zon
             <SegmentedControlItem
               key={range.id}
               value={range.id}
-              aria-pressed={range.id === "custom" ? choice.range === "custom" || custom : choice.range === range.id}
-              aria-expanded={range.id === "custom" ? custom : undefined}
               disabled={range.id === "run" && runs !== null && !run}
               onClick={range.id === "custom" ? () => setCustom((open) => !open) : undefined}
             >

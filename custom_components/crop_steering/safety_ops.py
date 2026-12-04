@@ -162,7 +162,8 @@ def _off_call(entity_id: str) -> tuple[str, str]:
 
 async def async_stop_all(hass, entry, context=None) -> dict:
     """Kill switch off, dosing stop queued, then every irrigation & dosing pump/valve of the room
-    switched off concurrently and read back (including gates). Never switches anything on."""
+    switched off concurrently and read back (including gates). Never switches anything on.
+    """
     from homeassistant.components import persistent_notification
 
     from .room import default_gate, room_gate, room_prefix
@@ -171,11 +172,15 @@ async def async_stop_all(hass, entry, context=None) -> dict:
     prefix = room_prefix(entry)
     data = effective(entry)
     dosing_store = hass.data.get(DOMAIN, {}).get("_dosing", {}).get(entry.entry_id)
-    dosing_data = getattr(dosing_store, "data", None) if dosing_store is not None else None
+    dosing_data = (
+        getattr(dosing_store, "data", None) if dosing_store is not None else None
+    )
     if dosing_store is not None and hasattr(dosing_store, "request"):
         try:
             await dosing_store.request({"action": "stop"}, by="stop_all")
-        except Exception as err:  # noqa: BLE001 - still switch off hardware directly below
+        except (
+            Exception
+        ) as err:  # noqa: BLE001 - still switch off hardware directly below
             _LOGGER.warning("Stop all: could not queue dosing stop: %s", err)
 
     gates = [

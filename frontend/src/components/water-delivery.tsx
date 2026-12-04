@@ -146,7 +146,7 @@ export function WaterDelivery({
     <section className="wd-water" aria-label={`${zone.name} water delivery`}>
       <div className="wd-title">
         <div>
-          <h3>Water delivery · {zone.name}</h3>
+          <h2>Water delivery · {zone.name}</h2>
           <p>
             Local calculation from configured flow. Editing this runtime does not change irrigation.
           </p>
@@ -207,11 +207,11 @@ export function WaterDelivery({
         </div>
         <div className="wd-comparison" aria-live="polite">
           <div>
-            <h4>Requested · {quantity(result.requested?.seconds ?? null, "s", 2)}</h4>
+            <h3>Requested · {quantity(result.requested?.seconds ?? null, "s", 2)}</h3>
             <DeliveryValue delivery={result.requested} />
           </div>
           <div className="wd-effective">
-            <h4>Effective · {quantity(result.effective?.seconds ?? null, "s", 0)}</h4>
+            <h3>Effective · {quantity(result.effective?.seconds ?? null, "s", 0)}</h3>
             <DeliveryValue delivery={result.effective} />
           </div>
         </div>
@@ -284,7 +284,7 @@ export function WaterDelivery({
         </div>
         <div className="wd-budget">
           <div>
-            <h4>Ramp water budget</h4>
+            <h3>Ramp water budget</h3>
             {budget ? (
               <>
                 <p>
@@ -321,7 +321,7 @@ export function WaterDelivery({
             </p>
           </div>
           <div>
-            <h4>Daily water limit · zone</h4>
+            <h3>Daily water limit · zone</h3>
             <strong>{quantity(dailyLimit.value, "L / zone", 2)}</strong>
             <CoreLimitNote limit={dailyLimit} unit="L / zone" />
             <p className="wd-note">

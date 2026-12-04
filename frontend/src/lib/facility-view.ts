@@ -218,7 +218,7 @@ const digitsOf = (value: number) => (String(value).split(".")[1] ?? "").length;
 export function zoneHref(search: string, roomId: string, zone: number): string {
   const query = new URLSearchParams(search);
   query.set("room", roomId);
-  return `?${query}${routeHash({ page: "zone", zone })}`;
+  return `?${query}${routeHash(zone > 0 ? { page: "zone", zone } : { page: "today" })}`;
 }
 
 /** The room's water today for its header: per plant (when known) and the room, in the display's

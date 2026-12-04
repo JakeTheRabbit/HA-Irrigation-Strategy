@@ -846,15 +846,8 @@ class StrategyManager:
         last_sig = getattr(self, "_last_published_sig", None)
         last_valid = getattr(self, "_last_valid_until", None)
         sig = (status, core_attrs)
-        need_refresh = (
-            last_sig != sig
-            or (
-                enabled
-                and (
-                    last_valid is None
-                    or (last_valid - now).total_seconds() <= 60
-                )
-            )
+        need_refresh = last_sig != sig or (
+            enabled and (last_valid is None or (last_valid - now).total_seconds() <= 60)
         )
         if need_refresh:
             valid_until = now + timedelta(seconds=180)

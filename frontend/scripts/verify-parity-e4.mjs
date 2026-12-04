@@ -49,7 +49,7 @@ await runParity({
     await page.goto(page.url().replace(/#.*$/, "#/equipment/probes"));
     // A hash change keeps the document: reload it so the installed clock drives the page.
     await page.reload();
-    const link = page.getByRole("link", { name: "Feed pH and EC probes: Calibrate →", exact: true });
+    const link = page.getByRole("link", { name: /Calibrate feed pH & EC →|Feed pH and EC probes: Calibrate →/ });
     await link.waitFor();
     assert.equal(await link.getAttribute("href"), "#/equipment/feed-calibration", `${label}: probes link`);
     assert.equal(await page.locator("section.probe-calibration").count(), 0, `${label}: no form on Probes`);

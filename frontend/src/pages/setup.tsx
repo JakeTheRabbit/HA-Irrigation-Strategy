@@ -1284,6 +1284,13 @@ export function Setup({
             </Button>
             <Button
               variant={review === "remove" ? "destructive" : "default"}
+              data-agent-confirm={
+                review === "remove"
+                  ? `Archive room ${draft?.room_name ?? ""}`
+                  : isNew
+                    ? `Create room ${draft?.room_name ?? ""}`
+                    : `Save room configuration for ${draft?.room_name ?? ""}`
+              }
               disabled={
                 busy || !connected || (review === "remove" && confirmName !== draft?.room_name)
               }

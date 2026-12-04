@@ -148,10 +148,16 @@ class SetpointLog:
         user_id = getattr(context, "user_id", None)
         user = await self.hass.auth.async_get_user(user_id) if user_id else None
         return (
-            "operator"
-            if user is not None and not user.system_generated
-            else "home_assistant"
-        ), None, None, None, None
+            (
+                "operator"
+                if user is not None and not user.system_generated
+                else "home_assistant"
+            ),
+            None,
+            None,
+            None,
+            None,
+        )
 
     async def who(self, entity_id, value, context):
         """-> (who, the expiry the controller named with its write, or None)."""

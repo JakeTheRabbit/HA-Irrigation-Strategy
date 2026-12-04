@@ -352,9 +352,7 @@ class GrowDayStore:
 
         executor = getattr(self.hass, "async_add_executor_job", None)
         incoming = (
-            await executor(_build_incoming)
-            if callable(executor)
-            else _build_incoming()
+            await executor(_build_incoming) if callable(executor) else _build_incoming()
         )
         return await self._commit(incoming, False)
 
