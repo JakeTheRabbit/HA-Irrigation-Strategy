@@ -201,7 +201,7 @@ def test_permittivity_curves_never_invert_at_high_moisture(curve):
 
 
 # ------------------------------------------------------------------ H-01: shot_backstop fixes
-def test_shot_backstop_closes_upstream_when_valve_unavailable_and_retries_past_attempts():
+def test_shot_backstop_respects_unreadable_valve_and_retries_past_attempts(monkeypatch):
     hass = ha_stubs.FakeHass()
     now = datetime(2026, 12, 1, 12, 0, 0, tzinfo=timezone.utc)
     shot_state = SimpleNamespace(
@@ -217,16 +217,47 @@ def test_shot_backstop_closes_upstream_when_valve_unavailable_and_retries_past_a
             "started": now.isoformat(),
         },
     )
-    # Valve went unavailable while stuck open; mainline & pump are online and ON
+    # An unreadable valve is not touched and nothing upstream of it is
     hass.states.set("switch.z1", "unavailable", last_changed=now)
     hass.states.set("switch.main", "on", last_changed=now - timedelta(seconds=3))
-    hass.states.set("switch.pump", "on", last_changed=now - timedelta(seconds=20))
+    hass.states.set("switch.pump", "on", last_changed=now - timedelta(seconds=4))
 
     found = shot_backstop.plan(hass, shot_state)
-    assert found is not None
-    close, reason = found
-    assert close == ["switch.main", "switch.pump"]
-    assert "switch.z1 cannot be read" in reason
+    assert found == ([], "switch.z1 cannot be read")
+
+    # A stuck-ON valve is retried past ATTEMPTS on RETRY_EVERY_TICKS backoff
+    entry = _entry("f2")
+    mem = {}
+    guard = shot_backstop.Backstop(hass, entry, mem)
+    guard._store = _MemStore()
+    hass.states.set("switch.z1", "on", last_changed=now - timedelta(seconds=1))
+    hass.states.set(
+        guard.entity_id,
+        "open",
+        {
+            "zone": 1,
+            "valve": "switch.z1",
+            "opened_s": 5.0,
+            "max_s": 30.0,
+            "started": now.isoformat(),
+        },
+        last_updated=now,
+    )
+    attempts = []
+
+    async def fake_switch_off(_hass, entities):
+        attempts.append(list(entities))
+        return list(entities)
+
+    monkeypatch.setattr(shot_backstop, "switch_off", fake_switch_off)
+    monkeypatch.setattr(guard, "_report", lambda *a, **k: None)
+    t = [100.0]
+    guard.clock = lambda: t[0]
+    asyncio.run(guard.tick())
+    t[0] = 200.0  # past max_s + GRACE_S
+    for _ in range(shot_backstop.ATTEMPTS + shot_backstop.RETRY_EVERY_TICKS):
+        asyncio.run(guard.tick())
+    assert len(attempts) == shot_backstop.ATTEMPTS + 1
 
 
 def test_shot_backstop_restores_persisted_open_shot_after_ha_restart():

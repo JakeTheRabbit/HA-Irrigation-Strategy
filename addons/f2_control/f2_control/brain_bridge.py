@@ -1938,9 +1938,9 @@ def apply_values(c, room, zone, d, ctx, now):
         if left is not None and abs(val - cur) > left + 1e-9:  # the room's daily limit holds the AI too (opt-in)
             stepped[k], val = val, phase_options.clamp_step(cur, val, left)
         plan[k] = (cur, val)
-    # Unconditionally validate moisture ladder ordering before writing ANY rung (including RESCUE),
-    # not only when step-clamping fired, so partial writes never corrupt the ladder.
-    if judge == "targets":
+    if stepped:
+        # The ladder still holds after daily-limit clamping (rescue + 3 <= threshold < peak target
+        # <= field capacity), else none of the ladder moves tonight (including rescue).
         tj = targets_judge
         after = {k: plan[k][1] if k in plan else _zone_number(c, room, zone, k) for k in tj.LADDER_KEYS}
         if None not in after.values() and not (after[tj.RESCUE] + 3.0 <= after[tj.THR] < after[tj.P1]
@@ -1948,7 +1948,6 @@ def apply_values(c, room, zone, d, ctx, now):
             for k in (tj.FC, tj.P1, tj.THR, tj.RESCUE):
                 if k in plan:
                     plan[k] = (plan[k][0], plan[k][0])
-    if stepped:
         for k, asked in stepped.items():
             _power_note(c, room, zone, judge, "clamped by the daily limit",
                         f"{k.replace('_', ' ')} {asked:g} -> {plan[k][1]:g}", "acted",

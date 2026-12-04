@@ -205,7 +205,16 @@ class ActuatorShotMixin:
             or not all(v is None or (isinstance(v, str) and v) for v in entities.values())
         ):
             return None
-        return {"zone": saved["zone"], **entities, "started": saved["started"]}
+        record = {"zone": saved["zone"], **entities, "started": saved["started"]}
+        if isinstance(saved.get("opened_at"), dict):
+            record["opened_at"] = {
+                str(k): str(v)
+                for k, v in saved["opened_at"].items()
+                if isinstance(k, str) and isinstance(v, str)
+            }
+        if isinstance(saved.get("opened_done"), str):
+            record["opened_done"] = saved["opened_done"]
+        return record
 
     def _reconcile_inflight(self):
         """Top of every loop, so also at start-up: settle any shot whose close was never confirmed."""

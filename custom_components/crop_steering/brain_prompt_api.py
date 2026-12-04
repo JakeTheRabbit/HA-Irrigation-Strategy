@@ -249,12 +249,13 @@ async def async_setup_brain_prompt(hass, entry):
 
     def handler(action):
         async def handle(call):
-            await async_require_admin(
-                hass,
-                call,
-                f"{DOMAIN}.{action}",
-                allow_no_user=action == "brain_prompt_publish",
-            )
+            if action != "brain_prompt_get":
+                await async_require_admin(
+                    hass,
+                    call,
+                    f"{DOMAIN}.{action}",
+                    allow_no_user=action == "brain_prompt_publish",
+                )
             managers = hass.data.get(DOMAIN, {}).get("_brain_prompt", {}).values()
             target = next(
                 (m for m in managers if m.room_id == call.data["room_id"]), None

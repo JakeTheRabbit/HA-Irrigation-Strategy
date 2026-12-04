@@ -80,7 +80,6 @@ ATTEMPTS = 3  # initial back-to-back ticks; thereafter retry on RETRY_EVERY_TICK
 RETRY_EVERY_TICKS = (
     4  # keep retrying every ~2 min after ATTEMPTS so recovered switches still close
 )
-LATE_S = 5.0  # tolerate slight state-feedback lag right after shot_in_flight is written
 PAUSE_S = (
     1.0  # after the valve, before the main line and the pump, as the controller closes
 )
@@ -125,42 +124,25 @@ def plan(hass: HomeAssistant, state) -> tuple[list[str], str] | None:
         attrs.get("opened_at") if isinstance(attrs.get("opened_at"), dict) else {}
     )
     close: list[str] = []
-    reasons: list[str] = []
     for entity_id in order:
         read = hass.states.get(entity_id)
         if read is not None and str(read.state).lower() in OFF_STATES:
             continue
         if read is None or str(read.state).lower() not in ON:
-            # Never let an offline/unreadable zone valve block closing an online mainline or pump!
-            reasons.append(f"{entity_id} cannot be read")
-            continue
+            return close, f"{entity_id} cannot be read"
         since = (read.last_changed - state.last_updated).total_seconds()
-        # Upstream mainline/pump can legitimately have opened earlier during a primed multi-zone pass;
-        # also tolerate brief post-write feedback lag (+LATE_S) or an explicit controller opened_at match.
         recorded_ts = opened_map.get(entity_id)
         matches_recorded = bool(recorded_ts) and read.last_changed.isoformat() == str(
             recorded_ts
         )
-        lo_bound = (
-            -(opened_s + EARLY_S)
-            if entity_id == valve
-            else -(max_s + opened_s + EARLY_S)
-        )
-        in_window = lo_bound <= since <= LATE_S
-        if not (matches_recorded or in_window):
-            reasons.append(f"{entity_id} was not switched on by this shot")
-            if entity_id == valve:
-                # A valve manually turned on later stays untouched, and nothing upstream is cut
-                return close, "; ".join(reasons)
-            continue
+        if not (matches_recorded or -(opened_s + EARLY_S) <= since <= 0):
+            return close, f"{entity_id} was not switched on by this shot"
         if entity_id != valve and any(_reads_on(hass, other) for other in others):
-            reasons.append("another valve on this line is open")
-            return close, "; ".join(reasons)
+            return close, "another valve on this line is open"
         if entity_id == pump and any(_reads_on(hass, hold, HOLD_ON) for hold in holds):
-            reasons.append("a hold (dosing, fill, flush or circulation) is on")
-            return close, "; ".join(reasons)
+            return close, "a hold (dosing, fill, flush or circulation) is on"
         close.append(entity_id)
-    return close, "; ".join(reasons)
+    return close, ""
 
 
 async def switch_off(hass: HomeAssistant, entities: list[str]) -> list[str]:

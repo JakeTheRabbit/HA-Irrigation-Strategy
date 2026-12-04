@@ -429,9 +429,13 @@ class CropSteeringSwitch(SwitchEntity, RestoreEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Clear the switch and any requested timeout. Turning OFF engine_enabled (the kill switch)
-        is allowed for any signed-in user as an emergency stop; all other switches require admin.
+        or manual_hardware_enabled (hiding manual hardware controls) is allowed for any signed-in
+        user as a safe shutoff; all other switches require admin.
         """
-        if self.entity_description.key != "engine_enabled":
+        if self.entity_description.key not in (
+            "engine_enabled",
+            "manual_hardware_enabled",
+        ):
             from .admin import async_require_entity_admin
 
             await async_require_entity_admin(

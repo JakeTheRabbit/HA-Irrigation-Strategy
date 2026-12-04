@@ -278,6 +278,7 @@ async def test_a_3_8_0_state_file_loads_with_its_history_empty_and_nothing_moves
                                               "watered": False, "before": None, "ramped": False}
         assert (written.pop("water_vpd"), written.pop("day_hist")) == (None, [])  # no water-and-VPD record
         assert (written.pop("day_acc"), written.pop("day_out")) == (None, [])  # no grow-day summary: saved empty
+        assert written.pop("room_avg") is False  # room-average steering state: saved off
         old = {k: v for k, v in seed["default"][zone].items() if k not in PID_TERMS}
         assert written.pop("fc_follow") == {"peak": old["peak"], "day": None, "used": {}}
         assert learn == old.pop("learn")

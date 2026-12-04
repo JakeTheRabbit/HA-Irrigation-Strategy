@@ -70,7 +70,14 @@ def validate_recipe(recipe) -> dict:
     active = recipe.get("active_stage", RECIPE_STAGES[0])
     if active not in RECIPE_STAGES:
         active = RECIPE_STAGES[0]
-    return {"active_stage": active, "stages": clean_stages}
+    cleaned = {"active_stage": active, "stages": clean_stages}
+    if (
+        "version" in recipe
+        and isinstance(recipe["version"], int)
+        and not isinstance(recipe["version"], bool)
+    ):
+        cleaned["version"] = recipe["version"]
+    return cleaned
 
 
 def build_targets(stage, recipe, num_zones, prefix=""):

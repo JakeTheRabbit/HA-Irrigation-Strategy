@@ -1153,8 +1153,6 @@ class CalibrationStore:
             "stable_s": measured["stable_s"],
             "forced": not measured["stable"],
         }
-        # Reset stability sample buffer after capturing a point so the next buffer must equilibrate
-        session["samples"] = [(self._now().timestamp(), measured["raw"])]
         self._journal(
             "calibration.captured",
             who,
