@@ -41,6 +41,7 @@ import {
 } from "@/components/zone-sizing";
 import type { Controller } from "@/lib/types";
 import { formatState } from "@/lib/display-units";
+import { useHashFeature } from "@/lib/feature-focus";
 import { roomSlug } from "@/lib/model";
 import { SIZING_UNITS, reviewValue, sizingError } from "@/lib/units";
 import {
@@ -237,7 +238,17 @@ export function Setup({
     [confirmName, setConfirmName] = useState("");
   const [tab, setTab] = useState<"rooms" | "install">("rooms");
   const narrow = useNarrow(720);
-  const [section, setSection] = useState<"room" | "hardware" | "zones" | "settings">("room");
+  const feature = useHashFeature();
+  const featureSection = (id: string | null): "room" | "settings" =>
+    !id || id === "room_active" ? "room" : "settings";
+  const [section, setSection] = useState<"room" | "hardware" | "zones" | "settings">(() =>
+    featureSection(feature),
+  );
+  useEffect(() => {
+    if (!feature) return;
+    setTab("rooms");
+    setSection(featureSection(feature));
+  }, [feature]);
   const units = useSizingUnits();
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [equipmentDirty, setEquipmentDirty] = useState(false);
@@ -635,8 +646,10 @@ export function Setup({
           ))}
         </SegmentedControl>
       )}
-      {tab === "rooms" && connected && (!narrow || section === "room") && (
-        <SupplyEditor key={controller.roomId} controller={controller} onDirtyChange={setSupplyDirty} />
+      {tab === "rooms" && connected && (
+        <div hidden={narrow && section !== "room"}>
+          <SupplyEditor key={controller.roomId} controller={controller} onDirtyChange={setSupplyDirty} />
+        </div>
       )}
       {error && (
         <div className="workspace-message error" role="alert">
@@ -1174,25 +1187,23 @@ export function Setup({
       )}
       {tab === "rooms" && controller.roomId && (
         <>
-          {(!narrow || section === "room") && (
+          <div hidden={narrow && section !== "room"}>
             <section className="panel workspace-card" id="config-room_active">
               <h2>Room in use</h2>
               <RoomPower controller={controller} />
               <h3>All zone switches</h3>
               <AllZonesSwitch controller={controller} />
             </section>
-          )}
-          {(!narrow || section === "settings") && (
-            <>
-              <ControllerSettings controller={controller} onDirtyChange={setSettingsDirty} />
-              <CanonicalControls
-                controller={controller}
-                owner="equipment"
-                onDirtyChange={setEquipmentDirty}
-              />
-              <HistoryConnection controller={controller} />
-            </>
-          )}
+          </div>
+          <div hidden={narrow && section !== "settings"}>
+            <ControllerSettings controller={controller} onDirtyChange={setSettingsDirty} />
+            <CanonicalControls
+              controller={controller}
+              owner="equipment"
+              onDirtyChange={setEquipmentDirty}
+            />
+            <HistoryConnection controller={controller} />
+          </div>
         </>
       )}
       <Dialog

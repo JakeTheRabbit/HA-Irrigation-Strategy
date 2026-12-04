@@ -205,8 +205,20 @@ export function Changes({ controller }: PageProps) {
       onReload={reload}
     />
   );
-  const aiChanges = entries.filter((e) => e.actor === "ai" || e.actor === "jev" || e.actor === "controller").length;
-  const userChanges = entries.length - aiChanges;
+  const automatedActors = new Set([
+    "ai",
+    "learner",
+    "automation",
+    "plan",
+    "timer",
+    "engine",
+    "safety",
+    "mcp",
+    "aigrow",
+    "system",
+  ]);
+  const userChanges = entries.filter((e) => e.actor === "manual").length;
+  const aiChanges = entries.filter((e) => automatedActors.has(e.actor)).length;
   return (
     <>
       <Heading title="Changes" />

@@ -198,7 +198,11 @@ try {
     await page.getByRole("button", { name: "Save to library", exact: true }).click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.waitForFunction(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+      null,
+      { timeout: 5000 },
+    );
     await axe("recipe library mobile");
     await page.getByRole("button", { name: "Preview recipe Imported copy", exact: true }).click();
     await axe("recipe preview mobile");
@@ -266,6 +270,7 @@ try {
       await page.locator("details.more-display summary").click();
       await page.getByRole("button", { name: "Reset demo session…", exact: true }).click();
       await page.getByRole("button", { name: "Keep exploring", exact: true }).click();
+      await page.getByRole("dialog").waitFor({ state: "hidden" });
       assert.equal(await page.getByRole("dialog").count(), 0);
       await page.getByRole("button", { name: "Reset demo session…", exact: true }).click();
       await Promise.all([

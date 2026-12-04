@@ -1406,11 +1406,16 @@ function MobileZoneCard({
       toast.error(result.failed[0]?.reason ?? `Could not resume ${zone.name}.`);
       return;
     }
+    const enabledEntity = zone.enabledEntity;
+    const zoneName = zone.name;
     offerUndo({
-      message: `${zone.name} resumed (${clock(Date.now(), timeZone)}).`,
+      message: `${zoneName} resumed (${clock(Date.now(), timeZone)}).`,
       undo: async () => {
-        await controller.write([{ entityId: zone.enabledEntity!, value: false }]);
-        toast(`${zone.name} paused again.`);
+        const back = await controller.write([{ entityId: enabledEntity, value: false }]);
+        if (!back.applied.includes(enabledEntity)) {
+          throw new Error(back.failed[0]?.reason ?? `Could not pause ${zoneName} again.`);
+        }
+        toast(`${zoneName} paused again.`);
       },
     });
   };
