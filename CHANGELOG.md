@@ -11,6 +11,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.22.0] - 2026-12-04
+
+3.22.0 — redesigned Home Assistant V2 dashboard, P1 micro-pulse ramp controls, and comprehensive safety, security, and runtime performance hardening.
+
+Pair: **controller 3.22.0**. **C3: controller, integration, and dashboard.** #279, #280. Released by the owner's decision without a staging soak (approved rehearsal).
+
+### 🌱 In plain English
+
+- **Redesigned V2 dashboard.** Eight unified workspaces with persistent workspace tabs, a sidebar room switcher, mobile-first room and zone cards, a compact safety pill and bottom sheet, and stock Home Assistant palette inheritance across light and dark themes.
+- **Finer morning ramp control.** New per-zone morning ramp settings let you set a minimum shot count, an expected moisture rise threshold, and extra ramp shots to push moisture to peak cleanly on rockwool and soilless media.
+- **Stronger safety and security safeguards.** Non-admin users can look and hit emergency stops, while mutating controls require an administrator; dosing interlocks, batch recovery, permittivity curve clamping, and restart shot-backstop persistence are hardened end to end.
+- **Faster controller passes and cleaner history.** Per-pass Home Assistant state caching cuts redundant reads between shots while staying live during active shots and post-write readbacks; change history scans newest-first across rooms without unbounded memory growth.
+- **Updated screenshots and documentation.** Refreshed all README and gallery screenshots and updated error-code and operations guides.
+
+### 🔧 Technical notes
+
+- #280: V2 frontend (`frontend/`, rebuilt `www/dashboard.html`, `custom_components/crop_steering/www/dashboard.html`, `addons/f2_control/www/public/dashboard.html`) built on `@ui-sdk/react` primitives with `data-agent-confirm` confirmation gates on hardware, dosing, setup, and plan-arming commits; WCAG 2.1 AA contrast and ARIA accessibility fixes across light and dark themes.
+- #280: P1 micro-pulse ramp parameters (`p1_minimum_shots`, `p1_rise_pts`, `p1_maximum_extra_shots`), GrowLabs rockwool doctrine alignment, and persisted `room_avg` zone state.
+- #280: Phase 0–3 hardening across `custom_components/crop_steering/` and `addons/f2_control/`: dosing unit conversions and overfill fail-closed guard, monotonic permittivity curves, lock-free SIGTERM signal handling, crash-persisted `shot_backstop` recovery with bounded retry backoff, entity admin authorization (`admin.py`) with safe shutoff exemptions for `engine_enabled` and `manual_hardware_enabled`, reentrant `overlays.end()` lock safety, `recipe.validate_recipe()`, per-pass `ha_pass_cache` with write invalidation and shot suspension, modular `controller_*.py` decomposition, non-root `run.sh` with `F2_DATA_DIR` / secret-file handling and mode-aware `nginx.conf`, and MCP 401/schema fixes.
+- #279: GitHub Actions dependency updates pinned by SHA.
+
 ## [3.21.0] - 2026-11-28
 
 Pair: **controller 3.21.0**. #281. Released by the owner's decision without a staging soak (approved rehearsal).

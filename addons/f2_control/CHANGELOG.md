@@ -1,3 +1,7 @@
+# 3.22.0
+
+Pair with integration 3.22.0. **C3.** #280: redesigned V2 bundled dashboard; P1 micro-pulse ramp settings (`p1_minimum_shots`, `p1_rise_pts`, `p1_maximum_extra_shots`) and GrowLabs rockwool doctrine updates; per-pass Home Assistant state cache (`ha_pass_cache.py`, bypassed during active shots and post-write readbacks) and modular controller decomposition; lock-free SIGTERM signal handling; dosing overfill fail-closed guard, pH target clamping, and NNLS runoff solver scaling; persisted `room_avg` and interrupted-shot `opened_at`/`opened_done` recovery; non-root `run.sh` privilege drop with `F2_DATA_DIR` and mode-aware `nginx.conf`. #279: CI action pins. Released under approved rehearsal by owner decision.
+
 # 3.21.0
 
 Pair with integration 3.21.0. **C2.** #281: optional room-average steering (switch off by default). No state-file change.
