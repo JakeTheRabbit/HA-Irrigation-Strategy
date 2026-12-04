@@ -320,8 +320,6 @@ async def async_setup_setpoint_log(hass, entry):
     entry.async_on_unload(hass.bus.async_listen(CLAIM_EVENT, claimed))
     entry.async_on_unload(hass.bus.async_listen(CANCEL_EVENT, cancelled))
 
-    from .const import MAX_ZONES
-
     @callback
     def changed(event):
         data = event.data
@@ -334,28 +332,10 @@ async def async_setup_setpoint_log(hass, entry):
         if change is not None:
             hass.async_create_task(log.journal_toggle(change, event.context))
 
-    try:
-        from homeassistant.helpers.event import async_track_state_change_event
-    except ImportError:
-        async_track_state_change_event = None
-
-    if callable(async_track_state_change_event):
-        tracked = {
-            f"select.{DOMAIN}_{log.prefix}growth_stage",
-            default_gate(log.prefix),
-            room_gate(hass, log.prefix),
-        }
-        if not log.prefix:
-            tracked.add("input_boolean.f2_control_enabled")
-        for z in range(1, MAX_ZONES + 1):
-            tracked.add(f"switch.{DOMAIN}_{log.prefix}zone_{z}_enabled")
-            tracked.add(f"select.{DOMAIN}_{log.prefix}zone_{z}_p2_mode")
-            tracked.add(f"select.{DOMAIN}_{log.prefix}zone_{z}_irrigation_mode")
-        entry.async_on_unload(
-            async_track_state_change_event(hass, sorted(tracked), changed)
-        )
-    else:
-        entry.async_on_unload(hass.bus.async_listen(EVENT_STATE_CHANGED, changed))
+    # Listen directly on EVENT_STATE_CHANGED (not async_track_state_change_event) so `changed`
+    # runs synchronously on every supported HA version (including 2024.10.0) while `log.quiet`
+    # still holds `history_revert`'s context id.
+    entry.async_on_unload(hass.bus.async_listen(EVENT_STATE_CHANGED, changed))
 
     async def handle(call):
         # Reading only: anyone who may look at the room may read who changed what.
