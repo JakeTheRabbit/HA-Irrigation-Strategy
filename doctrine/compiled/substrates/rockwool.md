@@ -7,7 +7,7 @@ Basis: Moisture numbers are TRUE water content; a probe may read far from them u
 
 - **properties**: air_when_soaked_pct about 10; buffer almost none (what you feed is what roots get); input_ph 5.5-6; prep starts alkaline; condition before planting; root_zone_temp_c 20-26
 - **moisture_true_wc**: working_band_pct 55-92; full_mark learned per slab from about 5 agreeing waterings; recovery_floor_pct 25-30
-- **shots**: p1_shot_pct_of_substrate 2-6; p1_shot_common_pct 3-5; p1_spacing_min 15-30; lift_per_shot_points 2-5
+- **shots**: p1_shot_pct_of_substrate 1.5-4; p1_shot_common_pct 1.5-3.5; p1_target_shots 8-10; p1_spacing_min 15-20; lift_per_shot_points 2-5
 - **dryback_points**: vegetative 5-15; generative 20-30; young_plants 5-10; overnight_adds 5-15
 - **pore_ec**: leafy_growth about 3.0; flower 4.5-6; healthy_daily_range 2-6; note a feed near 3 can read above 5 in the block by late afternoon
 - **runoff_pct**: general 10-20; vegetative_vendor 8-16; generative_vendor 1-7

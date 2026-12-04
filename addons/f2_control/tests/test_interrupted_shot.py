@@ -169,7 +169,8 @@ def test_a_room_without_a_main_line_or_a_pump_keeps_a_record_the_next_start_can_
     assert all(fake.states[entity][0] == "on" for entity in opened)
     c._busy = False
     c._load_state()  # the next start
-    assert room.shot_inflight == on_disk[0]
+    assert {k: room.shot_inflight[k] for k in on_disk[0]} == on_disk[0]
+    assert room.shot_inflight == saved(c)["default"]["_shot_inflight"]
     fake.calls.clear()
     c._reconcile_inflight()
     assert offs(fake) == opened and room.shot_inflight is None

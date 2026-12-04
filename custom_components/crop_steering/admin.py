@@ -46,3 +46,14 @@ async def async_require_admin(hass, call, action, *, allow_no_user=True):
         raise forbidden(
             f"{action} requires an authenticated Home Assistant administrator"
         )
+
+
+async def async_require_entity_admin(hass, context, entity_id: str) -> None:
+    """Require an administrator when a signed-in HA user directly mutates a Crop Steering entity.
+    Calls with no context or no user_id (automations / internal code) pass per async_require_admin.
+    """
+    if context is None:
+        return
+    from types import SimpleNamespace
+
+    await async_require_admin(hass, SimpleNamespace(context=context), entity_id)

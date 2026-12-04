@@ -1,25 +1,41 @@
 import { useEffect, useId, useState, type MouseEvent } from "react";
-import { ArrowRight, ChevronDown, Pause, TriangleAlert } from "lucide-react";
+import { ArrowRight, Calendar, ChevronDown, ChevronRight, Droplets, Pause, SlidersHorizontal, Sparkles, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { Empty, number, type Page } from "@/components/dashboard";
 import { RoomOffBanner } from "@/components/room-controls";
 import { BrainCard } from "@/components/brain";
+import { NeedsAttention } from "@/components/needs-attention";
 import { NeedsIntegration } from "@/components/needs-integration";
 import { PlanAndFeed } from "@/components/run-progress";
 import { PlantStressStrip } from "@/components/sensing";
-import { ShotTimeline } from "@/components/shot-timeline";
-import { DrinkBar } from "@/components/zone-gauges";
-import { ZoneSlab } from "@/components/zone-slab";
+import { ShotTimeline, shotKeyItems } from "@/components/shot-timeline";
+import { AlertCodeText } from "@/components/alert-code-text";
+import {
+  DayRail,
+  EcLane,
+  ecDomain,
+  laneKeyItems,
+  laneMarks,
+  TargetTrack,
+  VwcLane,
+  vwcDomain,
+  type SteeringTone,
+} from "@/components/steering-lane";
+import { ChartKey } from "@/components/chart-key";
+import { QuickEditSheet } from "@/components/quick-edit-sheet";
 import { zoneAttention, type AttentionLevel, type AttentionReason, type ZoneFacts } from "@/lib/attention";
 import { growDay, type GrowDay } from "@/lib/day-timeline";
-import { formatTemp, formatVolume } from "@/lib/display-units";
+import { formatEc, formatTemp, formatVolume } from "@/lib/display-units";
 import { pickKey } from "@/lib/facility";
-import { drinkLine, excludedProbes, isRescue, readingIssue, ZONE_MODE, zoneHref } from "@/lib/facility-view";
+import { drinkLine, excludedProbes, isRescue, readingIssue, roomAttention, ZONE_MODE, zoneHref } from "@/lib/facility-view";
 import type { GaugeModel } from "@/lib/hmi";
 import { probeGaps } from "@/lib/hmi";
+import { decisionEntry } from "@/lib/controller-health";
 import { jevIds, parseJevSetpoints, readJev } from "@/lib/jev";
 import { numeric, roomStatus, staleBanner } from "@/lib/model";
+import { isActiveHold, zoneNowSummary } from "@/lib/plain-english";
 import { useParity } from "@/lib/parity-api";
 import type { TimelineGetData } from "@/lib/parity-types";
 import { buildSetpointPreview } from "@/lib/setpoint-preview";
@@ -37,7 +53,9 @@ import {
 } from "@/lib/today-room";
 import type { Controller, Notice, Zone } from "@/lib/types";
 import { offerUndo } from "@/lib/undo";
+import { useNarrow } from "@/lib/use-narrow";
 import { useRecentHistory } from "@/lib/use-recent-moisture";
+import { roomPhases, useSteeringDays, type RoomDay } from "@/lib/steering-day";
 import { dailyWater } from "@/lib/water-delivery";
 import { plantAmount, roomPlants } from "@/lib/water-view";
 import { formatDateTime } from "@/lib/clock";
@@ -67,6 +85,8 @@ export function Today({
   navigate: (page: Page, zone?: number) => void;
 }) {
   const [, tick] = useState(0);
+  const phone = useNarrow(720);
+  const [quickEditZoneId, setQuickEditZoneId] = useState<number | null>(null);
   useEffect(() => {
     // The clock moves between live updates, and a quiet controller sends none.
     const timer = window.setInterval(() => tick((value) => value + 1), 30_000);
@@ -89,6 +109,7 @@ export function Today({
     room.zones.map((zone) => zone.vwc.entityId).filter((id): id is string => !!id),
     Math.min(24, Math.ceil((now - from) / H) + 1),
   );
+  const steer = useSteeringDays(controller, [{ room: room.room, zones: room.zones }]).get(room.room.id);
   const view = roomView(controller, now);
   const stage = readJev(states, prefix).room?.stage ?? null;
   const plants = roomPlants(controller);
@@ -155,34 +176,58 @@ export function Today({
         </section>
       </>
     );
-  const drunk = view.rows.map((row) => row.drink?.ml ?? 0);
-  const maxMl = Math.max(1, ...drunk, ...view.rows.map((row) => row.drink?.median ?? 0)) * 1.15;
+  // One VWC scale and one pore EC scale for the room's curves, so its zones compare by eye.
+  const domain = vwcDomain(
+    view.rows.flatMap((row) => [
+      row.view.zone.vwc.value,
+      ...(row.view.timer ? [] : [row.view.rewater, row.view.target]),
+      ...(steer?.zones?.get(row.zone)?.vwc.map((point) => point.value) ?? []),
+    ]),
+  );
+  const ecDom = ecDomain([
+    ...(stage?.poreEc ?? []),
+    ...view.rows.flatMap((row) => [
+      row.view.zone.ec.value,
+      ...(steer?.zones?.get(row.zone)?.ec.map((point) => point.value) ?? []),
+    ]),
+  ]);
   return (
-    <div className="today" data-today>
-      <RoomHead controller={controller} view={view} day={day} now={now} navigate={navigate} />
-      <TodayStrip controller={controller} view={view} day={day} now={now} navigate={navigate} />
-      {/* The header owns the run's day; the grow plan and today's feed stay here. */}
-      <PlanAndFeed controller={controller} />
+    <div className={phone ? "today today-mobile" : "today today-unified"} data-today>
+      <MobileRoomHero
+        controller={controller}
+        view={view}
+        day={day}
+        now={now}
+        desktop={!phone}
+        navigate={navigate}
+      />
       <TankLine controller={controller} navigate={navigate} />
-      <PlantStressStrip controller={controller} />
-      <section className="today-zones" aria-label="Zones">
+      <section className="today-mobile-zones" aria-label="Zones">
         {view.rows.map((row) => (
-          <ZoneRow
+          <MobileZoneCard
             key={row.zone}
             controller={controller}
             row={row}
-            // A paused zone's pause line says why it has no water: not again as a flag.
             reasons={(attention.get(row.zone) ?? []).filter(
               (reason) => !row.paused || (reason.rule !== "water" && reason.rule !== "not-watered"),
             )}
-            maxMl={maxMl}
             now={now}
             open={() => navigate("zone", row.zone)}
-            navigate={navigate}
+            onQuickEdit={() => setQuickEditZoneId(row.zone)}
           />
         ))}
       </section>
+      {!phone && <TodayStrip controller={controller} view={view} day={day} now={now} navigate={navigate} />}
       <BrainCard controller={controller} navigate={navigate} showLastDecision={false} />
+      <QuickEditSheet
+        controller={controller}
+        zoneId={quickEditZoneId}
+        open={quickEditZoneId !== null}
+        onOpenChange={(open) => {
+          if (!open) setQuickEditZoneId(null);
+        }}
+        navigate={navigate}
+      />
     </div>
   );
 }
@@ -258,6 +303,11 @@ function RoomHead({
           </p>
         )}
       </div>
+      <NeedsAttention
+        items={roomAttention(r)}
+        alerts={r.alertCount}
+        open={(item) => (item.page === "zone" ? navigate("zone", item.zone) : navigate(item.page))}
+      />
       {grow?.of != null && (
         <div className="today-run" data-today-run>
           <span className="today-run-track" aria-hidden="true">
@@ -361,6 +411,24 @@ function RoomHead({
           </span>
         </p>
       )}
+      {room.roomActive && status.tone === "holding" && !banner && isActiveHold(status.detail) && (
+        <p className="today-hold" role="status" data-today-hold>
+          <Pause size={16} aria-hidden="true" />
+          <span>
+            <strong>Watering paused.</strong> {status.detail}
+          </span>
+          <button
+            type="button"
+            className="inline-action"
+            onClick={() =>
+              navigate(/tank|dosing|feed/i.test(status.detail) ? "equipment/dosing" : "plan/watering")
+            }
+          >
+            {/tank|dosing|feed/i.test(status.detail) ? "Tank & dosing" : "Watering log"}{" "}
+            <ArrowRight size={14} aria-hidden="true" />
+          </button>
+        </p>
+      )}
       {critical.map((notice) => (
         <NoticeLine key={notice.id} notice={notice} zones={room.zones} navigate={navigate} />
       ))}
@@ -392,7 +460,7 @@ function NoticeLine({
       className={plain ? "today-notice" : "today-notice today-critical"}
       role={plain ? undefined : "alert"}
     >
-      <strong>{notice.title}.</strong> {notice.detail}
+      <strong>{notice.title}.</strong> <AlertCodeText text={notice.detail} />
       {linked.map((zone) => (
         <button
           key={zone.id}
@@ -461,21 +529,52 @@ function TodayStrip({
         ),
       ]
     : [];
-  // The ticks, less any the "now" label would sit on.
-  const ticks = [...hourTicks(start, end, 6, timeZone), end].filter(
-    (time) => !(now >= start && now < end) || Math.abs(time - now) > (end - start) * 0.18,
+  // A phone draws 4 h before now to 2 h after it, so the shots spread out; "Full day" shows it all.
+  const narrow = useNarrow(720);
+  const [fullDay, setFullDay] = useState(false);
+  const nowIn = now >= start && now < end;
+  const windowed = narrow && nowIn && !fullDay;
+  const from = windowed ? Math.max(start, now - 4 * H) : start;
+  const to = windowed ? Math.min(end, now + 2 * H) : end;
+  // What the drawn tracks show that went wrong, counted.
+  const drawn = rows.filter((row) => row.zone !== null).flatMap((row) => row.blocks.filter((b) => b.start < to && b.end >= from));
+  const failed = drawn.filter((b) => b.glyph === "failed").length;
+  const warned = drawn.filter((b) => b.glyph === "warning").length;
+  // The window's start and end, the hours between, less any the "Now" label would sit on.
+  const ticks = [from, ...hourTicks(from, to, windowed ? 2 : 6, timeZone).filter((t) => t > from && t < to), to].filter(
+    (time) => !nowIn || Math.abs(time - now) > (to - from) * 0.12,
   );
-  const at = (time: number) => `${(((time - start) / (end - start)) * 100).toFixed(2)}%`;
+  // The window in words: a grow-day runs lights-on to the next lights-on, often into tomorrow.
+  const overnight = startOfDay(end - 1, timeZone) !== startOfDay(start, timeZone);
+  const at = (time: number) => `${(((time - from) / (to - from)) * 100).toFixed(2)}%`;
   return (
-    <section className="panel today-strip" aria-labelledby="today-strip-title" data-today-strip>
+    <section
+      className="panel today-strip"
+      aria-labelledby="today-strip-title"
+      data-today-strip
+      data-windowed={windowed || undefined}
+    >
       <div className="today-strip-head">
-        <h2 id="today-strip-title">Today</h2>
+        <h2 id="today-strip-title">
+          Today{" "}
+          <span className="today-strip-window">
+            {clock(start, timeZone)} → {overnight ? "tomorrow " : ""}
+            {clock(end, timeZone)}
+          </span>
+        </h2>
         {timeline.state !== "missing" && (
-          <ul className="today-strip-legend" aria-label="Legend">
-            <li data-glyph="done">Shot done</li>
-            <li data-glyph="planned">Planned</li>
-            <li data-glyph="lights">Lights on</li>
-          </ul>
+          <ChartKey
+            className="today-strip-legend"
+            label="Today's shots key"
+            items={shotKeyItems(
+              rows.flatMap((row) => row.blocks.filter((b) => b.start < to && b.end >= from)),
+              {
+                lights: rows.some((row) => row.lights.some((l) => l.on < to && l.off > from)),
+                now,
+                nowShown: now >= from && now <= to,
+              },
+            )}
+          />
         )}
         <button
           type="button"
@@ -492,31 +591,54 @@ function TodayStrip({
           Today's shots did not load: {timeline.error}
         </p>
       ) : rows.length ? (
+        <>
+        {narrow && (
+          <div className="today-strip-phone">
+            {nowIn && (
+              <div className="history-toggle" role="group" aria-label="Strip window">
+                <button type="button" aria-pressed={!fullDay} onClick={() => setFullDay(false)}>
+                  Around now
+                </button>
+                <button type="button" aria-pressed={fullDay} onClick={() => setFullDay(true)}>
+                  Full day
+                </button>
+              </div>
+            )}
+            <p className="today-strip-counts" data-today-strip-counts>
+              {failed || warned
+                ? [failed ? `${failed} failed` : null, warned ? `${warned} ${warned === 1 ? "warning" : "warnings"}` : null]
+                    .filter(Boolean)
+                    .join(" · ")
+                : "No failed or warning shots"}
+            </p>
+          </div>
+        )}
         <div className="today-strip-body">
           <ul className="today-strip-labels" aria-hidden="true">
             {room.zones.map((zone) => (
               <li key={zone.id}>{zone.name}</li>
             ))}
           </ul>
-          <ShotTimeline rows={rows} span={{ start, end }} now={now} mode="strip" timeZone={timeZone} />
+          <ShotTimeline rows={rows} span={{ start: from, end: to }} now={now} mode="strip" timeZone={timeZone} />
           <div className="today-strip-axis" aria-hidden="true">
             {ticks.map((time, index) => (
               <span
                 key={time}
                 style={{ left: at(time) }}
-                data-end={time === end || undefined}
+                data-end={time === to || undefined}
                 data-odd={index % 2 === 1 || undefined}
               >
                 {time === end && !day ? "24:00" : clock(time, timeZone)}
               </span>
             ))}
-            {now >= start && now < end && (
+            {nowIn && (
               <span className="today-strip-now" style={{ left: at(now) }}>
-                now {clock(now, timeZone)}
+                Now {clock(now, timeZone)}
               </span>
             )}
           </div>
         </div>
+        </>
       ) : (
         <p className="today-strip-note">Loading today's shots…</p>
       )}
@@ -524,30 +646,86 @@ function TodayStrip({
   );
 }
 
-/** One gauge as its row reads it: the name and its target, a bar with the band and a tick, the value. */
-function RoomGauge({ model, value }: { model: GaugeModel; value: string }) {
-  const at = (v: number) =>
-    `${(Math.min(1, Math.max(0, (v - model.min) / (model.max - model.min || 1))) * 100).toFixed(1)}%`;
-  const target = targetText(model);
+/** One gauge as its row reads it: the name and its target, a shared target-band track, the value. */
+function RoomGauge({
+  model,
+  value,
+  phase,
+  timer = false,
+  tone = "neutral",
+}: {
+  model: GaugeModel;
+  value: string;
+  phase?: string;
+  /** A timer zone: watered by its programs, its moisture never held to the band. */
+  timer?: boolean;
+  tone?: SteeringTone;
+}) {
+  // VWC is held in its band only in P2: before then it is ramping to it, after it dries back from
+  // it, so outside P2 its target says so and a value outside it is not a warning.
+  const band = targetText(model);
+  const target =
+    phase === undefined || phase === "P2" || !band
+      ? band
+      : phase === "P1"
+        ? band.replace(/^target /, "ramping to ")
+        : band.replace(/^target /, "P2 band ");
+  const outside =
+    model.band !== null && model.value !== null && (model.value < model.band[0] || model.value > model.band[1]);
+  const low = outside && model.value! < model.band![0];
+  // Every value not plainly in range says why: out of band is a warning (Low/High); a timer zone's
+  // moisture is not held to the band; outside P2 moisture is ramping to it (P1) or drying back.
+  const note =
+    model.state === "abnormal" && outside
+      ? null
+      : phase !== undefined && timer && model.band
+        ? "Not held · Timer"
+        : phase === "P1" && outside
+          ? "Ramping"
+          : phase !== undefined && phase !== "P2" && outside
+            ? "Drying back"
+            : null;
   return (
     <div className="today-gauge" data-state={model.state}>
       <span className="today-gauge-label">
         {model.label}
         {target && <small>{target}</small>}
       </span>
-      <span className="mini-gauge-track" aria-hidden="true">
-        {model.band && (
-          <span
-            className="mini-gauge-band"
-            style={{ left: at(model.band[0]), width: `calc(${at(model.band[1])} - ${at(model.band[0])})` }}
-          />
-        )}
-        {model.value !== null && <span className="mini-gauge-tick" style={{ left: at(model.value) }} />}
-      </span>
       <span className="today-gauge-value">
         {value}
+        {/* Out of band: the tag says which way, so colour is never the only cue. */}
+        {model.state === "abnormal" &&
+          model.band &&
+          model.value !== null &&
+          outside && (
+            <span aria-hidden="true">
+              {" "}
+              <small className="band-tag">{low ? "Low" : "High"}</small>
+            </span>
+          )}
+        {note && (
+          <>
+            {" "}
+            <small className="band-tag" data-tone="neutral">
+              {note}
+            </small>
+          </>
+        )}
         {model.state === "abnormal" && <span className="sr-only">, {model.words}</span>}
       </span>
+      {(model.band || model.target !== null) && (
+        <span className="today-gauge-track">
+          <TargetTrack
+            value={model.value}
+            band={model.band}
+            target={model.target}
+            min={model.min}
+            max={model.max}
+            tone={tone}
+            abnormal={model.state === "abnormal"}
+          />
+        </span>
+      )}
     </div>
   );
 }
@@ -559,31 +737,49 @@ function ZoneRow({
   controller,
   row,
   reasons,
-  maxMl,
+  steer,
+  domain,
+  ecDom,
+  poreEc,
   now,
   open,
+  onQuickEdit,
   navigate,
 }: {
   controller: Controller;
   row: RoomZoneRow;
   reasons: AttentionReason[];
-  maxMl: number;
+  steer: RoomDay | undefined;
+  domain: [number, number];
+  ecDom: [number, number];
+  poreEc: [number, number] | null;
   now: number;
   open: () => void;
-  navigate: (page: Page) => void;
+  onQuickEdit: () => void;
+  navigate: (page: Page, zone?: number) => void;
 }) {
-  const { timeZone, roomId } = controller;
+  const { timeZone, roomId, room, states } = controller;
   const z = row.view;
   const { zone } = z;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const savedParams = buildSetpointPreview(room, states, zone.id, {}).saved.parameters;
+  const heldReason = decisionEntry(
+    states[`sensor.crop_steering_${room.room.prefix}current_decision`],
+    zone.id,
+    "blocked",
+  );
   const level = reasons.reduce<AttentionLevel | null>(
     (worst, reason) => (worst === "critical" || reason.level === "critical" ? "critical" : "warning"),
     null,
   );
   const troubled = row.sensors.some((s) => s.health !== "ok" && s.health !== "not-counted");
-  const phase = /^P[0-3]$/.test(zone.phase) ? zone.phase : null;
+  // A timer zone is not steered: no phase, as the room list says.
+  const phase = !z.timer && /^P[0-3]$/.test(zone.phase) ? zone.phase : null;
   const shots = zone.shots.value === null ? null : Math.round(zone.shots.value);
+  const lane = steer?.zones?.get(zone.id);
+  const band: [number, number] | null =
+    !z.timer && z.rewater !== null && z.target !== null ? [z.rewater, z.target] : null;
   const name = /^zone\b/i.test(zone.name) ? zone.name.charAt(0).toLowerCase() + zone.name.slice(1) : zone.name;
   // Problems in place: a probe's trouble is on its sensor, pore EC on its gauge, the zone's open
   // alert once.
@@ -625,7 +821,30 @@ function ZoneRow({
     event.preventDefault();
     open();
   };
-  const ecText = (value: number | null) => (value === null ? "—" : number(value, 1));
+  const ecText = (value: number | null) =>
+    value === null ? "—" : formatEc(value, 1).replace(/ mS\/cm$/, "");
+  const nowLine = zoneNowSummary({
+    phase: zone.phase,
+    timer: z.timer,
+    paused: zone.enabled === false,
+    valveOn: zone.valveOn,
+    shots,
+    p1Min: savedParams.p1_minimum_shots ?? null,
+    p1Max: savedParams.p1_maximum_shots ?? null,
+    rewater: z.rewater,
+    waiting: zone.waiting,
+    heldReason,
+    format: {
+      number: (value, digits = 1) => number(value, digits),
+      clock: (time) => clock(time, timeZone),
+    },
+  });
+  const onCardClick = (event: MouseEvent<HTMLElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("a, button, input, select, textarea, summary, [role='button']")) return;
+    open();
+  };
   return (
     <article
       className="today-zone"
@@ -633,30 +852,35 @@ function ZoneRow({
       data-attention={level ?? (troubled ? "warning" : undefined)}
       data-mode={z.mode}
       aria-labelledby={`today-zone-${zone.id}`}
+      onClick={onCardClick}
     >
-      <ZoneSlab
-        vwc={zone.vwc.value}
-        peak={z.peak}
-        rewater={z.rewater}
-        target={z.target}
-        ec={zone.ec.value}
-        ecBand={row.gauges[2].band}
-        level={level}
-        label=""
-        sensors={row.sensors.map((s) => ({ health: s.health, label: s.short }))}
-      />
       <div className="today-zone-main">
-        <h2 id={`today-zone-${zone.id}`}>
-          <a href={zoneHref(window.location.search, roomId, zone.id)} className="today-zone-link" onClick={follow}>
-            {zone.name}
-            {zone.cultivar && <span className="zone-cultivar">{zone.cultivar}</span>}
-            <ArrowRight size={16} aria-hidden="true" className="today-zone-go" />
-          </a>
-        </h2>
+        <div className="today-zone-head-row">
+          <h2 id={`today-zone-${zone.id}`}>
+            <a href={zoneHref(window.location.search, roomId, zone.id)} className="today-zone-link" onClick={follow}>
+              {zone.name}
+              {zone.cultivar && <span className="zone-cultivar">{zone.cultivar}</span>}
+              <ArrowRight size={16} aria-hidden="true" className="today-zone-go" />
+            </a>
+          </h2>
+          <button
+            type="button"
+            className="today-zone-edit-btn"
+            data-quick-edit-trigger={zone.id}
+            aria-label={`Quick edit ${zone.name} targets`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onQuickEdit();
+            }}
+          >
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            <span>Edit</span>
+          </button>
+        </div>
         <p className="today-zone-chips">
           {phase && (
             <span className="today-phase" data-phase={phase}>
-              {phase} {PHASE_NAMES[phase]}
+              {phase} · {PHASE_NAMES[phase]}
             </span>
           )}
           <span className="today-mode" data-mode={z.mode}>
@@ -664,50 +888,91 @@ function ZoneRow({
             {ZONE_MODE[z.mode]}
           </span>
         </p>
-        <p className="today-water-label">Water per plant vs room median</p>
-        <DrinkBar
-          ml={row.drink?.ml ?? null}
-          median={row.drink?.median ?? null}
-          max={maxMl}
-          text={
-            <>
-              <strong>{z.mlPerPlant === null ? "—" : perPlant(z.mlPerPlant)}</strong>
-              {z.waterL !== null && <span> · {formatVolume(z.waterL, 1)}</span>}
-              {shots !== null && (
-                <span>
-                  {" · "}
-                  {zone.lastIrrigation.timestamp && shots > 0 ? (
-                    // The count carries the last shot's time, machine-readable and on hover.
-                    <time
-                      dateTime={zone.lastIrrigation.timestamp}
-                      data-last-irrigation={zone.id}
-                      title={`Last shot ${clock(Date.parse(zone.lastIrrigation.timestamp), timeZone)}`}
-                    >
-                      {shots} shot{shots === 1 ? "" : "s"}
-                    </time>
-                  ) : shots === 0 ? (
-                    "no shots"
-                  ) : (
-                    `${shots} shot${shots === 1 ? "" : "s"}`
-                  )}
-                </span>
+        {nowLine && (
+          <p className="today-zone-now" data-zone-now={zone.id}>
+            {nowLine}
+          </p>
+        )}
+        <p className="today-zone-vwc">
+          <span className="today-zone-vwc-value">{zone.vwc.value === null ? "—" : number(zone.vwc.value, 0)}</span>
+          <span className="today-zone-vwc-unit">% VWC</span>
+        </p>
+        <p className="today-zone-water">
+          <strong>{z.mlPerPlant === null ? "—" : perPlant(z.mlPerPlant)}</strong> per plant
+          {z.waterL !== null && <span>, {formatVolume(z.waterL, 1)}</span>}
+          {shots !== null && (
+            <span>
+              {", "}
+              {zone.lastIrrigation.timestamp && shots > 0 ? (
+                // The count carries the last shot's time, machine-readable and on hover.
+                <time
+                  dateTime={zone.lastIrrigation.timestamp}
+                  data-last-irrigation={zone.id}
+                  title={`Last shot ${clock(Date.parse(zone.lastIrrigation.timestamp), timeZone)}`}
+                >
+                  {shots} shot{shots === 1 ? "" : "s"}
+                </time>
+              ) : shots === 0 ? (
+                "no shots"
+              ) : (
+                `${shots} shot${shots === 1 ? "" : "s"}`
               )}
-            </>
-          }
-        />
+            </span>
+          )}
+        </p>
         {row.drink && (
           <p className="today-drink-delta" data-today-delta>
             {drinkDelta(row.drink)}
           </p>
         )}
       </div>
+      <div className="today-zone-lane">
+        {steer ? (
+          <>
+            <VwcLane
+              span={steer.span}
+              readings={lane ? lane.vwc : steer.zones ? [] : null}
+              shots={lane?.shots ?? []}
+              band={band}
+              bandText={band ? `VWC ${number(band[0], 0)}–${number(band[1], 0)}%` : null}
+              domain={domain}
+              lightsOn={steer.day.start}
+              lightsOff={steer.day.lightsOff}
+              now={now}
+              abnormal={row.gauges[0]?.state === "abnormal"}
+              height={68}
+            />
+            <EcLane
+              span={steer.span}
+              readings={lane ? lane.ec : steer.zones ? [] : null}
+              band={poreEc}
+              bandText={poreEc ? `EC ${ecText(poreEc[0])}–${ecText(poreEc[1])}` : null}
+              domain={ecDom}
+              lightsOn={steer.day.start}
+              lightsOff={steer.day.lightsOff}
+              now={now}
+              abnormal={row.gauges[2]?.state === "abnormal"}
+              height={26}
+            />
+          </>
+        ) : (
+          <p className="muted">No photoperiod set: the curve needs the room's lights-on and lights-off hours.</p>
+        )}
+      </div>
       <div className="today-zone-gauges" role="group" aria-label={`${zone.name} readings`}>
-        <RoomGauge model={row.gauges[0]} value={zone.vwc.value === null ? "—" : `${number(zone.vwc.value, 1)}%`} />
+        <RoomGauge
+          model={row.gauges[0]}
+          value={zone.vwc.value === null ? "—" : `${number(zone.vwc.value, 1)}%`}
+          phase={zone.phase}
+          timer={z.timer}
+          tone="vwc"
+        />
         <RoomGauge
           model={row.gauges[1]}
           value={z.drybackPoints === null ? "—" : `${number(z.drybackPoints, 1)} pt`}
+          tone="vwc"
         />
-        <RoomGauge model={row.gauges[2]} value={ecText(zone.ec.value)} />
+        <RoomGauge model={row.gauges[2]} value={ecText(zone.ec.value)} tone="ec" />
         {row.paused && zone.enabledEntity && (
           <div className="today-paused" data-today-paused>
             <p>{pausedText(row.paused, timeZone, now)}</p>
@@ -773,7 +1038,9 @@ function ZoneRow({
           {flags.map((flag) => (
             <p key={flag.key} className="today-flag" data-level={flag.level} data-today-problem>
               <TriangleAlert size={15} aria-hidden="true" />
-              <span>{flag.text}</span>
+              <span>
+                <AlertCodeText text={flag.text} />
+              </span>
             </p>
           ))}
         </div>
@@ -855,5 +1122,409 @@ function TankLine({
         Equipment <ArrowRight size={14} aria-hidden="true" />
       </button>
     </p>
+  );
+}
+
+/** Ultra-clean mobile shadcn Room Hero card: stage, day progress, 4-metric telemetry strip, and
+ * only active faults/holds — zero repeated room names or chart-legend clutter. */
+function MobileRoomHero({
+  controller,
+  view,
+  day,
+  now,
+  desktop = false,
+  navigate,
+}: {
+  controller: Controller;
+  view: RoomView;
+  day: GrowDay | null;
+  now: number;
+  desktop?: boolean;
+  navigate: (page: Page, zone?: number) => void;
+}) {
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const alertsListId = useId();
+  const { room, states, timeZone } = controller;
+  const status = roomStatus(states, room.room, now);
+  const banner = staleBanner(states, room.room, now) !== null;
+  const r = view.room;
+  const grow = r.growDay;
+  const stageName = grow?.stage || r.stage?.name || "";
+  const drink = drinkLine(r.waterL, r.litresPerPlant);
+  const air = r.climate.find((c) => c.key === "temperature");
+  const rh = r.climate.find((c) => c.key === "humidity");
+  const vpd = r.climate.find((c) => c.key === "vpd");
+  const items = roomAttention(r);
+  const leadFault = items.find((i) => i.level === "critical") ?? items[0] ?? null;
+  const notices = room.alerts.filter((notice) => !notice.id.endsWith("-stock-low"));
+  const alerts = notices.filter((notice) => notice.severity !== "info");
+  const critical = notices.filter(
+    (notice) => notice.severity === "critical" && notice.zoneId === undefined,
+  );
+  const lightsLabel = day
+    ? `${clock(day.start, timeZone)}–${clock(day.lightsOff, timeZone)}`
+    : null;
+
+  return (
+    <section className="m-hero" data-desktop={desktop || undefined} aria-label={`${room.room.name} summary`}>
+      {!desktop && <h1 className="sr-only">{room.room.name}</h1>}
+      <div className="m-hero-top">
+        <div className="m-hero-title">
+          {desktop ? (
+            <>
+              <h1 className="m-hero-room">{room.room.name}</h1>
+              {stageName && <span className="m-hero-stage">{capital(stageName)}</span>}
+            </>
+          ) : (
+            <strong>{stageName ? capital(stageName) : room.room.name}</strong>
+          )}
+          {grow && (
+            <span className="m-hero-day">
+              Day {grow.day}
+              {grow.of !== null ? `/${grow.of}` : ""}
+            </span>
+          )}
+        </div>
+        <div className="m-hero-pills">
+          {notices.length > 0 && (
+            <button
+              type="button"
+              className="today-alerts"
+              data-severity={
+                alerts.some((notice) => notice.severity === "critical")
+                  ? "critical"
+                  : alerts.length
+                    ? "warning"
+                    : "info"
+              }
+              aria-expanded={alertsOpen}
+              aria-controls={alertsListId}
+              onClick={() => setAlertsOpen((current) => !current)}
+            >
+              {alerts.length > 0 ? (
+                <>
+                  <TriangleAlert size={14} aria-hidden="true" />
+                  {alerts.length} {alerts.length === 1 ? "alert" : "alerts"}
+                </>
+              ) : (
+                <>
+                  No alerts · {notices.length} {notices.length === 1 ? "note" : "notes"}
+                </>
+              )}
+              <ChevronDown size={14} aria-hidden="true" className="today-alerts-chevron" />
+            </button>
+          )}
+          <span className="m-status-pill" data-tone={status.tone} data-today-sub>
+            <i aria-hidden="true" />
+            {status.text}
+          </span>
+        </div>
+      </div>
+      {grow?.of != null && (
+        <Progress
+          className="m-hero-progress"
+          value={grow.day}
+          max={grow.of}
+          aria-label={`Grow progress: day ${grow.day} of ${grow.of}`}
+        />
+      )}
+      <dl className="m-hero-metrics" data-cols={desktop && lightsLabel ? "5" : "4"}>
+        <div>
+          <dt>Water</dt>
+          <dd>{drink ? drink.room : "—"}</dd>
+        </div>
+        {desktop && lightsLabel && (
+          <div>
+            <dt>Lights</dt>
+            <dd>{lightsLabel}</dd>
+          </div>
+        )}
+        <div>
+          <dt>Air</dt>
+          <dd>{air?.value != null ? (air.unit === "°F" ? `${number(air.value, 1)}°F` : formatTemp(air.value, 1)) : "—"}</dd>
+        </div>
+        <div>
+          <dt>RH</dt>
+          <dd>{rh?.value != null ? `${number(rh.value, 0)}%` : "—"}</dd>
+        </div>
+        <div>
+          <dt>VPD</dt>
+          <dd>{vpd?.value != null ? `${number(vpd.value, 2)}` : "—"}</dd>
+        </div>
+      </dl>
+      {!room.roomActive && <RoomOffBanner controller={controller} />}
+      {room.roomActive && status.tone === "stopped" && !banner && (
+        <p className="today-stopped" role="status">
+          <TriangleAlert size={16} aria-hidden="true" />
+          <span>
+            <strong>{status.text}.</strong> {status.detail}{" "}
+            {status.action && (
+              <button
+                type="button"
+                className="inline-action"
+                onClick={() => navigate(status.action!.route as Page)}
+              >
+                {status.action.label}
+              </button>
+            )}
+          </span>
+        </p>
+      )}
+      {room.roomActive && status.tone === "holding" && !banner && isActiveHold(status.detail) && (
+        <button
+          type="button"
+          className="m-hero-alert"
+          data-tone="warn"
+          onClick={() =>
+            navigate(/tank|dosing|feed/i.test(status.detail) ? "equipment/dosing" : "plan/watering")
+          }
+        >
+          <Pause size={15} aria-hidden="true" />
+          <span>{status.detail}</span>
+          <ChevronRight size={15} aria-hidden="true" />
+        </button>
+      )}
+      {critical.map((notice) => (
+        <NoticeLine key={notice.id} notice={notice} zones={room.zones} navigate={navigate} />
+      ))}
+      <ul className="today-alert-list" id={alertsListId} hidden={!alertsOpen}>
+        {notices.map((notice) => (
+          <li key={notice.id} data-severity={notice.severity}>
+            <NoticeLine notice={notice} plain zones={room.zones} navigate={navigate} />
+          </li>
+        ))}
+      </ul>
+      {leadFault && (
+        <button
+          type="button"
+          className="m-hero-alert"
+          data-tone={leadFault.level === "critical" ? "critical" : "warn"}
+          onClick={() =>
+            leadFault.page === "zone"
+              ? navigate("zone", leadFault.zone)
+              : navigate(leadFault.page)
+          }
+        >
+          <TriangleAlert size={15} aria-hidden="true" />
+          <span>
+            {leadFault.text}
+            {items.length > 1 ? ` (+${items.length - 1})` : ""}
+          </span>
+          <ChevronRight size={15} aria-hidden="true" />
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** Ultra-clean shadcn floating mobile Zone Card: Zone name + Phase + Edit button, 3 clean non-duplicated
+ * metrics (VWC | Pore EC | Dryback), and a crisp 1-line shots/status footer. Tap anywhere for Zone detail. */
+function MobileZoneCard({
+  controller,
+  row,
+  reasons,
+  now,
+  open,
+  onQuickEdit,
+}: {
+  controller: Controller;
+  row: RoomZoneRow;
+  reasons: AttentionReason[];
+  now: number;
+  open: () => void;
+  onQuickEdit: () => void;
+}) {
+  const { timeZone, room, states } = controller;
+  const z = row.view;
+  const { zone } = z;
+  const [busy, setBusy] = useState(false);
+  const phase = !z.timer && /^P[0-3]$/.test(zone.phase) ? zone.phase : null;
+  const shots = zone.shots.value === null ? null : Math.round(zone.shots.value);
+  const level = reasons.reduce<AttentionLevel | null>(
+    (worst, reason) => (worst === "critical" || reason.level === "critical" ? "critical" : "warning"),
+    null,
+  );
+  const troubled = row.sensors.find((s) => s.health !== "ok" && s.health !== "not-counted");
+  const vwcGauge = row.gauges[0];
+  const dbGauge = row.gauges[1];
+  const ecGauge = row.gauges[2];
+
+  const tagFor = (model: GaugeModel | undefined, isVwc = false): { text: string; tone: "ok" | "warn" | "neutral" } | null => {
+    if (!model || model.value === null) return null;
+    const outside = model.band !== null && (model.value < model.band[0] || model.value > model.band[1]);
+    if (isVwc && z.timer) return { text: "Timer", tone: "neutral" };
+    if (isVwc && phase === "P1" && outside) return { text: "Ramping", tone: "neutral" };
+    if (isVwc && phase && phase !== "P2" && outside) return { text: "Dryback", tone: "neutral" };
+    if (model.state === "abnormal" && outside && model.band) {
+      return { text: model.value < model.band[0] ? "Low" : "High", tone: "warn" };
+    }
+    if (model.band) return { text: "In band", tone: "ok" };
+    return null;
+  };
+
+  const vwcTag = tagFor(vwcGauge, true);
+  const ecTag = tagFor(ecGauge);
+  const dbTag = tagFor(dbGauge);
+  const ecValue = zone.ec.value === null ? "—" : formatEc(zone.ec.value, 1).replace(/ mS\/cm$/, "");
+
+  const savedParams = buildSetpointPreview(room, states, zone.id, {}).saved.parameters;
+  const heldReason = decisionEntry(
+    states[`sensor.crop_steering_${room.room.prefix}current_decision`],
+    zone.id,
+    "blocked",
+  );
+  const nowLine = zoneNowSummary({
+    phase: zone.phase,
+    timer: z.timer,
+    paused: zone.enabled === false,
+    valveOn: zone.valveOn,
+    shots,
+    p1Min: savedParams.p1_minimum_shots ?? null,
+    p1Max: savedParams.p1_maximum_shots ?? null,
+    rewater: z.rewater,
+    waiting: zone.waiting,
+    heldReason,
+    format: {
+      number: (value, digits = 1) => number(value, digits),
+      clock: (time) => clock(time, timeZone),
+    },
+  });
+
+  const footerParts = [
+    shots !== null ? `${shots} ${shots === 1 ? "shot" : "shots"}` : null,
+    z.mlPerPlant !== null ? `${perPlant(z.mlPerPlant)}/plant` : null,
+    z.mode === "watering" ? "Valve open" : z.mode === "paused" ? "Paused" : null,
+  ].filter(Boolean);
+
+  const resume = async (event: MouseEvent<HTMLElement>) => {
+    event.stopPropagation();
+    if (!zone.enabledEntity) return;
+    setBusy(true);
+    const result = await controller.write([{ entityId: zone.enabledEntity, value: true }]);
+    setBusy(false);
+    if (!result.applied.includes(zone.enabledEntity)) {
+      toast.error(result.failed[0]?.reason ?? `Could not resume ${zone.name}.`);
+      return;
+    }
+    const enabledEntity = zone.enabledEntity;
+    const zoneName = zone.name;
+    offerUndo({
+      message: `${zoneName} resumed (${clock(Date.now(), timeZone)}).`,
+      undo: async () => {
+        const back = await controller.write([{ entityId: enabledEntity, value: false }]);
+        if (!back.applied.includes(enabledEntity)) {
+          throw new Error(back.failed[0]?.reason ?? `Could not pause ${zoneName} again.`);
+        }
+        toast(`${zoneName} paused again.`);
+      },
+    });
+  };
+
+  return (
+    <article
+      className="m-zone-card"
+      data-zone={zone.id}
+      data-mode={z.mode}
+      data-attention={level ?? (troubled ? "warning" : undefined)}
+      onClick={(event) => {
+        if ((event.target as HTMLElement | null)?.closest("button, a")) return;
+        open();
+      }}
+    >
+      <div className="m-zone-head">
+        <div className="m-zone-id">
+          <h2>{zone.name}</h2>
+          {phase && (
+            <span className="m-phase-pill" data-phase={phase} title={`${phase} · ${PHASE_NAMES[phase]}`}>
+              {phase}
+            </span>
+          )}
+          {z.timer && <span className="m-mode-pill">Timer</span>}
+          {z.mode === "watering" && (
+            <span className="m-live-pill">
+              <i aria-hidden="true" /> Watering
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          className="m-zone-edit"
+          data-quick-edit-trigger={zone.id}
+          aria-label={`Quick edit ${zone.name} targets`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onQuickEdit();
+          }}
+        >
+          <SlidersHorizontal size={16} aria-hidden="true" />
+        </button>
+      </div>
+
+      <dl className="m-zone-metrics">
+        <div className="today-zone-vwc">
+          <dt>VWC</dt>
+          <dd>
+            <strong>{zone.vwc.value === null ? "—" : `${number(zone.vwc.value, 0)}%`}</strong>
+            {vwcTag && <span className="m-metric-tag" data-tone={vwcTag.tone}>{vwcTag.text}</span>}
+          </dd>
+        </div>
+        <div>
+          <dt>Pore EC</dt>
+          <dd>
+            <strong>{ecValue}</strong>
+            {ecTag && <span className="m-metric-tag" data-tone={ecTag.tone}>{ecTag.text}</span>}
+          </dd>
+        </div>
+        <div>
+          <dt>Dryback</dt>
+          <dd>
+            <strong>{z.drybackPoints === null ? "—" : `${number(z.drybackPoints, 0)} pt`}</strong>
+            {dbTag && <span className="m-metric-tag" data-tone={dbTag.tone}>{dbTag.text}</span>}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="m-zone-foot">
+        <span>
+          {shots !== null && zone.lastIrrigation.timestamp && shots > 0 ? (
+            <>
+              <time
+                dateTime={zone.lastIrrigation.timestamp}
+                data-last-irrigation={zone.id}
+                title={`Last shot ${clock(Date.parse(zone.lastIrrigation.timestamp), timeZone)}`}
+              >
+                {shots} {shots === 1 ? "shot" : "shots"}
+              </time>
+              {footerParts.length > 1 ? ` · ${footerParts.slice(1).join(" · ")}` : ""}
+            </>
+          ) : (
+            footerParts.join(" · ") || nowLine || ZONE_MODE[z.mode]
+          )}
+        </span>
+        <ChevronRight size={15} aria-hidden="true" className="m-zone-chevron" />
+      </div>
+
+      {(troubled || row.problem) && (
+        <p className="m-zone-warn">
+          <TriangleAlert size={13} aria-hidden="true" />
+          <span>{row.problem ?? `${troubled!.short} probe: ${troubled!.silent?.since ?? troubled!.text}`}</span>
+        </p>
+      )}
+
+      {row.paused && zone.enabledEntity && (
+        <div className="m-zone-paused">
+          <span>{pausedText(row.paused, timeZone, now)}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy || controller.connection === "offline"}
+            data-agent-confirm={`Resume watering for ${zone.name}`}
+            onClick={(e) => void resume(e)}
+          >
+            Resume
+          </Button>
+        </div>
+      )}
+    </article>
   );
 }

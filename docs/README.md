@@ -34,7 +34,7 @@ New here? Start with the website's [Is it for me?](https://cropsteering.growlabs
 | [Grow plans](GROW_PLANS.md) | Planning a grow and the browser recipe library. |
 | [Timer programs and irrigation modes](features/timers-and-modes.md) | **Watering by** steering, timer or off; timer programs; skipping one shot. |
 | [Presets and copying settings](features/presets-and-copy.md) | Saving, applying and copying settings, with preview and read-back. |
-| [History, changes and putting things back](features/history-and-changes.md) | The event journal, History › Changes, revert, Irrigation › Timeline and History › Explorer. |
+| [History, changes and putting things back](features/history-and-changes.md) | The event journal, History › Changes, revert, Watering › Timeline and History › Explorer. |
 | [Alerts](features/alerts.md) | Threshold alert rules, the alerts inbox, acknowledging and quiet hours. |
 | [Notifications](NOTIFICATIONS.md) | Who gets which alert on which phone. |
 | [System status](features/system-status.md) | Device health, silent probes, 7-day uptime and the controller heartbeat. |

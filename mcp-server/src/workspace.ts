@@ -185,7 +185,11 @@ const MISMATCH =
   "Save was submitted but readback did not match. Inspect Home Assistant; do not automatically retry.";
 // Every field the payload sets reads back the same (what the store adds, ids and stamps, aside).
 function stored(row: JsonObject | undefined, payload: JsonObject) {
-  return row !== undefined && digest(pick(row, Object.keys(payload))) === digest(payload);
+  const definedKeys = Object.keys(payload).filter((k) => payload[k] !== undefined);
+  return (
+    row !== undefined &&
+    digest(pick(row, definedKeys)) === digest(pick(payload, definedKeys))
+  );
 }
 // A probe offset's diff without its bookkeeping (when and by whom), which changes on every call.
 function offsetRows(rows: { path: string }[] = []) {

@@ -209,9 +209,11 @@ class BrainPromptStore:
                     self.revision,
                 )
             blocks = live.get("blocks") if isinstance(live, dict) else None
-            if not isinstance(blocks, list) or [
-                b.get("id") for b in blocks if isinstance(b, dict)
-            ] not in (["A", "B"], ["A", "B", "C"]):
+            if (
+                not isinstance(blocks, list)
+                or not all(isinstance(b, dict) for b in blocks)
+                or [b.get("id") for b in blocks] not in (["A", "B"], ["A", "B", "C"])
+            ):
                 raise ValueError("Publish the controller-built A/B[/C] blocks")
             if len(json.dumps(live)) > 400000:
                 raise ValueError("Prompt exceeds the publication limit")
@@ -278,7 +280,10 @@ async def async_setup_brain_prompt(hass, entry):
 
         return handle
 
+    has_service = getattr(hass.services, "has_service", None)
     for action in SERVICES:
+        if callable(has_service) and has_service(DOMAIN, action):
+            continue
         fields = {vol.Required("room_id"): str}
         if action != "brain_prompt_get":
             fields[vol.Required("expected_revision")] = vol.All(int, vol.Range(min=0))

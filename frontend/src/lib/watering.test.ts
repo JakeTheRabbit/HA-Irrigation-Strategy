@@ -8,6 +8,7 @@ import {
   dayStart,
   defaultSpan,
   failedTap,
+  humanReason,
   keepProblems,
   keptData,
   liveMatch,
@@ -38,6 +39,13 @@ describe("wateringQuery", () => {
     const hash = wateringHash(q);
     expect(hash).toBe("#/plan/watering?date=2026-10-22&span=48&rooms=F1,F2&stages=flower&problems=1&q=z3");
     expect(wateringQuery(hash)).toEqual(q);
+  });
+
+  test("All rooms round-trips as all=1", () => {
+    const hash = "#/plan/watering?span=24&all=1";
+    expect(wateringQuery(hash).all).toBe(true);
+    expect(wateringHash(wateringQuery(hash))).toBe(hash);
+    expect(wateringQuery("#/plan/watering?span=24").all).toBeUndefined();
   });
 
   test("an address without a query reads the defaults", () => {
@@ -131,6 +139,7 @@ const T0 = Date.parse("2026-10-22T10:00:00+13:00");
 function block(extra: Partial<TimelineBlock>): TimelineBlock {
   return {
     id: "x",
+    kind: "shot",
     glyph: "done",
     start: T0,
     end: T0 + 60_000,
@@ -284,4 +293,39 @@ test("a failed read keeps the last answer only for the same rooms and span", () 
   expect(keptData(kept, "a")).toBe(kept);
   expect(keptData(kept, "b")).toBeNull();
   expect(keptData(null, "a")).toBeNull();
+});
+
+describe("humanReason", () => {
+  test("turns dosing/fill holds and kill switch holds into plain English", () => {
+    expect(humanReason({ glyph: "failed", code: null, reason: "external hold (nutrient_dosing_active)" })).toBe(
+      "Didn't water — batch tank filling / dosing",
+    );
+    expect(humanReason({ glyph: "failed", code: null, reason: "external hold (f2_fill_mode)" })).toBe(
+      "Didn't water — batch tank filling",
+    );
+    expect(
+      humanReason({ glyph: "failed", code: null, reason: "Crop Steering Controller disabled (kill switch off)" }),
+    ).toBe("Didn't water — controller kill switch is off");
+  });
+
+  test("explains CS-307 aborted shots even before controller emits stop_reason, and keeps explicit stop_reason", () => {
+    expect(humanReason({ glyph: "failed", code: "CS-307", reason: "dilution shot: EC 5.1" })).toBe(
+      "Stopped early — tank filling / dosing or external switch (dilution shot: EC 5.1)",
+    );
+    expect(
+      humanReason({
+        glyph: "failed",
+        code: "CS-307",
+        reason: "Stopped after 412 s of 560 s — batch tank filling / dosing started (input_boolean.nutrient_dosing_active)",
+      }),
+    ).toBe(
+      "Stopped after 412 s of 560 s — batch tank filling / dosing started (input_boolean.nutrient_dosing_active)",
+    );
+  });
+
+  test("clarifies CS-214 shared-pump queue warnings", () => {
+    expect(
+      humanReason({ glyph: "warning", code: "CS-214", reason: "F2 · Zone 3: the zone waited long for its pump (CS-214)" }),
+    ).toBe("Waited in queue behind other zones for the shared pump");
+  });
 });

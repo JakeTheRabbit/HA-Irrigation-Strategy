@@ -397,12 +397,16 @@ class DosingRunner:
 
     def _crashed(self, error):
         """A dose or batch stopped with an error it did not settle: recover as after a restart (whatever
-        is recorded is held and switched off; nothing is resumed), and say so."""
+        is recorded is held and switched off; nothing is resumed), preserving existing stuck latches
+        across rooms so a crash in one room never drops another room's stuck-pump hold."""
         self._log("dosing: error", repr(error))
         with self._lock:
+            crashed_room = self._job.room.slug if self._job is not None else None
             self._job = None
-            self._held.clear()
-            self._stuck.clear()
+            if crashed_room is not None:
+                self._held.pop(crashed_room, None)
+            else:
+                self._held.clear()
             self._recovered = False
         self.recover()
         self._alert(None, "CS-806", "dosing stopped with an error and started again",
@@ -668,6 +672,11 @@ class DosingRunner:
         job = busy if busy is not None and busy.room.slug == room.slug else None
         entities = [p["power_entity"] for p in job.config["pumps"]] if job is not None else []
         entities += [p["power_entity"] for p in config["pumps"]] + self._unreadable_powers(config)
+        batch = config.get("batch") or {}
+        if job is None:
+            for e in (batch.get("fill_valve"), batch.get("mix_pump"), *(batch.get("mix_valves") or [])):
+                if e:
+                    entities.append(e)
         with self._lock:
             stuck = deepcopy(self._stuck.get(room.slug))
         if stuck:
@@ -681,6 +690,18 @@ class DosingRunner:
             left = self._switch_off([stuck["hold"]])
         if stuck and not left:
             self._release(room.slug, stuck)
+        elif left and not stuck and job is None:
+            event = _event("stop", self._now().isoformat())
+            self._hold_stuck(room, left, None, {room.slug}, "CS-801", "dosing hardware does not read off after stop",
+                             f"A room stop set {', '.join(left)} to off, but {_still(left)}.",
+                             "Check the pump/valve and the tank before the next dose.", event)
+            with self._lock:
+                block = self._block(room)
+                block["inflight"] = {
+                    "kind": "stop", "at": self._now().isoformat(), "by": request.get("by"),
+                    "off": list(left), "hold": None, "held": [room.slug], "doses": {},
+                }
+                self._write()
         return "stopped" + (f"; {_does(left)} not read off" if left else "")
 
     def _stop_pump(self, room, config, busy, request):
@@ -719,6 +740,18 @@ class DosingRunner:
                     self._hold_stuck(room, left, None, {room.slug}, "CS-801", "a dosing pump does not read off",
                                      f"A stop of {pump['name']} did not read its power off.",
                                      "Check the pump and the tank before the next dose.", event, alerted=True)
+                block = self._block(room)
+                existing = block.get("inflight") if isinstance(block.get("inflight"), dict) else {}
+                existing_off = list(existing.get("off") or [])
+                existing_held = list(existing.get("held") or [])
+                merged = dict(existing) if existing else {
+                    "kind": "stop_pump", "at": self._now().isoformat(), "by": request.get("by"),
+                    "hold": None, "doses": {},
+                }
+                merged["off"] = list(dict.fromkeys(existing_off + left))
+                merged["held"] = list(dict.fromkeys(existing_held + [room.slug]))
+                block["inflight"] = merged
+                self._write()
         return "stopped" + (f"; {_does(left)} not read off" if left else "")
 
     # ------------------------------------------------------------------ a timed run (prime, calibrate)
@@ -892,7 +925,7 @@ class DosingRunner:
             self._hold_stuck(room, left, None, {room.slug}, code, "a dosing pump does not read off",
                              f"A dose of {pump['name']} ended ({result}).",
                              "Check the pump and the tank before the next dose.",
-                             _event(pump["id"], started), alerted=True)
+                             _event(pump["id"], started), alerted=(result != "not confirmed"))
         entry = None
         if not result.startswith("refused"):
             entry = {"kind": "dose", "at": started, "ended_at": self._now().isoformat(),
@@ -1187,7 +1220,11 @@ class DosingRunner:
             elif dosing:
                 seen = True
             elif seen:
-                return self._verdict(job, pump, ml, flow, expected, pressed_at, seen, blind, batch)
+                verdict = self._verdict(job, pump, ml, flow, expected, pressed_at, seen, blind, batch)
+                if verdict == "not confirmed":
+                    job.cut_at = now
+                    job.left = self._switch_off([pump["power_entity"]])
+                return verdict
             elif changed is not None and changed >= pressed_at:
                 # It changed since the press and no read saw it dose: a dose too short to catch between
                 # two reads, or a sensor back from unavailable. Only the recorder can tell, and it may
@@ -1195,9 +1232,16 @@ class DosingRunner:
                 verdict = self._verdict(job, pump, ml, flow, expected, pressed_at, seen, blind, batch,
                                         final=now >= confirm_by)
                 if verdict:
+                    if verdict == "not confirmed":
+                        job.cut_at = now
+                        job.left = self._switch_off([pump["power_entity"]])
                     return verdict
             if not seen and now >= confirm_by:
-                return self._verdict(job, pump, ml, flow, expected, pressed_at, seen, blind, batch)
+                verdict = self._verdict(job, pump, ml, flow, expected, pressed_at, seen, blind, batch)
+                if verdict == "not confirmed":
+                    job.cut_at = now
+                    job.left = self._switch_off([pump["power_entity"]])
+                return verdict
             if now >= deadline:
                 job.cut_at = now
                 job.left = self._switch_off([pump["power_entity"]])
@@ -1508,13 +1552,16 @@ class DosingRunner:
 
     def _over(self, job):
         """The overfill guard (Controller._tank_over): the room's mapped tank level reads over its full mark, so the
-        fill valve is not opened, or is closed. False with no level mapped, or when it can't be asked."""
+        fill valve is not opened, or is closed. False with no level mapped; fails closed (True) if the overfill guard
+        raises while a level sensor is mapped."""
         over = getattr(self.c, "_tank_over", None)
-        try:
-            return over is not None and over(job.room) is True
-        except Exception as e:
-            self._log("dosing: the overfill guard could not be read", job.room.slug, e)
+        if over is None:
             return False
+        try:
+            return over(job.room) is True
+        except Exception as e:
+            self._log("dosing: the overfill guard raised an error (failing closed)", job.room.slug, e)
+            return True
 
     def _fill_alert(self, job, title, what):
         self._alert(job.room.slug, "CS-804", title,
@@ -1886,7 +1933,8 @@ class DosingRunner:
             return None
         if not math.isfinite(number):
             return None
-        stamp = _aware(read[2] if len(read) > 2 else None)
+        raw_stamp = getattr(read, "last_reported", None) or (read[2] if len(read) > 2 else None)
+        stamp = _aware(raw_stamp)
         if stamp is None:
             return None
         age = (self._now() - stamp).total_seconds()
@@ -1942,6 +1990,13 @@ class DosingRunner:
         way = watch.read(ph, lo, hi, now)
         if way is None:
             return
+        # Up<->Down oscillation cooldown: do not chase the opposite direction right after a completed correction
+        with self._lock:
+            ph_rec = self._ph_block(room)
+            last_dir, last_done = ph_rec.get("last_dir"), _aware(ph_rec.get("last_done_at"))
+        if last_dir and last_dir != way and last_done is not None:
+            if (self._now() - last_done).total_seconds() < 1800.0:
+                return
         # Locked until a person switches it off or the tank is filled again (PH_LOCK); what can't correct it is said
         # (PH_SETUP, PH_DOSE: _ph_refuse, CS-809); what is in the way is waited out without a word (PH_WAIT).
         ctx = {"config": config, "way": way}
@@ -2027,17 +2082,32 @@ class DosingRunner:
             yield from self._hold(job, held)
             self._close(job, held)
             yield from self._mix(job)
-            before = ph
-            for _ in range(tries):
+            # Re-read pH after waiting in hold + starting mix: if mixing or manual action already
+            # brought pH back into band, do not overdose unnecessarily.
+            fresh = self._ph_reading(room, probe)
+            if fresh is not None:
+                before = fresh
+                if ph_correct.side(fresh, lo, hi) is None:
+                    readings.append(fresh)
+                    outcome = "done"
+            else:
+                before = ph
+            for _ in range(0 if outcome == "done" else tries):
                 self._ph_allowed(job)
                 self._begin(job, "dose")
                 with self._lock:
                     self._live_of(room)["batch"]["pump"] = pump["id"]
+                # Count the dose BEFORE firing so a crash/brownout mid-dose cannot bypass daily_max
+                self._ph_count(room)
                 result = yield from self._dose(job, pump, ml)
                 with self._lock:
                     self._live_of(room)["batch"]["pump"] = None
-                if not result.startswith("refused"):
-                    self._ph_count(room)
+                if result.startswith("refused"):
+                    with self._lock:
+                        b = self._ph_block(room)
+                        if b.get("day") == self._today() and b.get("doses", 0) > 0:
+                            b["doses"] -= 1
+                            self._write()
                 if result != "finished":
                     self._check(job)
                     raise _Ended(f"{pump['name']}: {result}")
@@ -2097,6 +2167,10 @@ class DosingRunner:
             self._add_history(block, entry)
             if outcome != "done":
                 self._ph_block(room)["latch"] = {"at": job.started_at, "why": result, "fill": fill}
+            else:
+                ph_rec = self._ph_block(room)
+                ph_rec["last_dir"] = way
+                ph_rec["last_done_at"] = self._now().isoformat()
             self._write()
         self._log(f"[{room.slug}] dosing: pH correction {result} (pH {shown})")
         self._show(room, config)
@@ -2589,15 +2663,12 @@ class DosingRunner:
         state = self._fetch(entity, quick)[0]
         return None if state is None else str(state)
 
-    def _device(self, entity, quantity, quick=False, keep_unknown=True, pick=None):
+    def _device(self, entity, quantity, quick=False, keep_unknown=False, pick=None):
         """One read of a dosing device's number (a pump's volume or flow, a recipe amount, the mix pump's
         power, a tank probe) through the device-unit table (Controller._canonical) -> (the number in the
-        quantity's canonical unit, mL, mL/s, W, mS/cm or pH, or None; the state as read; its unit). A unit
-        the table does not know, or none, is read in that unit as it always was, never set aside: a dose
-        is refused all the same for an uncalibrated flow, more than max_ml, more than MAX_DOSE_S and a
-        volume that does not read back. `keep_unknown=False` (a tank probe): such a unit is read only
-        while plausible, and a refused one (ppm) not at all. `pick(read)`: the read to use instead of `entity`'s
-        own (a calibrated feed probe, Controller._feed_read)."""
+        quantity's canonical unit, mL, mL/s, W, mS/cm or pH, or None; the state as read; its unit).
+        Unitless legacy entities default to the canonical unit; any explicit non-empty unrecognised unit
+        for volume/flow is refused (fail-closed) rather than risking 30x-3600x dosing overdoses."""
         read = self._fetch(entity, quick)
         read = read if pick is None else pick(read)
         state, unit = read[0], (read[1] or {}).get("unit_of_measurement")
@@ -2608,7 +2679,15 @@ class DosingRunner:
             return None, state, unit
         if not math.isfinite(number):
             return None, state, unit
-        return self.c._canonical(entity, quantity, number, unit, keep_unknown=keep_unknown)[0], state, unit
+        has_unit = bool(str(unit or "").strip())
+        if quantity in ("volume", "flow") and has_unit:
+            value, taken = self.c._canonical(entity, quantity, number, unit, keep_unknown=False)
+            if taken != "recognised":
+                return None, state, unit
+            return value, state, unit
+        # Unitless legacy dosing numbers (volume/flow) keep canonical unit; tank probes use keep_unknown=False
+        allow_unitless = keep_unknown or (quantity in ("volume", "flow") and not has_unit)
+        return self.c._canonical(entity, quantity, number, unit, keep_unknown=allow_unitless)[0], state, unit
 
     def _actuator(self, entity):
         """(on service, off service, on state, off state) for dosing hardware: its domain's row in the
@@ -2691,9 +2770,12 @@ class DosingRunner:
 
     def _set_volume(self, entity, ml):
         """Set a pump's volume number to `ml` mL in the number's own unit (0.1 for 100 mL in L) and read
-        it back -> whether it reads `ml` mL again."""
+        it back -> whether it reads `ml` mL again. Refuses non-empty unrecognised units (fail-closed)."""
         unit = self._device(entity, "volume")[2]
-        per_unit = self.c._canonical(entity, "volume", 1.0, unit, keep_unknown=True)[0]  # mL in one of it
+        has_unit = bool(str(unit or "").strip())
+        per_unit, taken = self.c._canonical(entity, "volume", 1.0, unit, keep_unknown=not has_unit)  # mL in one of it
+        if per_unit is None or per_unit <= 0 or (has_unit and taken != "recognised"):
+            return False
         self._call(_domain(entity), "set_value", entity_id=entity, value=ml if per_unit == 1 else ml / per_unit)
         return self._confirm_value(entity, ml)
 

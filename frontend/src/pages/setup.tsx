@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import {
   Dialog,
   DialogContent,
@@ -39,6 +40,8 @@ import {
   useSizingUnits,
 } from "@/components/zone-sizing";
 import type { Controller } from "@/lib/types";
+import { formatState } from "@/lib/display-units";
+import { useHashFeature } from "@/lib/feature-focus";
 import { roomSlug } from "@/lib/model";
 import { SIZING_UNITS, reviewValue, sizingError } from "@/lib/units";
 import {
@@ -53,6 +56,7 @@ import {
 } from "@/lib/plumbing";
 import { errorText, unreadableState } from "@/lib/utils";
 import { needsWizard } from "@/lib/commissioning";
+import { useNarrow } from "@/lib/use-narrow";
 import type {
   Commissioning,
   SetupCandidate,
@@ -172,7 +176,7 @@ export function MappingPicker({
                   <small>{c.entity_id}</small>
                 </span>
                 <span className="mapping-reading">
-                  {c.state}
+                  {formatState(c.state)}
                   <small>{c.unit || c.domain}</small>
                 </span>
               </button>
@@ -233,6 +237,18 @@ export function Setup({
   const [review, setReview] = useState<"save" | "remove" | null>(null),
     [confirmName, setConfirmName] = useState("");
   const [tab, setTab] = useState<"rooms" | "install">("rooms");
+  const narrow = useNarrow(720);
+  const feature = useHashFeature();
+  const featureSection = (id: string | null): "room" | "settings" =>
+    !id || id === "room_active" ? "room" : "settings";
+  const [section, setSection] = useState<"room" | "hardware" | "zones" | "settings">(() =>
+    featureSection(feature),
+  );
+  useEffect(() => {
+    if (!feature) return;
+    setTab("rooms");
+    setSection(featureSection(feature));
+  }, [feature]);
   const units = useSizingUnits();
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [equipmentDirty, setEquipmentDirty] = useState(false);
@@ -437,11 +453,15 @@ export function Setup({
               ...(asksPlumbing && plumbing ? { plumbing } : {}),
             },
       );
-      setReview(null);
-      await load(result.entry_id);
-      await controller.refresh();
+      const action = review;
+      try {
+        await load(result.entry_id);
+        await controller.refresh();
+      } finally {
+        setReview(null);
+      }
       setNotice(
-        review === "remove"
+        action === "remove"
           ? "Room archived. Its identifiers and stored configuration are retained."
           : "The configuration is saved in Home Assistant. The controller can find and accept it at its next refresh. Keep the kill switch at off until you verify it.",
       );
@@ -585,15 +605,52 @@ export function Setup({
           </Button>
         }
       />
-      {connected && <SupplyEditor key={controller.roomId} controller={controller} onDirtyChange={setSupplyDirty} />}
-      <div className="workspace-tabs" role="tablist" aria-label="Setup view">
-        <button role="tab" aria-selected={tab === "rooms"} onClick={() => setTab("rooms")}>
-          Rooms & mappings
-        </button>
-        <button role="tab" aria-selected={tab === "install"} onClick={() => setTab("install")}>
-          Installation
-        </button>
-      </div>
+      {!narrow && (
+        <div className="workspace-tabs" role="tablist" aria-label="Setup view">
+          <button role="tab" aria-selected={tab === "rooms"} onClick={() => setTab("rooms")}>
+            Rooms &amp; mappings
+          </button>
+          <button role="tab" aria-selected={tab === "install"} onClick={() => setTab("install")}>
+            Installation
+          </button>
+        </div>
+      )}
+      {narrow && (
+        <SegmentedControl
+          className="setup-mobile-sections"
+          data-full=""
+          aria-label="Setup sections"
+          value={tab === "install" ? "install" : section}
+          onValueChange={(next) => {
+            if (!next) return;
+            if (next === "install") {
+              setTab("install");
+            } else {
+              setTab("rooms");
+              setSection(next as "room" | "hardware" | "zones" | "settings");
+            }
+          }}
+        >
+          {(
+            [
+              ["room", "Room"],
+              ["hardware", "Hardware"],
+              ["zones", "Zones"],
+              ["settings", "Settings"],
+              ["install", "Install"],
+            ] as const
+          ).map(([id, label]) => (
+            <SegmentedControlItem key={id} value={id}>
+              {label}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      )}
+      {tab === "rooms" && connected && (
+        <div hidden={narrow && section !== "room"}>
+          <SupplyEditor key={controller.roomId} controller={controller} onDirtyChange={setSupplyDirty} />
+        </div>
+      )}
       {error && (
         <div className="workspace-message error" role="alert">
           {error}
@@ -696,9 +753,10 @@ export function Setup({
                   </Button>
                 </div>
               )}
-              {!isNew && original && needsWizard(original) && (
+              {!isNew && original && needsWizard(original) && (!narrow || section === "room") && (
                 <SetupWizard controller={controller} room={original} onStatus={wizardStatus} />
               )}
+              {(!narrow || section === "room") && (
               <section className="panel workspace-card">
                 <div className="workspace-section-heading">
                   <div>
@@ -770,6 +828,9 @@ export function Setup({
                   </div>
                 )}
               </section>
+              )}
+              {(!narrow || section === "hardware") && (
+              <>
               <section className="panel workspace-card">
                 <div className="workspace-section-heading">
                   <div>
@@ -883,6 +944,9 @@ export function Setup({
                 </div>
               </section>
               <RunoffPanel controller={controller} />
+              </>
+              )}
+              {(!narrow || section === "zones") && (
               <section className="panel workspace-card">
                 <div className="workspace-section-heading">
                   <div>
@@ -1082,6 +1146,7 @@ export function Setup({
                   </details>
                 )}
               </section>
+              )}
               {!!errors.length && (
                 <div className="workspace-message error">
                   <strong>Before saving</strong>
@@ -1092,7 +1157,7 @@ export function Setup({
                   </ul>
                 </div>
               )}
-              {!isNew && draft.active && (
+              {!isNew && draft.active && (!narrow || section === "room") && (
                 <section className="panel workspace-card workspace-section-heading">
                   <div>
                     <h2>
@@ -1122,19 +1187,23 @@ export function Setup({
       )}
       {tab === "rooms" && controller.roomId && (
         <>
-          <section className="panel workspace-card" id="config-room_active">
-            <h2>Room in use</h2>
-            <RoomPower controller={controller} />
-            <h3>All zone switches</h3>
-            <AllZonesSwitch controller={controller} />
-          </section>
-          <ControllerSettings controller={controller} onDirtyChange={setSettingsDirty} />
-          <CanonicalControls
-            controller={controller}
-            owner="equipment"
-            onDirtyChange={setEquipmentDirty}
-          />
-          <HistoryConnection controller={controller} />
+          <div hidden={narrow && section !== "room"}>
+            <section className="panel workspace-card" id="config-room_active">
+              <h2>Room in use</h2>
+              <RoomPower controller={controller} />
+              <h3>All zone switches</h3>
+              <AllZonesSwitch controller={controller} />
+            </section>
+          </div>
+          <div hidden={narrow && section !== "settings"}>
+            <ControllerSettings controller={controller} onDirtyChange={setSettingsDirty} />
+            <CanonicalControls
+              controller={controller}
+              owner="equipment"
+              onDirtyChange={setEquipmentDirty}
+            />
+            <HistoryConnection controller={controller} />
+          </div>
         </>
       )}
       <Dialog
@@ -1230,6 +1299,13 @@ export function Setup({
             </Button>
             <Button
               variant={review === "remove" ? "destructive" : "default"}
+              data-agent-confirm={
+                review === "remove"
+                  ? `Archive room ${draft?.room_name ?? ""}`
+                  : isNew
+                    ? `Create room ${draft?.room_name ?? ""}`
+                    : `Save room configuration for ${draft?.room_name ?? ""}`
+              }
               disabled={
                 busy || !connected || (review === "remove" && confirmName !== draft?.room_name)
               }

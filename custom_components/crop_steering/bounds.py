@@ -88,7 +88,8 @@ def check_held_values(hass: HomeAssistant, entry: ConfigEntry, numbers) -> None:
         bound, value = number.zone_bound, number.native_value
         if bound is None:
             continue
-        number.async_write_ha_state()
+        if getattr(number, "hass", None) is not None:
+            number.async_write_ha_state()
         if value is not None and float(value) > bound:
             outside.append(f"- `{number.entity_id}`: {value:g} (limit {bound:g})")
     _issue(

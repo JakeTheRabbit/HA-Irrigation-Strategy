@@ -131,6 +131,9 @@ async def async_setup_brain(hass, entry):
         by = getattr(user, "name", None)
         return await target.ask(question, call.data.get("zone"), by)
 
+    has_service = getattr(hass.services, "has_service", None)
+    if callable(has_service) and has_service(DOMAIN, SERVICE):
+        return
     hass.services.async_register(
         DOMAIN,
         SERVICE,

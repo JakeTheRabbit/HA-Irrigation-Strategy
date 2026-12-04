@@ -76,8 +76,9 @@ EARLY_S = (
     5.0  # a switch may read on this long before the write (the controller's window)
 )
 LONGEST_S = 4 * 3600.0  # a length over this is not a shot's: the state is not trusted
-ATTEMPTS = (
-    3  # times one shot's switches are sent OFF; then the card stands and a person acts
+ATTEMPTS = 3  # initial back-to-back ticks; thereafter retry on RETRY_EVERY_TICKS backoff while still ON
+RETRY_EVERY_TICKS = (
+    4  # keep retrying every ~2 min after ATTEMPTS so recovered switches still close
 )
 PAUSE_S = (
     1.0  # after the valve, before the main line and the pump, as the controller closes
@@ -87,6 +88,7 @@ ON = ("on", "open")
 HOLD_ON = ("on", "true", "open", "1", "home")  # the controller's ON_STATES
 ISSUE = "shot_left_open"
 CODE = "CS-617"
+STORAGE_VERSION = 1
 
 
 def _length(value) -> bool:
@@ -118,15 +120,22 @@ def plan(hass: HomeAssistant, state) -> tuple[list[str], str] | None:
         return None
     others = [e for e in attrs.get("line_valves") or [] if isinstance(e, str)]
     holds = [e for e in attrs.get("holds") or [] if isinstance(e, str)]
+    opened_map = (
+        attrs.get("opened_at") if isinstance(attrs.get("opened_at"), dict) else {}
+    )
     close: list[str] = []
     for entity_id in order:
         read = hass.states.get(entity_id)
-        if read is not None and read.state in OFF_STATES:
+        if read is not None and str(read.state).lower() in OFF_STATES:
             continue
-        if read is None or read.state not in ON:
+        if read is None or str(read.state).lower() not in ON:
             return close, f"{entity_id} cannot be read"
         since = (read.last_changed - state.last_updated).total_seconds()
-        if not -(opened_s + EARLY_S) <= since <= 0:
+        recorded_ts = opened_map.get(entity_id)
+        matches_recorded = bool(recorded_ts) and read.last_changed.isoformat() == str(
+            recorded_ts
+        )
+        if not (matches_recorded or -(opened_s + EARLY_S) <= since <= 0):
             return close, f"{entity_id} was not switched on by this shot"
         if entity_id != valve and any(_reads_on(hass, other) for other in others):
             return close, "another valve on this line is open"
@@ -188,6 +197,67 @@ class Backstop:
         self.heartbeat_id = f"sensor.{DOMAIN}_{self.prefix}ai_heartbeat"
         self.clock = time.monotonic
         self._acting = False
+        self._store = None
+        self._loaded = False
+        self._restored = None
+        try:
+            from homeassistant.helpers.storage import Store
+
+            self._store = Store(
+                hass, STORAGE_VERSION, f"{DOMAIN}_shot_backstop_{entry.entry_id}"
+            )
+        except Exception:  # noqa: BLE001 - stubbed unit tests without HA storage
+            self._store = None
+
+    async def _persist(self, payload: dict | None) -> None:
+        if self._store is None:
+            return
+        try:
+            await self._store.async_save(payload)
+        except Exception as err:  # noqa: BLE001 - best-effort crash persistence
+            _LOGGER.debug("Shot guard: could not persist in-flight state: %s", err)
+
+    async def _restore_state(self):
+        """Restore a persisted 'open' shot snapshot after a Home Assistant restart when
+        the controller has not yet rewritten sensor.crop_steering_*_shot_in_flight."""
+        if not self._loaded:
+            self._loaded = True
+            if self._store is None:
+                return None
+            try:
+                saved = await self._store.async_load()
+            except Exception:  # noqa: BLE001
+                return None
+            if not isinstance(saved, dict) or saved.get("state") != "open":
+                return None
+            attrs = saved.get("attributes")
+            raw_stamp = str(saved.get("last_updated") or "")
+            try:
+                from datetime import datetime, timezone
+
+                stamp = datetime.fromisoformat(raw_stamp.replace("Z", "+00:00"))
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=timezone.utc)
+            except ValueError:
+                stamp = None
+            if not isinstance(attrs, dict) or stamp is None:
+                return None
+            if (dt_util.utcnow() - stamp).total_seconds() > LONGEST_S:
+                await self._persist(None)
+                return None
+            from types import SimpleNamespace
+
+            self._restored = SimpleNamespace(
+                state="open", attributes=attrs, last_updated=stamp
+            )
+        if self._restored is not None:
+            if (
+                dt_util.utcnow() - self._restored.last_updated
+            ).total_seconds() > LONGEST_S:
+                self._restored = None
+                await self._persist(None)
+                return None
+        return self._restored
 
     def silent(self) -> bool:
         """Whether the controller has stopped reporting: no heartbeat, one that says "stopped", or
@@ -205,13 +275,28 @@ class Backstop:
             return
         silent = self.silent()
         state = self.hass.states.get(self.entity_id)
+        if state is not None:
+            self._restored = None
+        else:
+            state = await self._restore_state()
         if state is None or state.state != "open":
-            self.memory.clear()
+            if self.memory:
+                self.memory.clear()
+                await self._persist(None)
             return
         shot = f"{state.attributes.get('started')} {state.last_updated.isoformat()}"
         if self.memory.get("shot") != shot:
             self.memory.clear()
-            self.memory.update(shot=shot, seen=self.clock(), tries=0, said=False)
+            self.memory.update(
+                shot=shot, seen=self.clock(), tries=0, backoff=0, said=False
+            )
+            await self._persist(
+                {
+                    "state": "open",
+                    "attributes": dict(state.attributes),
+                    "last_updated": state.last_updated.isoformat(),
+                }
+            )
         found = plan(self.hass, state)
         if not found:
             return
@@ -219,7 +304,7 @@ class Backstop:
             return
         close, left = found
         valve = self.hass.states.get(state.attributes.get("valve") or "")
-        valve_off = valve is not None and valve.state in OFF_STATES
+        valve_off = valve is not None and str(valve.state).lower() in OFF_STATES
         if valve_off and not silent:
             # Only a pump or a main line is on, behind the shot's closed valve, and the controller
             # reports: it is using them, or will say "idle" when its pass is over.
@@ -237,7 +322,13 @@ class Backstop:
                 self._report(state, [], [], left)
             return
         if self.memory["tries"] >= ATTEMPTS:
-            return
+            # Never permanently abandon a stuck-ON valve: continue retrying on bounded backoff
+            # so hardware that reconnects after a transient outage is still closed.
+            backoff = self.memory.get("backoff", 0) + 1
+            if backoff < RETRY_EVERY_TICKS:
+                self.memory["backoff"] = backoff
+                return
+            self.memory["backoff"] = 0
         self.memory["tries"] += 1
         self._acting = True
         try:

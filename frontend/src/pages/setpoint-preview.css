@@ -12,11 +12,61 @@
   top: 16px;
 }
 .setpoint-preview-context {
+  display: none;
+}
+.planning-curve .panel-heading {
+  display: none;
+}
+.planning-curve .planning-hmi {
+  padding: 16px 18px 10px;
+  display: grid;
+  gap: 10px;
+}
+.planning-curve .planning-legend {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 8px;
+  padding: 0 18px 8px;
+}
+/* Transform the 4 noisy slider-track gauges into crisp minimal KPI tiles matching Overview. */
+.planning-recorded .hmi-gauges {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.planning-recorded .hmi-gauge {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--muted);
+}
+.planning-recorded .hmi-gauge-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.planning-recorded .hmi-gauge-label {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.planning-recorded .hmi-gauge-value {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.planning-recorded .target-track,
+.planning-recorded .hmi-gauge-foot,
+.planning-recorded .hmi-gauge-marks {
+  display: none;
+}
+@media (max-width: 720px) {
+  .planning-recorded .hmi-gauges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .setpoint-preview-context strong {
   display: block;
@@ -36,8 +86,8 @@
 
 .setpoint-preview-note {
   color: var(--muted-foreground);
-  font-size: var(--text-xs);
-  line-height: 1.5;
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
   margin: 12px 0;
 }
 .setpoint-preview-zone {
@@ -86,4 +136,15 @@
   .setpoint-preview-context strong {
     font-size: var(--text-xs);
   }
+}
+/* Calm drag handles on the setpoint preview until hovered, focused or edited. */
+.planning-handle {
+  opacity: 0.72;
+  transition: opacity 0.14s ease, stroke-width 0.14s ease;
+}
+.planning-handle:hover,
+.planning-handle:focus-visible {
+  opacity: 1;
+  stroke: var(--primary);
+  stroke-width: 2.75;
 }

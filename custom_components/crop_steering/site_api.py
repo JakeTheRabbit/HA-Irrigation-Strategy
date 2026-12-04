@@ -1010,16 +1010,21 @@ class RuleEvaluator:
                 no_attributes=not stock,
             )
         )
-        return series(rule, found, entities, start, now)
+        return await self.hass.async_add_executor_job(
+            series, rule, found, entities, start, now
+        )
 
     async def replay(self, rule, hours) -> dict:
         samples = await self.history(rule, hours)
-        return alert_rules.replay(
-            samples,
-            rule,
-            self.lights(rule["room_id"]),
-            hours=hours,
-            end=self._now(),
+        return await self.hass.async_add_executor_job(
+            functools.partial(
+                alert_rules.replay,
+                samples,
+                rule,
+                self.lights(rule["room_id"]),
+                hours=hours,
+                end=self._now(),
+            )
         )
 
 

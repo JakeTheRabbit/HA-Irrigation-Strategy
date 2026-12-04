@@ -1,6 +1,6 @@
 import { formatVolume } from "./display-units";
 import { pickKey } from "./facility";
-import type { TimelineBlock as ApiBlock, TimelineGetData } from "./parity-types";
+import type { TimelineBlock as ApiBlock, TimelineBlockKind, TimelineGetData } from "./parity-types";
 import { clock } from "./time";
 
 /** The ShotTimeline's model: timeline_get folded into rows (a room row, then one per zone) of
@@ -9,6 +9,7 @@ import { clock } from "./time";
 export type BlockGlyph = "done" | "planned" | "expected" | "failed" | "warning" | "queued";
 export interface TimelineBlock {
   id: string;
+  kind: TimelineBlockKind;
   glyph: BlockGlyph;
   start: number;
   end: number;
@@ -73,13 +74,16 @@ export function toTimelineRows(
   return data.rooms.flatMap((room) => {
     const meta = rooms.find((r) => r.id === room.room_id);
     const lights = room.lights.map((l) => ({ on: Date.parse(l.on), off: Date.parse(l.off) }));
-    const zones = room.rows.map(({ zone, blocks: raw }): TimelineRow => {
+    // A room-wide shot comes as zone null; row zone null means the room's own header, so it is zone 0 here.
+    const zones = room.rows.map(({ zone: given, blocks: raw }): TimelineRow => {
+      const zone = given ?? 0;
       const plants = plantsByZone[pickKey(room.room_id, zone)];
       const blocks = raw
         .map((b): TimelineBlock => {
           const water = b.metered_l ?? b.litres;
           return {
             id: b.id,
+            kind: b.kind,
             glyph: glyphOf(b),
             start: Date.parse(b.start),
             end: Date.parse(b.end ?? b.start),
@@ -110,7 +114,7 @@ export function toTimelineRows(
         key: pickKey(room.room_id, zone),
         roomId: room.room_id,
         zone,
-        label: `Zone ${zone}`,
+        label: zone === 0 ? "Whole room" : `Zone ${zone}`,
         sublabel: phase ?? "",
         blocks,
         lights,

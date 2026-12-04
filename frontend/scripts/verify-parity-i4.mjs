@@ -24,6 +24,7 @@
  * Also writes full-page light and dark screenshots of each run beside the harness's own. */
 import assert from "node:assert/strict";
 import { runParity } from "./parity-harness.mjs";
+import { pickRoom } from "./v2-nav.mjs";
 
 const out = (name) =>
   new URL(`../../output/playwright/parity/${name}`, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -83,6 +84,9 @@ await runParity({
 
     // One typed balance: a one-edit draft, then discarded.
     await openTab("Steering balance");
+    if (phone && (await main.locator("[data-plan-grid-toggle]").count()) > 0) {
+      await main.locator("[data-plan-grid-toggle]").click();
+    }
     const cell = main.getByRole("textbox", { name: "Zone 1, week 2, steering balance percent generative" });
     await cell.fill("81");
     await cell.press("Enter");
@@ -162,7 +166,7 @@ await runParity({
 
     // From Room B to Room A: Room B has no timer programs.
     if (!phone) {
-      await page.locator('aside.desktop-sidebar .room-tree [data-room="room:room_b_"] .room-tree-row').first().click();
+      await pickRoom(page, "room:room_b_");
       await main.getByRole("heading", { level: 2, name: "Room B grow plan", exact: true }).waitFor();
       await pick("room:", "room:room_b_");
       const fromB = main.locator(".presets-panel").getByRole("region", { name: "Review and apply" });

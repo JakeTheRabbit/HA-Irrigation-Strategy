@@ -46,7 +46,7 @@ await runParity({
     pinned.setHours(14, 10, 0, 0);
     await page.clock.setFixedTime(pinned);
     await page.goto(page.url());
-    await page.getByRole("heading", { level: 1, name: "Prime & calibrate a pump" }).waitFor();
+    await page.getByRole("heading", { level: 1, name: /^Pump calibration|^Prime & calibrate a pump/ }).waitFor();
     region("title");
 
     if (backend === "3.17") {

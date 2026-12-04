@@ -223,13 +223,16 @@ def test_a_volume_number_that_does_not_read_back_in_its_unit_is_refused(rig):
     assert ("press", "button.balance_start") not in r.actions()
 
 
-def test_an_unknown_unit_is_read_as_before_and_said_once(rig, capsys):
+def test_an_unknown_unit_is_refused_fail_closed(rig, capsys):
+    """Explicit non-empty unrecognised flow/volume units must be refused (fail-closed)
+    rather than silently treated as mL/s or mL (which causes 30x-3600x overdoses)."""
     r = rig({"number.balance_flow": ("10", {"unit_of_measurement": "drops"})})
     r.config()
     for _ in range(2):
-        assert r.runner._dose_check(BALANCE, 50) == (None, 10.0)
+        why, flow = r.runner._dose_check(BALANCE, 50)
+        assert why is not None and flow is None
     said = [line for line in capsys.readouterr().out.splitlines() if "number.balance_flow" in line]
-    assert len(said) == 1 and "'drops'" in said[0] and "as it always was" in said[0]
+    assert len(said) == 1 and "'drops'" in said[0]
 
 
 # ------------------------------------------------------------------ actuators

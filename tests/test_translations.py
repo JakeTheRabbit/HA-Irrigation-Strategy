@@ -178,7 +178,11 @@ def test_a_field_nothing_reads_does_not_promise_that_something_will():
     # The room climate sensors are read now (the engine descriptor, for the dashboard's history
     # chart, and the controller's opt-in water-and-VPD record) and never water: their tooltips say so.
     for key in ("temperature_sensor", "humidity_sensor", "vpd_sensor"):
-        assert _runtime_consumers(key) == ["controller.py", "room.py"], key
+        assert _runtime_consumers(key) == [
+            "controller.py",
+            "controller_state.py",
+            "room.py",
+        ], key
         for flow, step in (("config", "hardware"), ("options", "edit_zones_map")):
             tooltip = strings[flow]["step"][step]["data_description"][key]
             assert "history chart" in tooltip and "never waters from" in tooltip

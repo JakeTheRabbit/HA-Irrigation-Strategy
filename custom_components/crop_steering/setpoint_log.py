@@ -136,36 +136,47 @@ class SetpointLog:
         if same:
             del self._claims[data["entity_id"]]
 
-    async def who(self, entity_id, value, context):
-        """-> (who, the expiry the controller named with its write, or None)."""
+    async def _who_with_meta(self, entity_id, value, context):
+        """Return (who, expires, reason, expected, ledger_id) atomically without racing on instance dicts."""
         claim = self._claims.pop(entity_id, None)
         if (
             claim is not None
             and abs(claim[0] - float(value)) < 1e-6
             and time.monotonic() - claim[2] <= CLAIM_S
         ):
-            if claim[4] or claim[5]:
-                self._reasons[entity_id] = (claim[4], claim[5])
-            if claim[7]:
-                self._ledger_ids[entity_id] = claim[7]
-            return claim[1], claim[3]
+            return claim[1], claim[3], claim[4], claim[5], claim[7]
         user_id = getattr(context, "user_id", None)
         user = await self.hass.auth.async_get_user(user_id) if user_id else None
         return (
-            "operator"
-            if user is not None and not user.system_generated
-            else "home_assistant"
-        ), None
+            (
+                "operator"
+                if user is not None and not user.system_generated
+                else "home_assistant"
+            ),
+            None,
+            None,
+            None,
+            None,
+        )
+
+    async def who(self, entity_id, value, context):
+        """-> (who, the expiry the controller named with its write, or None)."""
+        who, expires, reason, expected, ledger_id = await self._who_with_meta(
+            entity_id, value, context
+        )
+        if reason or expected:
+            self._reasons[entity_id] = (reason, expected)
+        if ledger_id:
+            self._ledger_ids[entity_id] = ledger_id
+        return who, expires
 
     async def record(self, entity_id, field, zone, old, new, context):
         """Append one change -> (who, expires) as who(). A log that could not be loaded is never overwritten."""
         from homeassistant.util import dt as dt_util
 
-        self._reasons.pop(entity_id, None)
-        self._ledger_ids.pop(entity_id, None)
-        who, expires = await self.who(entity_id, new, context)
-        reason, expected = self._reasons.pop(entity_id, None) or (None, None)
-        ledger_id = self._ledger_ids.pop(entity_id, None)
+        who, expires, reason, expected, ledger_id = await self._who_with_meta(
+            entity_id, new, context
+        )
         if self.error is not None or old == new:
             return who, expires
         row = {
@@ -321,6 +332,9 @@ async def async_setup_setpoint_log(hass, entry):
         if change is not None:
             hass.async_create_task(log.journal_toggle(change, event.context))
 
+    # Listen directly on EVENT_STATE_CHANGED (not async_track_state_change_event) so `changed`
+    # runs synchronously on every supported HA version (including 2024.10.0) while `log.quiet`
+    # still holds `history_revert`'s context id.
     entry.async_on_unload(hass.bus.async_listen(EVENT_STATE_CHANGED, changed))
 
     async def handle(call):
@@ -332,13 +346,15 @@ async def async_setup_setpoint_log(hass, entry):
             raise HomeAssistantError("Setpoint change log room is unknown or ambiguous")
         return matches[0].response()
 
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE,
-        wrap(handle),
-        schema=vol.Schema(fields({vol.Required("room_id"): str})),
-        supports_response=SupportsResponse.ONLY,
-    )
+    has_service = getattr(hass.services, "has_service", None)
+    if not (callable(has_service) and has_service(DOMAIN, SERVICE)):
+        hass.services.async_register(
+            DOMAIN,
+            SERVICE,
+            wrap(handle),
+            schema=vol.Schema(fields({vol.Required("room_id"): str})),
+            supports_response=SupportsResponse.ONLY,
+        )
 
 
 async def async_unload_setpoint_log(hass, entry):

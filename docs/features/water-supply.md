@@ -19,8 +19,8 @@ Safety-critical points:
 
 ## Getting there
 
-- Dashboard: **Equipment › Setup: pumps & valves** (route `#/equipment/setup`). The supply editor is the
-  "Setup: pumps & valves" part of the page, one room at a time.
+- Dashboard: **Hardware › Setup & supply** (route `#/equipment/setup`). The supply editor is the
+  "Setup & supply" part of the page, one room at a time.
 - Services: `crop_steering.supply_get` (no permission check) and `crop_steering.supply_save` (a Home
   Assistant administrator when a user calls it; an automation or script with no user can call it too).
 - Sensor: `sensor.crop_steering_supply_config`, the copy the controller reads.
@@ -97,14 +97,14 @@ a time it still waters, and CS-214 warns about it.
 
 ## Setting up a supply
 
-![Equipment › Setup: pumps & valves, with the pump supply](../screens/setup-pumps-valves-desktop-light.png)
+![Hardware › Setup & supply, with the pump supply](../screens/setup-pumps-valves-desktop-light.png)
 
 1. In each room's setup, map the pump (`pump_switch`) and set each zone's plant count, drippers per
    plant and dripper flow. Until the pump is mapped the editor says "This room has no pump mapped. Map Room pump
    under Rooms & mappings below."
 2. Measure the pump's output in L/h (or gal/h when the dashboard's volume unit is gallons; it is stored
    as L/h).
-3. Open **Equipment › Setup: pumps & valves**, pick the room, enter **Max flow** and **Max zones at once**
+3. Open **Hardware › Setup & supply**, pick the room, enter **Max flow** and **Max zones at once**
    (1 if unsure).
 4. Give zones that must never run together the same exclusive group.
 5. Review the changes and the capacity check, then apply. The page saves the supply first, then the
@@ -209,7 +209,7 @@ When a zone waters after others in the same pass, it **waited**. That wait is:
   and `guard`: `pump_capacity` (the pump could not take one more zone, or simply feeds one at a time)
   or `exclusive_group` (a zone of its group went first). Recorded only: the zone waters either way.
 - carried on the shot as `pump_wait_s` (seconds from asked to started) in `shot.started`.
-- shown on **Irrigation › Timeline** as a **Waiting for pump** marker, with the wait on the shot block.
+- shown on **Watering › Timeline** as a **Waiting for pump** marker, with the wait on the shot block.
 
 Two more states are written at the end of each pass (never before a pump opens, so nothing slows a shot):
 
@@ -267,7 +267,7 @@ and at the end of the room's pass `sensor.crop_steering_<prefix>zone_<n>_flow_ra
   the meter).
 - Attributes: `commanded_l`, `metered_l`, `intent_id` of the shot.
 
-The metered litres also appear on the shot's block on **Irrigation › Timeline** next to the commanded
+The metered litres also appear on the shot's block on **Watering › Timeline** next to the commanded
 litres. A threshold alert rule can watch this sensor (source `zone.flow_ratio`, shown in percent).
 
 **CS-318** (*Warning*, **Hardware lockouts**): "The flow meter saw 1.60 L of the 2.40 L that the

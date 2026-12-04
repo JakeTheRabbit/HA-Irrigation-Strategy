@@ -494,6 +494,7 @@ export function previewRows(
       const stopped = blocked.has(s);
       return {
         id: `${zone}:${s.at}`,
+        kind: stopped ? "held" : wait ? "queued" : "planned",
         glyph: stopped ? "failed" : wait ? "queued" : "planned",
         start,
         end: start + s.duration_s * 1000,

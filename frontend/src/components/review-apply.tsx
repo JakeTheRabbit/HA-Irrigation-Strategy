@@ -286,7 +286,12 @@ export function ReviewApplyView(
     blocked ? (
       <span className="review-apply-blocked">Fix the red check to apply</span>
     ) : (
-      <Button onClick={props.onApply} disabled={busy} className={state.phase === "sending" ? "is-sending" : undefined}>
+      <Button
+        onClick={props.onApply}
+        disabled={busy}
+        data-agent-confirm={props.applyLabel ?? `Apply ${plural(n, "change")}`}
+        className={state.phase === "sending" ? "is-sending" : undefined}
+      >
         {state.phase === "sending" ? "Sending…" : (props.applyLabel ?? `Apply ${plural(n, "change")}`)}
       </Button>
     )

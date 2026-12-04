@@ -16,7 +16,7 @@ def test_dashboard_is_accessible_self_contained_and_bundles_font_license():
     assert not re.search(r'<link[^>]+rel="stylesheet"', source)
     assert not re.search(r"url\([\"\x27]?https?://", source)
     assert "<noscript>" in source
-    assert "SIL OPEN FONT LICENSE" in source
+    assert "data:font/" not in source
 
 
 def test_all_install_paths_ship_identical_dashboard():

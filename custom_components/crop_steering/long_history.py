@@ -342,13 +342,14 @@ async def async_setup_long_history(hass, entry):
     from .api_v2 import fields, wrap
 
     manager = LongHistory(hass, entry)
+    manager.load_error = None
     stored = await manager.store.async_load()
     if isinstance(stored, dict):
         try:
             manager.config = connection(stored.get("connection", {}))
             manager.revision = max(0, int(stored.get("revision", 0)))
-        except (ValueError, TypeError, OverflowError):
-            pass  # Corrupt optional configuration cannot stop irrigation or old installations.
+        except (ValueError, TypeError, OverflowError) as err:
+            manager.load_error = f"Stored history connection could not be read: {err}"
     hass.data.setdefault(DOMAIN, {}).setdefault("_long_history", {})[
         entry.entry_id
     ] = manager
@@ -374,6 +375,10 @@ async def async_setup_long_history(hass, entry):
                 if call.service == "history_connection_get":
                     return target.public()
                 if call.service == "history_connection_save":
+                    if getattr(target, "load_error", None):
+                        raise HomeAssistantError(
+                            "Stored history connection is unreadable; refusing to overwrite it"
+                        )
                     if call.data["expected_revision"] != target.revision:
                         raise StaleRevision(
                             "History connection changed elsewhere; reload",
@@ -414,6 +419,8 @@ async def async_setup_long_history(hass, entry):
                 return await target.query(
                     target.config, ids, call.data["start"], call.data["end"]
                 )
+        except StaleRevision as err:
+            raise HomeAssistantError(str(err)) from err
         except (
             ValueError,
             TypeError,

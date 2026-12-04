@@ -336,7 +336,11 @@ def engine_facts(doc, paths):
                       + " (thresholds: >1.5 x2.0, >1.2 x1.5, >1.0 x1.2, <0.8 x0.7, <0.5 x0.5, else x1).")
     ec_adjust_ok = [m for _, m in adj] == [0.5, 0.7, 1.0, 1.2, 1.5, 2.0]
 
-    ctrl = Path(paths["controller"]).read_text(encoding="utf-8")
+    ctrl_dir = Path(paths["controller"]).parent
+    ctrl = "\n".join(
+        p.read_text(encoding="utf-8").replace("_C.", "")
+        for p in sorted(ctrl_dir.glob("controller*.py"))
+    )
     auto = Path(paths["auto"]).read_text(encoding="utf-8")
     bridge = Path(paths["bridge"]).read_text(encoding="utf-8")
     # The Auto Setpoints learner: the controller's _follow_fc and the learner's wanted(), checked in their own source.

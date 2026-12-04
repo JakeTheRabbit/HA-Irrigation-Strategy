@@ -13,20 +13,34 @@
   margin-bottom: 0;
   padding-bottom: 6px;
 }
-.targets-panel .panel-heading {
-  padding-bottom: 8px;
+/* Strip prose walls, column headers, duplicate spinbox handles, and secondary file buttons so the curve and targets stay ultra-clean. */
+.targets-not-sent,
+.targets-consequence,
+.targets-panel .panel-heading,
+.targets-table thead,
+.irrigation-canvas .target-handles,
+.irrigation-editor-actions .heading-actions > button,
+.irrigation-editor-actions .heading-actions > .info-tip-trigger {
+  display: none;
 }
-.targets-panel .auto-chip {
-  margin-top: 8px;
+.irrigation-editor-actions {
+  margin: 0 0 10px;
+}
+.irrigation-editor-actions .heading-actions {
+  gap: 8px;
+}
+.targets-panel {
+  padding-top: 14px;
 }
 .targets-choice {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
+  justify-content: space-between;
   gap: 8px 12px;
-  margin: 0 20px 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
+  margin: 0 18px 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
   background: var(--muted);
   font-size: var(--text-sm);
 }
@@ -49,8 +63,8 @@
   flex-basis: 100%;
   margin: 0;
   color: var(--muted-foreground);
-  font-size: var(--text-xs);
-  line-height: 1.5;
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
 }
 .targets-table thead th {
   padding-top: 2px;
@@ -153,6 +167,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
+.targets-afternoon h2,
 .targets-afternoon h3 {
   margin: 0 0 8px;
   font-size: var(--text-base);
@@ -207,6 +222,7 @@
 .targets-review[data-pending] .review-apply {
   box-shadow: 0 5px 25px rgb(20 45 30 / 12%);
 }
+.targets-rest h2,
 .targets-rest h3 {
   padding: 12px 20px 4px;
   font-size: var(--text-sm);
@@ -257,7 +273,8 @@
   .targets-review[data-pending] {
     bottom: 76px;
   }
-  .targets-rest h3 {
+  .targets-rest h2,
+.targets-rest h3 {
     padding-left: 14px;
     padding-right: 14px;
   }
@@ -267,4 +284,83 @@
 }
 .targets-unavailable {
   margin: 0 20px 10px;
+}
+
+/* Mobile collapsible curve preview toggle & phase filter chips. */
+.targets-curve-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+}
+.targets-curve-toggle > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.targets-curve-toggle strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.targets-curve-toggle small {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.targets-curve-toggle > svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+.targets-phase-filter {
+  padding: 0 20px 10px;
+}
+@media (max-width: 720px) {
+  /* Strip desktop boilerplate prose & Export/Import file tools on phones so editable targets appear immediately on Screen 1. */
+  .targets-not-sent,
+  .targets-consequence,
+  .targets-panel .panel-heading,
+  .irrigation-workspace .workspace-heading .heading-actions > button,
+  .irrigation-workspace .workspace-heading .heading-actions > .info-tip-trigger {
+    display: none;
+  }
+  .irrigation-workspace .workspace-heading {
+    margin: 2px 0 6px;
+  }
+  .targets-panel {
+    padding-top: 12px;
+  }
+  .targets-choice {
+    margin: 0 14px 10px;
+    padding: 8px 12px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    border-radius: 12px;
+  }
+  .targets-choice select {
+    min-height: 38px;
+    flex: 0 1 160px;
+    border-radius: 10px;
+  }
+  .targets-phase-filter {
+    padding: 0 14px 10px;
+  }
+  .targets-curve-toggle {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 14px;
+    box-shadow: var(--card-shadow);
+  }
+  .target-handle-arrows button {
+    width: 40px;
+    height: 32px;
+  }
 }

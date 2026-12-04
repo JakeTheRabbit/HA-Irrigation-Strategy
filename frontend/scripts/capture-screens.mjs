@@ -86,7 +86,7 @@ try {
     await page.clock.setFixedTime(PINNED);
     const open = async (route) => {
       await page.goto(`${origin}/dashboard.html?demo=1#${route}`);
-      await page.locator("main h1").first().waitFor();
+      await page.locator("main > *").first().waitFor({ state: "attached" });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(1000);
       await page.evaluate(() => {

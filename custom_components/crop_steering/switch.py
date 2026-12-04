@@ -417,21 +417,30 @@ class CropSteeringSwitch(SwitchEntity, RestoreEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn on directly; a manual hold stays on until explicitly cleared."""
-        if self.entity_description.key == "manual_hardware_enabled":
-            from .admin import async_require_admin
+        from .admin import async_require_entity_admin
 
-            context = self._context
-            if context is not None:
-                await async_require_admin(
-                    self.hass, context_call(context), self.entity_id
-                )
+        await async_require_entity_admin(
+            self.hass, getattr(self, "_context", None), self.entity_id
+        )
         self._cancel_override_timer()
         self._override_deadline = None
         self._attr_is_on = True
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        """Clear the switch and any requested timeout."""
+        """Clear the switch and any requested timeout. Turning OFF engine_enabled (the kill switch)
+        or manual_hardware_enabled (hiding manual hardware controls) is allowed for any signed-in
+        user as a safe shutoff; all other switches require admin.
+        """
+        if self.entity_description.key not in (
+            "engine_enabled",
+            "manual_hardware_enabled",
+        ):
+            from .admin import async_require_entity_admin
+
+            await async_require_entity_admin(
+                self.hass, getattr(self, "_context", None), self.entity_id
+            )
         self._cancel_override_timer()
         self._override_deadline = None
         self._attr_is_on = False

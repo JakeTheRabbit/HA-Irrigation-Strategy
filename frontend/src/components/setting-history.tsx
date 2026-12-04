@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Clock3 } from "lucide-react";
-import { Popover } from "radix-ui";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { changeWords, changesHash, fromSetpointLog, toEntries, type ChangeEntry, type SetpointLogRow } from "@/lib/changes";
 import { pickKey } from "@/lib/facility";
 import { callV2 } from "@/lib/parity-api";
@@ -60,45 +60,43 @@ export function SettingHistory({ controller, entityId }: { controller: Controlle
   }
   const room = setting.zone === null ? controller.roomId : pickKey(controller.roomId, setting.zone);
   return (
-    <Popover.Root onOpenChange={(open) => open && void load()}>
-      <Popover.Trigger asChild>
+    <Popover onOpenChange={(open) => open && void load()}>
+      <PopoverTrigger asChild>
         <button type="button" className="setting-help-trigger setting-history-trigger" aria-label={`Changes to ${label}`} data-setting-history>
           <Clock3 size={15} aria-hidden="true" />
         </button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content className="setting-help setting-history" aria-label={`Changes to ${label}`} side="bottom" align="start" sideOffset={6} collisionPadding={12}>
-          <div className="setting-help-head">
-            <strong>{label}</strong>
-            <span className="muted small">last {DAYS} days</span>
-          </div>
-          {loaded.state === "loading" ? (
-            <p className="muted">Reading…</p>
-          ) : loaded.state === "error" ? (
-            <p role="alert">{loaded.message}</p>
-          ) : loaded.entries.length ? (
-            <ol className="setting-history-list">
-              {loaded.entries.map((entry) => (
-                <li key={entry.id}>
-                  <span className="setting-history-when">
-                    <time dateTime={new Date(entry.at).toISOString()}>
-                      {dayLabel(entry.at, controller.timeZone)} {clock(entry.at, controller.timeZone)}
-                    </time>{" "}
-                    · {entry.chip}
-                  </span>
-                  <span>
-                    {entry.before && <s>{entry.before}</s>} → <b>{entry.after}</b>
-                  </span>
-                  {entry.reason && <span className="muted">{entry.reason}</span>}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="muted">No changes to this setting in the last {DAYS} days.</p>
-          )}
-          <a href={changesHash({ since: "", room, kind: "setpoint" })}>All changes on History › Changes</a>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverTrigger>
+      <PopoverContent className="setting-help setting-history" aria-label={`Changes to ${label}`} side="bottom" align="start" sideOffset={6} collisionPadding={12}>
+        <div className="setting-help-head">
+          <strong>{label}</strong>
+          <span className="muted small">last {DAYS} days</span>
+        </div>
+        {loaded.state === "loading" ? (
+          <p className="muted">Reading…</p>
+        ) : loaded.state === "error" ? (
+          <p role="alert">{loaded.message}</p>
+        ) : loaded.entries.length ? (
+          <ol className="setting-history-list">
+            {loaded.entries.map((entry) => (
+              <li key={entry.id}>
+                <span className="setting-history-when">
+                  <time dateTime={new Date(entry.at).toISOString()}>
+                    {dayLabel(entry.at, controller.timeZone)} {clock(entry.at, controller.timeZone)}
+                  </time>{" "}
+                  · {entry.chip}
+                </span>
+                <span>
+                  {entry.before && <s>{entry.before}</s>} → <b>{entry.after}</b>
+                </span>
+                {entry.reason && <span className="muted">{entry.reason}</span>}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="muted">No changes to this setting in the last {DAYS} days.</p>
+        )}
+        <a href={changesHash({ since: "", room, kind: "setpoint" })}>All changes on History › Changes</a>
+      </PopoverContent>
+    </Popover>
   );
 }

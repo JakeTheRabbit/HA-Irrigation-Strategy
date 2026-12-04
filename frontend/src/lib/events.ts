@@ -26,6 +26,8 @@ export function mergeEvents(ring: readonly CsEvent[], events: readonly CsEvent[]
 
 function withTimeout<T>(request: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // Prevent unhandled rejection if the underlying request rejects after timeout wins the race.
+  request.catch(() => {});
   return Promise.race([
     request,
     new Promise<never>((_, reject) => {

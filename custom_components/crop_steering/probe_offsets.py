@@ -33,6 +33,13 @@ CURVES = {
     "generic_soilless": (-4.14733, 2.616006, -0.033715),
     "generic_rockwool": (7.46991, 1.501645, -0.00985),
 }
+# Upper fitted permittivity domain for each quadratic: above this bound the downward-opening
+# parabola would eventually invert and report saturated media as "dry", triggering a P3 flood loop.
+# Above the upper bound we continue monotonically along the positive tangent, clamped to <= 100%.
+CURVE_MAX_RAW = {
+    "generic_soilless": 30.0,
+    "generic_rockwool": 60.0,
+}
 CURVE_WARNING = (
     "Generic approximation (Topp 1980 mineral-soil fit) \u2014 not a substrate calibration; "
     "match a handheld after choosing."
@@ -51,14 +58,24 @@ def is_permittivity(unit) -> bool:
 
 def apply(raw: float, offset: float = 0.0, curve: str | None = None) -> float:
     """The probe's reading under its offset and curve. `raw` is what the probe reports (percent when
-    there is no curve)."""
+    there is no curve). Permittivity quadratics never invert downward above their fitted range.
+    """
     if curve is None:
         return raw + offset
     try:
         a, b, c = CURVES[curve]
     except KeyError:
         raise ValueError(f"Unknown curve {curve!r}") from None
-    return a + b * raw + c * raw * raw + offset
+    max_raw = CURVE_MAX_RAW.get(curve)
+    if max_raw is None and c < 0:
+        max_raw = -b / (2.0 * c)
+    if max_raw is not None and raw > max_raw:
+        at_hi = a + b * max_raw + c * max_raw * max_raw
+        slope = max(0.0, b + 2.0 * c * max_raw)
+        base = min(100.0, at_hi + slope * (raw - max_raw))
+    else:
+        base = a + b * raw + c * raw * raw
+    return base + offset
 
 
 def read(raw: float, unit, offset: float, curve: str | None, source=None):

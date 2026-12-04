@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, Download, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Empty, number, type Page } from "@/components/dashboard";
 import { WorkspaceHeading } from "@/components/irrigation-workspace";
 import { CanonicalControls } from "@/components/canonical-controls";
@@ -48,6 +49,7 @@ import {
   targetsFileName,
   type LoadedTargets,
 } from "@/lib/targets-file";
+import { useNarrow } from "@/lib/use-narrow";
 import "./setpoint-preview.css";
 import "./targets.css";
 
@@ -89,6 +91,7 @@ export function Strategy({
   embedded = false,
   active = true,
   renderCurve,
+  renderActions,
   renderReview,
   onCanonicalDirtyChange,
 }: {
@@ -99,6 +102,7 @@ export function Strategy({
   embedded?: boolean;
   active?: boolean;
   renderCurve?: (curve: ReactNode) => ReactNode;
+  renderActions?: (actions: ReactNode) => ReactNode;
   /** Where the Review & apply bar goes: under the canvas and the table together, in Irrigation. */
   renderReview?: (bar: ReactNode) => ReactNode;
   onCanonicalDirtyChange?: (dirty: boolean) => void;
@@ -111,6 +115,9 @@ export function Strategy({
   // The last apply, for its Undo.
   const [last, setLast] = useState<LastApply | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const narrow = useNarrow(720);
+  const [showMobileCurve, setShowMobileCurve] = useState(false);
+  const [phaseFilter, setPhaseFilter] = useState<string>("all");
   const [roomPreviewZone, setRoomPreviewZone] = useState(room.zones[0]?.id);
   // What the last targets file loaded into the draft, or why it could not be read.
   const [loaded, setLoaded] = useState<{ from: string; result: LoadedTargets } | null>(null);
@@ -498,10 +505,10 @@ export function Strategy({
   const day =
     span && water ? (
       <section className="targets-afternoon" aria-labelledby="targets-afternoon-title">
-        <h3 id="targets-afternoon-title">
+        <h2 id="targets-afternoon-title">
           {windowTitle(span, controller.timeZone)}, {clock(span.from, controller.timeZone)}–
           {clock(span.to, controller.timeZone)}
-        </h3>
+        </h2>
         <dl>
           <div data-afternoon="saved">
             <dt>{projected ? "Saved" : "Saved (estimated)"}</dt>
@@ -548,32 +555,67 @@ export function Strategy({
       />
     </div>
   );
-  const curve = (
-    <aside
-      className={`setpoint-preview ${expanded ? "is-expanded" : ""}`}
-      aria-label="Setpoint preview"
-    >
-      <div className="setpoint-preview-context">
-        <div>
-          <strong>
-            {room.room.name} · {room.zones.find((z) => z.id === previewZoneId)?.name ?? "No zone"}
-          </strong>
-          <span>
-            {preview.readOnly
-              ? "Armed grow plan · read only"
-              : `${preview.draft.mode ?? "Mode unavailable"} · local draft`}
-          </span>
+  const peakVal = preview.draft.parameters.p1_target_vwc;
+  const rewaterVal = preview.draft.parameters.p2_vwc_threshold;
+  const curveSummary = [
+    peakVal !== undefined ? `Peak ${number(peakVal, 0)}%` : null,
+    rewaterVal !== undefined ? `Re-water ${number(rewaterVal, 0)}%` : null,
+    preview.draft.mode ?? null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const curve =
+    narrow && !showMobileCurve ? (
+      <button
+        type="button"
+        className="targets-curve-toggle"
+        data-targets-curve-toggle
+        aria-expanded={false}
+        onClick={() => setShowMobileCurve(true)}
+      >
+        <span>
+          <strong>VWC &amp; EC curve preview</strong>
+          {curveSummary && <small>{curveSummary}</small>}
+        </span>
+        <ChevronDown size={18} aria-hidden="true" />
+      </button>
+    ) : (
+      <aside
+        className={`setpoint-preview ${expanded ? "is-expanded" : ""}`}
+        aria-label="Setpoint preview"
+      >
+        <div className="setpoint-preview-context">
+          <div>
+            <strong>
+              {room.room.name} · {room.zones.find((z) => z.id === previewZoneId)?.name ?? "No zone"}
+            </strong>
+            <span>
+              {preview.readOnly
+                ? "Armed grow plan · read only"
+                : `${preview.draft.mode ?? "Mode unavailable"} · local draft`}
+            </span>
+          </div>
+          {narrow ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowMobileCurve(false)}
+              aria-expanded={true}
+            >
+              Hide preview <ChevronUp size={15} aria-hidden="true" />
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              className="setpoint-expand"
+              onClick={() => setExpanded(!expanded)}
+              aria-expanded={expanded}
+            >
+              {expanded ? "Compact preview" : "Expand preview"}
+            </Button>
+          )}
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="setpoint-expand"
-          onClick={() => setExpanded(!expanded)}
-          aria-expanded={expanded}
-        >
-          {expanded ? "Compact preview" : "Expand preview"}
-        </Button>
-      </div>
       {zoneId === "room" && (
         <div className="setpoint-preview-zone">
           <span className="label-with-tip">
@@ -640,45 +682,52 @@ export function Strategy({
       )}
     </aside>
   );
+  const visibleGroups =
+    phaseFilter === "all"
+      ? TARGET_GROUPS
+      : TARGET_GROUPS.filter((group) => group.phase === phaseFilter);
+  const headingNode = (
+    <WorkspaceHeading
+      embedded={embedded}
+      title="Current day"
+      action={
+        <div className="heading-actions">
+          <AutoSetpointsControl controller={controller} jevManaged={jevManaged} />
+          <Button
+            variant="outline"
+            onClick={exportFile}
+            disabled={planEngaged || !allSettings.length}
+            title={
+              planEngaged
+                ? "While a grow plan is armed the room follows it: export the plan instead"
+                : "Save these targets to a file, both steering modes, for another room"
+            }
+          >
+            <Download size={16} /> Export
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => fileRef.current?.click()}
+            disabled={!canEdit || Object.keys(drafts).length > 0}
+            title={
+              Object.keys(drafts).length
+                ? "Review or discard your draft first"
+                : "Load a targets file into the draft, to review before anything changes"
+            }
+          >
+            <Upload size={16} /> Import
+          </Button>
+          <UiTip copyKey="import targets" />
+          {!planEngaged && (
+            <p className="targets-not-sent">Nothing is sent to the controller until you apply</p>
+          )}
+        </div>
+      }
+    />
+  );
   return (
     <>
-      <WorkspaceHeading
-        embedded={embedded}
-        title="Current day"
-        action={
-          <div className="heading-actions">
-            <AutoSetpointsControl controller={controller} jevManaged={jevManaged} />
-            <Button
-              variant="outline"
-              onClick={exportFile}
-              disabled={planEngaged || !allSettings.length}
-              title={
-                planEngaged
-                  ? "While a grow plan is armed the room follows it: export the plan instead"
-                  : "Save these targets to a file, both steering modes, for another room"
-              }
-            >
-              <Download size={16} /> Export
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => fileRef.current?.click()}
-              disabled={!canEdit || Object.keys(drafts).length > 0}
-              title={
-                Object.keys(drafts).length
-                  ? "Review or discard your draft first"
-                  : "Load a targets file into the draft, to review before anything changes"
-              }
-            >
-              <Upload size={16} /> Import
-            </Button>
-            <UiTip copyKey="import targets" />
-            {!planEngaged && (
-              <p className="targets-not-sent">Nothing is sent to the controller until you apply</p>
-            )}
-          </div>
-        }
-      />
+      {renderActions ? renderActions(headingNode) : headingNode}
       {planEngaged && (
         <div className="workspace-message">
           The armed grow plan sets these targets. Change them in its schedule.{" "}
@@ -809,6 +858,29 @@ export function Strategy({
               </p>
             </div>
           )}
+          {zone && (
+            <div className="targets-phase-filter" data-phase-filter>
+              <SegmentedControl
+                data-full=""
+                aria-label="Filter targets by phase"
+                value={phaseFilter}
+                onValueChange={(next) => {
+                  if (next) setPhaseFilter(next as typeof phaseFilter);
+                }}
+              >
+                <SegmentedControlItem value="all">All</SegmentedControlItem>
+                {TARGET_GROUPS.map((group) => (
+                  <SegmentedControlItem
+                    key={group.phase}
+                    value={group.phase}
+                    data-phase={group.phase}
+                  >
+                    {group.phase}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            </div>
+          )}
           {zone && !planEngaged && (
             <table className="targets-table">
               {otherMode && (
@@ -825,7 +897,7 @@ export function Strategy({
                   </tr>
                 </thead>
               )}
-              {TARGET_GROUPS.map((group) => (
+              {visibleGroups.map((group) => (
                 <tbody key={group.phase}>
                   <tr className="targets-phase">
                     <th colSpan={otherMode ? 4 : 3} scope="colgroup">
@@ -862,7 +934,7 @@ export function Strategy({
           )}
           {zone && planEngaged && (
             <table className="targets-table">
-              {TARGET_GROUPS.map((group) => (
+              {visibleGroups.map((group) => (
                 <tbody key={group.phase}>
                   <tr className="targets-phase">
                     <th colSpan={3} scope="colgroup">
@@ -890,7 +962,7 @@ export function Strategy({
           )}
           {!planEngaged && restFields.length > 0 && (
             <div className="targets-rest">
-              {zone && <h3>Other settings</h3>}
+              {zone && <h2>Other settings</h2>}
               <table className="targets-table">
                 <tbody>{restFields.map(plain)}</tbody>
               </table>

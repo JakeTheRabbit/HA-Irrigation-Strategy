@@ -4,6 +4,17 @@
   --dosing-mono:
     ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
+/* Put the live tank, pumps, and mix check straight at the top instead of 4 redundant summary boxes. */
+.dosing-page > .ha-kpi-grid {
+  display: none;
+}
+@media (min-width: 721px) {
+  .dosing-page > .page-heading {
+    margin: -58px 0 16px;
+    justify-content: flex-end;
+    min-height: 44px;
+  }
+}
 [data-hue="0"] {
   --pump-hue: #2f8f6a;
 }
@@ -231,7 +242,8 @@
 }
 .dosing-step-text span {
   color: var(--muted-foreground);
-  font-size: var(--text-xs);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
   overflow-wrap: anywhere;
 }
 .dosing-step-state {
@@ -623,10 +635,17 @@
 .plumb-tank > .panel {
   margin-bottom: 0;
 }
-/* The tank card sits under the pumps: a tighter inset, still one on every side, keeps it on a
-   laptop's first screen with room to spare (verify-tank-status). */
+/* The tank card sits under the pumps: a tighter inset, still one on every side (the heading's
+   included), keeps it on a laptop's first screen (verify-tank-status). */
+.plumb-tank .panel-heading {
+  padding: 12px 12px 0;
+}
 .plumb-tank .tank-layout {
   padding: 12px;
+  row-gap: 12px;
+}
+.plumb-tank .tank-equipment {
+  padding-top: 12px;
 }
 .plumb-guard {
   display: grid;
@@ -642,7 +661,7 @@
   align-items: center;
   gap: 6px 10px;
   padding: 10px 12px;
-  border-left: 3px solid var(--warning);
+  border-left: 3px solid var(--warning-mark);
   border-radius: 8px;
   background: var(--warning-bg);
   font-size: var(--text-sm);
@@ -887,6 +906,11 @@
   .plumb-main {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Hoist any active mix-check fault card above the fill valve & tank on narrow phone screens so
+     operators see the fault and its Top up and re-check hold button immediately. */
+  .plumb-main > [data-mix-check] {
+    order: -1;
+  }
   .plumb-tank {
     grid-row: auto;
   }
@@ -933,4 +957,113 @@
   .dosing-setup-line > .mapping-picker {
     grid-column: 2 / -1;
   }
+  .dosing-setup > summary {
+    min-height: 48px;
+  }
+  .dosing-form button,
+  .dosing-batch button,
+  .dosing-stop {
+    min-height: 44px;
+  }
+  /* Dosing history & setup tables -> stacked mobile cards (zero horizontal table overflow). */
+  .dosing-history .table-scroll,
+  .dosing-setup-body > .table-scroll {
+    overflow: visible;
+  }
+  .dosing-setup-table,
+  .dosing-setup-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .dosing-setup-table thead {
+    display: none;
+  }
+  .dosing-setup-table tbody {
+    display: grid;
+    gap: 8px;
+  }
+  .dosing-setup-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--background);
+  }
+  .dosing-setup-table td {
+    padding: 0;
+    border: 0;
+    font-size: var(--text-xs);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .dosing-setup-table td code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .dosing-history .data-table,
+  .dosing-history .data-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .dosing-history .data-table thead {
+    display: none;
+  }
+  .dosing-history .data-table tbody {
+    display: grid;
+    gap: 8px;
+    padding: 0 14px 14px;
+  }
+  .dosing-history .data-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--background);
+  }
+  .dosing-history .data-table td {
+    padding: 0;
+    border: 0;
+    font-size: var(--text-xs);
+    white-space: normal;
+  }
+  .dosing-history .data-table td:nth-child(1) {
+    color: var(--muted-foreground);
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .dosing-history .data-table td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .dosing-history .data-table td:nth-child(2) {
+    grid-column: 1 / -1;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .dosing-history .data-table td.dosing-amounts {
+    grid-column: 1 / -1;
+    min-width: 0;
+    color: var(--muted-foreground);
+  }
+  .dosing-history .data-table td:nth-child(5) {
+    grid-column: 1 / -1;
+    color: var(--muted-foreground);
+  }
+}
+/* An entity id in a line of words: small monospace, cut with an ellipsis, the full id on hover. */
+.dosing-mono[title] {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }

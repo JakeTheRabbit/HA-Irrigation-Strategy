@@ -424,7 +424,8 @@ def _edits(view, adh):
                  f"The plan changes this setting on day {moves['day']}. If that is too late, edit the plan."
                  if moves else "The plan keeps this setting as it is. To change the setting, edit the plan.",
                  "No effect today. The change applies again when you disarm the plan."),
-                key=_key(view, "shadowed_edit", z, eid.split(".")[-1], view.expected_day.isoformat()),
+                key=_key(view, "shadowed_edit", z, eid.split(".")[-1], rev, f"{v:g}"),
+                once=True,
                 extra={"entity_id": eid}))
     return out
 

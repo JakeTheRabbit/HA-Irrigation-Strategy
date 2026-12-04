@@ -1,8 +1,10 @@
+import { CodeLink } from "@/components/alert-code-text";
+import { ChartKey, NOW_KEY } from "@/components/chart-key";
 import { NotificationPredictions } from "@/components/notification-predictions";
 import { CanonicalControls } from "@/components/canonical-controls";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AlertTriangle, ChevronDown, LoaderCircle, Plus, Send, Trash2 } from "lucide-react";
-import { Popover } from "radix-ui";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,7 +78,7 @@ import {
   type QuietHours,
   type Span,
 } from "@/lib/notify";
-import { clock, dayEndText, hourClock, wallText } from "@/lib/time";
+import { clock, dayEndText, hourClock, startOfDay, wallText } from "@/lib/time";
 import type { Controller, Room } from "@/lib/types";
 import { UndoError, offerUndo } from "@/lib/undo";
 import { errorText } from "@/lib/utils";
@@ -128,7 +130,7 @@ function KindCoverage({ kind }: { kind: NotifyKind }) {
         <ul className="notify-kind-codes">
           {codes.map(({ code, title }) => (
             <li key={code}>
-              {title ? <a href={`#/help?code=${code}`}>{code}</a> : <code>{code}</code>}
+              {title ? <CodeLink code={code} /> : <code>{code}</code>}
               <span>{title ?? "Not in Help's list yet"}</span>
             </li>
           ))}
@@ -148,29 +150,26 @@ function KindCoverage({ kind }: { kind: NotifyKind }) {
 /** A column heading: opened by a click or tap, it says what the kind covers. */
 function KindHeading({ kind }: { kind: NotifyKind }) {
   return (
-    <Popover.Root>
-      <Popover.Trigger asChild>
+    <Popover>
+      <PopoverTrigger asChild>
         <button type="button" className="notify-kind-trigger">
           {kind.name}
           <ChevronDown size={10} aria-hidden="true" />
         </button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        {/* Long enough to scroll on a short screen: keyboard-focusable so arrow keys can scroll it. */}
-        <Popover.Content
-          className="notify-kind-popover"
-          aria-label={kind.name}
-          tabIndex={0}
-          side="bottom"
-          align="center"
-          sideOffset={6}
-          collisionPadding={12}
-        >
-          <strong className="notify-kind-name">{kind.name}</strong>
-          <KindCoverage kind={kind} />
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverTrigger>
+      <PopoverContent
+        className="notify-kind-popover"
+        aria-label={kind.name}
+        tabIndex={0}
+        side="bottom"
+        align="center"
+        sideOffset={6}
+        collisionPadding={12}
+      >
+        <strong className="notify-kind-name">{kind.name}</strong>
+        <KindCoverage kind={kind} />
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -324,8 +323,15 @@ function AddPhone({
 
 /** One day as a 24-hour strip: the quiet hours of every phone as one band, each room's lights on
  * as a line over it. */
-function DayStrip({ quiet, lights }: { quiet: Span[]; lights: Span[] }) {
+function DayStrip({ quiet, lights, tz }: { quiet: Span[]; lights: Span[]; tz: string }) {
   const pct = (minute: number) => `${(minute / 1440) * 100}%`;
+  // Now on the day's strip, moved on each minute.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const nowMinute = Math.max(0, Math.min(1440, (now - startOfDay(now, tz)) / 60_000));
   return (
     <div className="notify-strip" data-quiet-strip aria-hidden="true">
       <div className="notify-strip-bar">
@@ -344,6 +350,7 @@ function DayStrip({ quiet, lights }: { quiet: Span[]; lights: Span[] }) {
             style={{ left: pct(a), width: pct(b - a) }}
           />
         ))}
+        <span className="notify-strip-now" style={{ left: pct(nowMinute) }} />
       </div>
       <div className="notify-strip-ticks">
         {["00:00", "06:00", "12:00", "18:00", "24:00"].map((tick) => (
@@ -358,6 +365,19 @@ function DayStrip({ quiet, lights }: { quiet: Span[]; lights: Span[] }) {
  * mutes, for the whole site (docs/NOTIFICATIONS.md). Edits are a draft (kept in this tab) until
  * applied with `notify_save` against the revision they were read at; a mute applies at once, with
  * Undo. The page itself never sends a push but a test one. */
+
+type NotifyGroup = "safety" | "irrigation" | "ops";
+const NOTIFY_GROUPS: readonly { id: NotifyGroup; label: string }[] = [
+  { id: "safety", label: "Critical & safety" },
+  { id: "irrigation", label: "Irrigation & sensors" },
+  { id: "ops", label: "Stock, dosing & AI" },
+];
+function kindGroup(kind: NotifyKind): NotifyGroup {
+  const key = `${kind.id} ${kind.name}`.toLowerCase();
+  if (/emerg|lock|hard|stop|safety/.test(key)) return "safety";
+  if (/sensor|drift|phase|vital|water|probe/.test(key)) return "irrigation";
+  return "ops";
+}
 
 export function Notifications({
   controller,
@@ -765,12 +785,6 @@ export function Notifications({
   return (
     <div className="notify-page">
       <Heading title="Notifications" action={shown.recipients.length > 0 && addButton} />
-      <NotificationPredictions controller={controller} />
-      <CanonicalControls
-        controller={controller}
-        owner="notifications"
-        onDirtyChange={setPolicyDirty}
-      />
       {loadError && (
         <p className="workspace-message error" role="alert">
           {loadError}
@@ -831,7 +845,7 @@ export function Notifications({
               {editable.length ? "" : " Ask one to add yours."}
             </p>
           )}
-          <div className="table-scroll notify-scroll">
+          <div className="table-scroll notify-scroll" tabIndex={0} role="region" aria-label="Notification matrix">
             <table className="notify-table">
               <caption className="sr-only">A row per phone, a column per kind of alert</caption>
               <thead>
@@ -839,12 +853,24 @@ export function Notifications({
                   <th scope="col" className="notify-phone-head">
                     Phone
                   </th>
-                  {doc.kinds.map((kind) => (
-                    <th scope="col" key={kind.id} data-kind={kind.id}>
-                      <KindHeading kind={kind} />
-                    </th>
-                  ))}
-                  <th scope="col">Rooms</th>
+                  {doc.kinds.map((kind, index) => {
+                    const group = kindGroup(kind);
+                    const split = index > 0 && kindGroup(doc.kinds[index - 1]) !== group;
+                    return (
+                      <th
+                        scope="col"
+                        key={kind.id}
+                        data-kind={kind.id}
+                        data-group={group}
+                        data-group-start={split ? "" : undefined}
+                      >
+                        <KindHeading kind={kind} />
+                      </th>
+                    );
+                  })}
+                  <th scope="col" data-group-start="">
+                    Rooms
+                  </th>
                   <th scope="col" className="notify-urgent-head">
                     Emergencies loud
                   </th>
@@ -868,16 +894,22 @@ export function Notifications({
                       </div>
                       {testCell(view)}
                     </th>
-                    {doc.kinds.map((kind) => (
-                      <td
-                        key={kind.id}
-                        className="notify-check"
-                        data-changed={kindChanged(view, kind)}
-                      >
-                        {kindBox(view, kind)}
-                      </td>
-                    ))}
-                    <td>{roomChips(view)}</td>
+                    {doc.kinds.map((kind, index) => {
+                      const group = kindGroup(kind);
+                      const split = index > 0 && kindGroup(doc.kinds[index - 1]) !== group;
+                      return (
+                        <td
+                          key={kind.id}
+                          className="notify-check"
+                          data-group={group}
+                          data-group-start={split ? "" : undefined}
+                          data-changed={kindChanged(view, kind)}
+                        >
+                          {kindBox(view, kind)}
+                        </td>
+                      );
+                    })}
+                    <td data-group-start="">{roomChips(view)}</td>
                     <td className="notify-check" data-changed={loudChanged(view)}>
                       {loudSwitch(view)}
                     </td>
@@ -916,22 +948,41 @@ export function Notifications({
                   {testCell(view)}
                   {removeButton(view)}
                 </div>
-                {/* Chips, not a list of ticks: a phone's whole row fits a screen. */}
                 <ul className="notify-card-kinds" aria-label={`Alerts for ${view.label.name}`}>
-                  {doc.kinds.map((kind) => (
-                    <li key={kind.id}>
-                      <label className="notify-chip" data-changed={kindChanged(view, kind)}>
-                        {kindBox(view, kind)}
-                        <span>{kind.name}</span>
-                      </label>
-                    </li>
-                  ))}
-                  <li>
-                    <label className="notify-chip" data-changed={loudChanged(view)}>
-                      {loudSwitch(view)}
-                      <span>Emergencies loud</span>
-                    </label>
-                  </li>
+                  {NOTIFY_GROUPS.flatMap((group, groupIndex) => {
+                    const items = doc.kinds.filter((kind) => kindGroup(kind) === group.id);
+                    if (!items.length && group.id !== "safety") return [];
+                    const shortLabel =
+                      group.id === "safety" ? "Safety" : group.id === "irrigation" ? "Watering" : "Stock & AI";
+                    return [
+                      <li
+                        key={`group-${group.id}`}
+                        className="notify-card-group-tag"
+                        data-first={groupIndex === 0 ? "" : undefined}
+                        aria-hidden="true"
+                      >
+                        {shortLabel}
+                      </li>,
+                      ...items.map((kind) => (
+                        <li key={kind.id}>
+                          <label className="notify-chip" data-changed={kindChanged(view, kind)}>
+                            {kindBox(view, kind)}
+                            <span>{kind.name}</span>
+                          </label>
+                        </li>
+                      )),
+                      ...(group.id === "safety"
+                        ? [
+                            <li key="loud">
+                              <label className="notify-chip" data-changed={loudChanged(view)}>
+                                {loudSwitch(view)}
+                                <span>Emergencies loud</span>
+                              </label>
+                            </li>,
+                          ]
+                        : []),
+                    ];
+                  })}
                 </ul>
                 <div className="notify-card-rooms">
                   <span aria-hidden="true">Rooms</span>
@@ -997,16 +1048,19 @@ export function Notifications({
                   {fieldError.quiet}
                 </p>
               )}
-              <DayStrip quiet={quiet} lights={lights} />
-              <p className="notify-strip-legend" data-quiet-legend>
-                <span className="notify-key-quiet" aria-hidden="true" />
-                {quiet.length ? `quiet ${hoursText(spanMinutes(quiet))}` : "no quiet hours"}
-                {lightsWords && (
-                  <span>
-                    <span className="notify-key-lights" aria-hidden="true" /> {lightsWords}
-                  </span>
-                )}
-              </p>
+              <DayStrip quiet={quiet} lights={lights} tz={tz} />
+              <div data-quiet-legend>
+                <ChartKey
+                  label="Day strip key"
+                  items={[
+                    quiet.length
+                      ? { mark: "band", color: "var(--quiet)", label: "Quiet hours", detail: hoursText(spanMinutes(quiet)) }
+                      : { mark: "band", color: "var(--muted)", label: "No quiet hours" },
+                    ...(lightsWords ? [{ mark: "line", color: "var(--lights)", label: "Lights on", detail: lightsWords.replace(/^lights on:? (in )?/, "") } as const] : []),
+                    NOW_KEY,
+                  ]}
+                />
+              </div>
               <p className="muted small">
                 {quietNote(
                   shown.recipients.filter((row) => row.digest).map((row) => rowLabel(row, doc.phones).name),
@@ -1082,6 +1136,14 @@ export function Notifications({
           )}
         </section>
       </div>
+      <div className="notify-vitals-section">
+        <NotificationPredictions controller={controller} />
+        <CanonicalControls
+          controller={controller}
+          owner="notifications"
+          onDirtyChange={setPolicyDirty}
+        />
+      </div>
       <div className="notify-bar">
         <ReviewApply
           layout="bar"
@@ -1101,18 +1163,16 @@ export function Notifications({
       <Dialog open={adding > 0} onOpenChange={(open) => !open && setAdding(0)}>
         <DialogContent
           className="review-dialog"
-          onCloseAutoFocus={(event) => {
-            // Added: carry on from the new row's first tick.
+          finalFocus={() => {
             const service = added.current;
             added.current = null;
+            if (!service) return null;
             const box = [
               ...document.querySelectorAll<HTMLInputElement>(
                 `[data-notify-row="${service}"] input, [data-notify-card="${service}"] input`,
               ),
             ].find((input) => input.offsetParent !== null && !input.disabled);
-            if (!service || !box) return;
-            event.preventDefault();
-            box.focus();
+            return box ?? null;
           }}
         >
           <DialogHeader>

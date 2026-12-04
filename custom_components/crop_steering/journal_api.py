@@ -345,24 +345,36 @@ async def history_changes(hass, hub, args: dict) -> dict:
 
     rooms = [args["room_id"]] if args.get("room_id") else _room_ids(hass)
     events = []
+    # Bound in-memory event scan to prevent OOM on long-running installations while keeping the newest edits.
+    max_scan = MAX_CHANGES * 4
+    hit_cap = False
     for room_id in rooms:
         cursor = None
-        while True:
+        room_events = []
+        while len(room_events) < max_scan:
             page = await hub.query(
                 room_id=room_id,
                 since=args["since"],
                 until=args.get("until"),
                 kinds=list(KINDS),
                 cursor=cursor,
+                order="desc",
             )
-            events += page["events"]
+            room_events += page["events"]
             cursor = page["cursor"]
             if cursor is None:
                 break
+        if cursor is not None or len(room_events) > max_scan:
+            hit_cap = True
+        events.extend(room_events[:max_scan])
+    if len(events) > max_scan:
+        events.sort(key=lambda e: (e.get("ts") or "", e.get("id") or ""), reverse=True)
+        events = events[:max_scan]
+        hit_cap = True
     limits = {r: {"step_scope": _step_scope(hass, r)} for r in rooms}
     rows = await hass.async_add_executor_job(_folded, events, limits, dict(args))
     out = {"changes": rows[:MAX_CHANGES]}
-    if len(rows) > MAX_CHANGES:
+    if len(rows) > MAX_CHANGES or hit_cap:
         out["truncated"] = True
     names: dict = {}
     for row in out["changes"]:
@@ -442,6 +454,15 @@ async def _put_back(hass, event, who, call) -> dict:
     entry = presets._entry(hass, room_id=room_id)
     if event["kind"] == "target.changed":
         entity_id = data["entity_id"]
+        # Validate that entity_id belongs to crop_steering (and this room's prefix) before mutating
+        from .room import room_prefix
+
+        prefix = room_prefix(entry)
+        domain_part, _, obj_part = str(entity_id or "").partition(".")
+        if domain_part not in ("number", "switch", "select") or not obj_part.startswith(
+            f"{DOMAIN}_{prefix}"
+        ):
+            raise ValueError(f"Refusing to revert non-room entity {entity_id!r}")
         held = overlays.overlays_for(hass, entry.entry_id)
         if held is not None and entity_id in held.rows:
             raise GuardRefused(HELD_BY_AI)

@@ -100,7 +100,7 @@ try {
     await page
       .locator('.desktop-sidebar nav[aria-label="Main navigation"] [aria-current="page"]')
       .innerText(),
-    "Feed & dosing",
+    "Dosing & Tank",
   );
   // The demo tank was filled to 100 % two hours ago and is being drawn down since.
   const cardLevel = Number(await tank.locator("[data-tank-level]").getAttribute("data-tank-level"));
@@ -429,7 +429,7 @@ try {
   // Room B maps no feed-water probe: no gate is drawn, and the panel says its limits hold nothing.
   await page.setViewportSize({ width: 1440, height: 1000 });
   sheet = await openHistory(page);
-  assert.equal(await sheet.locator(".recharts-reference-line").count(), 0, "no gate in Room B");
+  assert.equal(await sheet.locator(".tank-gate-label").count(), 0, "no gate in Room B");
   assert.match(
     await sheet.locator('[data-tank-gate="ec"]').innerText(),
     /Off: no feed-water EC probe is mapped, so 2\.3–3\.5 mS\/cm is not applied\./,

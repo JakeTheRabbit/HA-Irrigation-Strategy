@@ -1,9 +1,12 @@
 import { CanonicalControls } from "@/components/canonical-controls";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Clock, Coins, SlidersHorizontal, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { ChartKey } from "@/components/chart-key";
 import { Heading, time as clock, type Page } from "@/components/dashboard";
+import { KpiCard, KpiGrid, type HaTone } from "@/components/ha-primitives";
 import { UiTip } from "@/components/info-tip";
 import { Meter } from "@/components/mini-visuals";
 import {
@@ -40,6 +43,7 @@ import { SETTING_COPY } from "@/lib/ste-copy";
 import { clock as wallClock, dayKey, dayLabel, daysBefore } from "@/lib/time";
 import type { Controller, Room } from "@/lib/types";
 import { offerUndo } from "@/lib/undo";
+import { useNarrow } from "@/lib/use-narrow";
 import "./brain.css";
 import "./room-controls.css";
 import { BrainInstructions } from "./brain-instructions";
@@ -164,7 +168,7 @@ function MayDo({ panel }: { panel: BrainPanel | null }) {
   ];
   if (!rows.length) return <p className="brain-line">Nothing while rules run.</p>;
   return (
-    <div className="brain-table-wrap">
+    <div className="brain-table-wrap" tabIndex={0} role="region" aria-label="AI assistant judges">
       <table className="brain-table">
         <thead>
           <tr>
@@ -233,6 +237,8 @@ function DemoSwitcher({ demo }: { demo: BrainDemoState }) {
   );
 }
 
+/** Shared view switcher unifying Status › AI assistant (#/today/ai) and Settings › AI assistant
+ * (#/settings/ai) into one workspace without breaking either route. */
 /** The AI assistant page: its state, budget, last decision, what it may do and its latest decisions. */
 export function BrainPage({
   controller,
@@ -242,15 +248,75 @@ export function BrainPage({
   navigate: Navigate;
 }) {
   const { panel, view, demo } = useBrain(controller);
+  const narrow = useNarrow(720);
+  const [section, setSection] = useState<"overview" | "decisions" | "permissions">("overview");
   const { room, states } = controller;
   const names = new Map(room.zones.map((zone) => [zone.id, zone.name]));
   const log = readJev(states, room.room.prefix).log;
   const last = panel?.lastDecision ?? null;
   const budget = panel && budgetLine(panel);
+  const stateTone: HaTone =
+    view.tone === "positive"
+      ? "success"
+      : view.tone === "info"
+        ? "primary"
+        : view.tone === "warning"
+          ? "warning"
+          : "neutral";
   return (
     <div className="brain-page" data-brain-page={panel?.state ?? "none"}>
       <Heading title="AI assistant" />
+      <KpiGrid>
+        <KpiCard
+          icon={Sparkles}
+          tone={stateTone}
+          label="Assistant state"
+          value={view.chip}
+          detail={`${providerWords(panel)}${panel?.model ? ` · ${panel.model}` : ""}`}
+        />
+        <KpiCard
+          icon={SlidersHorizontal}
+          tone="primary"
+          label="Operating mode"
+          value={modeWords(panel)}
+          detail={panel?.mode === "dry_run" ? "Observing only" : "Inside safety bounds"}
+          onClick={() => navigate("settings/ai")}
+        />
+        <KpiCard
+          icon={Coins}
+          tone={panel?.budgetLeftUsd === 0 ? "warning" : "primary"}
+          label="Budget today"
+          value={panel?.budgetUsd != null ? money(panel.spentUsd ?? 0) : "—"}
+          detail={panel?.budgetUsd != null ? `of ${money(panel.budgetUsd)} daily limit` : "No budget reported"}
+        />
+        <KpiCard
+          icon={Clock}
+          tone="neutral"
+          label="Last decision"
+          value={last?.time != null ? clock(last.time) : "None yet"}
+          detail={last ? `${judgeTitle(last.judge)}` : "No recent judge call"}
+        />
+      </KpiGrid>
       {controller.demo && <DemoSwitcher demo={demo} />}
+      {narrow && (
+        <SegmentedControl
+          className="brain-mobile-tabs"
+          data-full=""
+          aria-label="AI assistant sections"
+          value={section}
+          onValueChange={(next) => {
+            if (next) setSection(next as "overview" | "decisions" | "permissions");
+          }}
+        >
+          <SegmentedControlItem value="overview">Overview</SegmentedControlItem>
+          <SegmentedControlItem value="decisions">
+            Decisions{log?.entries.length ? ` (${Math.min(log.entries.length, 20)})` : ""}
+          </SegmentedControlItem>
+          <SegmentedControlItem value="permissions">Powers</SegmentedControlItem>
+        </SegmentedControl>
+      )}
+      {(!narrow || section === "overview") && (
+      <>
       <section className="panel" aria-labelledby="brain-status-title">
         <div className="panel-heading">
           <h2 id="brain-status-title">Status</h2>
@@ -341,6 +407,10 @@ export function BrainPage({
           )}
         </div>
       </section>
+      </>
+      )}
+      {(!narrow || section === "permissions") && (
+      <>
       <section className="panel" aria-labelledby="brain-may-title">
         <div className="panel-heading">
           <h2 id="brain-may-title">What each judge can do</h2>
@@ -350,6 +420,9 @@ export function BrainPage({
         </div>
       </section>
       <AiPowers controller={controller} />
+      </>
+      )}
+      {(!narrow || section === "decisions") && (
       <section className="panel" aria-labelledby="brain-list-title">
         <div className="panel-heading">
           <h2 id="brain-list-title">Decisions</h2>
@@ -378,6 +451,7 @@ export function BrainPage({
           )}
         </div>
       </section>
+      )}
     </div>
   );
 }
@@ -851,6 +925,15 @@ function OutcomesCard({ controller }: { controller: Controller }) {
           ))}
         </ol>
       )}
+      {shown.some((row) => row.band && row.value !== null) && (
+        <ChartKey
+          label="Band key"
+          items={[
+            { mark: "band", color: "var(--success)", label: "Target band", detail: "as the controller set it" },
+            { mark: "tick", color: "var(--foreground)", label: "Where the value landed" },
+          ]}
+        />
+      )}
       {shown.some((row) => row.verdict === "not checked") && (
         <p className="brain-line" id={notCheckedId}>
           Not checked: the controller does not check this kind of decision later.
@@ -879,9 +962,11 @@ function BandTick({ band, value }: { band: [number, number]; value: number }) {
  * in controller options. */
 export function AiSettings({
   controller,
+  navigate,
   onDirtyChange,
 }: {
   controller: Controller;
+  navigate?: Navigate;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [instructionsDirty, setInstructionsDirty] = useState(false);

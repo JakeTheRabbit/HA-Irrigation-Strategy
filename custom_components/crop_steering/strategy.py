@@ -823,15 +823,13 @@ class StrategyManager:
         status = self.document["status"]
         active = self.document["active"]
         enabled = bool(active["zones"]) or status in ("active", "disarming", "error")
-        attributes = {
+        core_attrs = {
             "friendly_name": "Grow strategy plan",
             "room_id": self.room_id,
             "snapshot_version": 1,
             "revision": self.document["revision"],
             "enabled": enabled,
             "release_legacy": self.document.get("release_legacy", False),
-            "updated_at": now.isoformat(),
-            "valid_until": (now + timedelta(seconds=180)).isoformat(),
             "grow_day": active["grow_day"],
             "zones": copy.deepcopy(active["zones"]),
             "managed_zone_ids": [
@@ -843,22 +841,43 @@ class StrategyManager:
             "degraded_kind": self.degraded_kind,
             "status": status,
         }
-        self.hass.states.async_set(self.entity_id, status, attributes)
+        # Avoid 1,440 multi-KB Recorder writes/day/room: skip no-op republishes while draft/idle
+        # (and while active, refresh valid_until only when core state changed or nearing expiry).
+        last_sig = getattr(self, "_last_published_sig", None)
+        last_valid = getattr(self, "_last_valid_until", None)
+        sig = (status, core_attrs)
+        need_refresh = last_sig != sig or (
+            enabled and (last_valid is None or (last_valid - now).total_seconds() <= 60)
+        )
+        if need_refresh:
+            valid_until = now + timedelta(seconds=180)
+            attributes = {
+                **core_attrs,
+                "updated_at": now.isoformat(),
+                "valid_until": valid_until.isoformat(),
+            }
+            self.hass.states.async_set(self.entity_id, status, attributes)
+            self._last_published_sig = sig
+            self._last_valid_until = valid_until
         stage = self._state("growth_stage", "select")
         summary = grow_summary(
             self.document.get("plan"),
             active["zones"],
             stage.state if stage is not None else None,
         )
+        last_summary = getattr(self, "_last_summary", {})
         for key, value in summary.items():
-            self.hass.states.async_set(
-                f"sensor.{DOMAIN}_{self.prefix}{key}",
-                str(value),
-                {
-                    "friendly_name": key.replace("_", " ").capitalize(),
-                    "room_id": self.room_id,
-                },
-            )
+            val_str = str(value)
+            if last_summary.get(key) != val_str:
+                self.hass.states.async_set(
+                    f"sensor.{DOMAIN}_{self.prefix}{key}",
+                    val_str,
+                    {
+                        "friendly_name": key.replace("_", " ").capitalize(),
+                        "room_id": self.room_id,
+                    },
+                )
+        self._last_summary = {k: str(v) for k, v in summary.items()}
 
 
 async def async_setup_strategy(hass, entry):
@@ -883,6 +902,16 @@ async def async_unload_strategy(hass, entry):
     manager = hass.data.get(DOMAIN, {}).get("_strategy", {}).pop(entry.entry_id, None)
     if manager and manager._unsubscribe:
         manager._unsubscribe()
+    if manager is not None:
+        # Remove the 4 state-machine sensors created by _publish() so unloaded rooms leave no ghosts
+        for eid in (
+            manager.entity_id,
+            f"sensor.{DOMAIN}_{manager.prefix}grow_day",
+            f"sensor.{DOMAIN}_{manager.prefix}days_to_harvest",
+            f"sensor.{DOMAIN}_{manager.prefix}stage",
+        ):
+            if hasattr(hass.states, "async_remove"):
+                hass.states.async_remove(eid)
     if not hass.data.get(DOMAIN, {}).get("_strategy"):
         from .strategy_api import async_unload_strategy_services
 

@@ -138,16 +138,16 @@ Rules the server enforces:
 
 | Area | Assistant can preview and apply | You do it in the dashboard |
 | --- | --- | --- |
-| Rooms and zones | Rename a room or zone; set plumbing layout; map pump, main line, waste, lights, feed EC/pH, temperature, humidity, VPD, tank telemetry; set each existing zone's valve, VWC and EC probes, plant count, substrate volume, drippers per plant, dripper flow rate (`preview_setup`) | Create a room, add or remove zones, archive or restore, commissioning, test shot, catch test: **Equipment › Setup: pumps & valves** |
+| Rooms and zones | Rename a room or zone; set plumbing layout; map pump, main line, waste, lights, feed EC/pH, temperature, humidity, VPD, tank telemetry; set each existing zone's valve, VWC and EC probes, plant count, substrate volume, drippers per plant, dripper flow rate (`preview_setup`) | Create a room, add or remove zones, archive or restore, commissioning, test shot, catch test: **Hardware › Setup & supply** |
 | Supply and pump sharing | Pumps with measured flow and zones at once, water sources, zone groups, zone flow meters (`preview_supply`) | Measuring the pump's real flow (timed bucket at the far zone) |
-| Grow plan | Save a **draft** plan (`preview_plan`) | Arm or disarm it: **Irrigation › Grow plan & presets** |
-| Timer programs | Create or replace a program (`preview_timer_program`) | Set each zone's **Watering by** to `timer` (`select.crop_steering_<prefix>zone_<n>_irrigation_mode`), delete a program, skip a shot: **Irrigation › Timer programs** |
-| Alert rules | Create or replace a rule (`preview_alert_rule`) | Delete a rule, send a test push, acknowledge alerts: **Settings › Alert rules**, **Settings › System status** |
-| Presets and copying | Apply an existing preset; copy `targets`, `phase_timing`, `water_limits` or `timers` from one room or zone to others (`preview_preset_apply`, `preview_copy_config`) | Save or delete a preset: **Irrigation › Grow plan & presets** |
+| Grow plan | Save a **draft** plan (`preview_plan`) | Arm or disarm it: **Watering › Grow plan** |
+| Timer programs | Create or replace a program (`preview_timer_program`) | Set each zone's **Watering by** to `timer` (`select.crop_steering_<prefix>zone_<n>_irrigation_mode`), delete a program, skip a shot: **Watering › Timers** |
+| Alert rules | Create or replace a rule (`preview_alert_rule`) | Delete a rule, send a test push, acknowledge alerts: **Alerts › Alert rules**, **System › Status & upgrades** |
+| Presets and copying | Apply an existing preset; copy `targets`, `phase_timing`, `water_limits` or `timers` from one room or zone to others (`preview_preset_apply`, `preview_copy_config`) | Save or delete a preset: **Watering › Grow plan** |
 | Moisture probes | Offset in percentage points, a generic curve, or match a handheld reading (`preview_probe_offset`) | Taking the handheld reading |
-| Notifications | Nothing | Phones, which alert kinds go where, quiet hours, test push: **Settings › Notifications** |
-| Display | Nothing | EC unit, temperature unit, 12/24 h clock, dashboard templates: **Settings › Dashboards & display** |
-| Dosing and stock | Nothing | Pumps, recipes, stock tanks, refills: **Equipment › Feed & dosing**, **Equipment › Stock** |
+| Notifications | Nothing | Phones, which alert kinds go where, quiet hours, test push: **Alerts › Notifications** |
+| Display | Nothing | EC unit, temperature unit, 12/24 h clock, dashboard templates: **System › Display & HA** |
+| Dosing and stock | Nothing | Pumps, recipes, stock tanks, refills: **Dosing & Tank › Batch & pumps**, **Dosing & Tank › Stock tanks** |
 | Hardware | **Never** | Watering switch, Stop all, manual overrides, priming or calibrating dosing pumps, feed pH/EC calibration, reverting a change (**History › Changes**) |
 
 The server's allowlist (`SERVICES` in `mcp-server/src/ha.ts`) holds 22 services. Nothing that moves
@@ -163,7 +163,7 @@ preset ids. To find a preset id yourself, run `crop_steering.preset_list` from H
 Do it in this order. Later steps depend on earlier ones.
 
 1. **You:** create the rooms and their zones, map valves, and commission them in
-   **Equipment › Setup: pumps & valves**. The assistant can only change zones that already exist.
+   **Hardware › Setup & supply**. The assistant can only change zones that already exist.
 2. **Health check:** `list_rooms`, then `get_system_status`. Every mapped device should be online and
    each room's controller heartbeat recent. Fix offline devices before going on.
 3. **Room hardware** (`search_candidate_entities`, then `preview_setup`, one room per proposal). Change
@@ -337,7 +337,7 @@ them on.
 
 ## 8. Check its work
 
-![Settings › AI assistant: the judges and what each may do, today's budget, what it did, and its instructions and room notes](screens/ai-assistant-desktop-light.png)
+![AI Assistant › Judges & settings: the judges and what each may do, today's budget, what it did, and its instructions and room notes](screens/ai-assistant-desktop-light.png)
 
 - **Changes list.** `get_changes` with the room and a `since` time lists who changed what, newest first.
   Your own check is the same list in the dashboard: **History › Changes**. Timer, alert rule, preset,
@@ -346,11 +346,11 @@ them on.
   plan is saved without it and shows as a manual change by the assistant's Home Assistant user. This
   is one reason why the assistant should have its own account.
 - **Journal.** `get_events` with `actor: "mcp"` lists the events the `mcp` saves recorded.
-- **Read it back yourself.** Open the page each change belongs to (**Equipment › Setup: pumps & valves**,
-  **Irrigation › Timer programs**, **Settings › Alert rules**) and compare with the diff you approved.
-- **Timeline.** `get_timeline` (or **Irrigation › Timeline**) shows the planned shots for the next hours.
+- **Read it back yourself.** Open the page each change belongs to (**Hardware › Setup & supply**,
+  **Watering › Timers**, **Alerts › Alert rules**) and compare with the diff you approved.
+- **Timeline.** `get_timeline` (or **Watering › Timeline**) shows the planned shots for the next hours.
   Check timer zones show the shots you expect and nothing waters that should not.
-- **System status.** `get_system_status` again, or **Settings › System status**: everything online, no
+- **System status.** `get_system_status` again, or **System › Status & upgrades**: everything online, no
   new open alerts.
 - **Put a change back.** In **History › Changes** an administrator can revert one change. The assistant
   cannot.

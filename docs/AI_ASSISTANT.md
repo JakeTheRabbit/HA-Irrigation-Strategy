@@ -230,7 +230,7 @@ Each zone has `sensor.crop_steering_<prefix>zone_N_auto_setpoints`. Its `managed
 
 ## The AI assistant and your setpoints
 
-- **Auto setpoints is off until you set it to on.** Use **Turn auto on…** in **Irrigation › Current day**. There is one switch for each room.
+- **Auto setpoints is off until you set it to on.** Use **Turn auto on…** in **Watering › Targets**. There is one switch for each room.
 - **One time each night**, in the first three hours after lights-off, the Setpoints judge selects one answer. The answers are smaller shots, bigger shots, a later re-water, a sooner re-water, or no change.
 - **One small step**: the P2 shot size changes by 0.5%, or the re-water point changes by 0.5 points. A zone gets a maximum of one change each night.
 - **The change ends**: at the next lights-on, each change returns to your value. The exception is when the judge moves it again. **Keep** stops the return. **Undo** puts your value back now.
@@ -239,8 +239,8 @@ Each zone has `sensor.crop_steering_<prefix>zone_N_auto_setpoints`. Its `managed
 
 | To do this | Do this |
 | --- | --- |
-| Stop setpoint changes | Use **Turn auto off…** in **Irrigation › Current day**. The values stay until you change them. |
-| Change a value that the AI assistant controls | Type your value in **Irrigation › Current day**. It becomes the new centre of the range. |
+| Stop setpoint changes | Use **Turn auto off…** in **Watering › Targets**. The values stay until you change them. |
+| Change a value that the AI assistant controls | Type your value in **Watering › Targets**. It becomes the new centre of the range. |
 | Stop one action | Turn off its switch in the AI powers list of the room. To stop a judge that has no power, list the other judges in the app option `ai_judges`. |
 | Pause the AI assistant in one room | Set **Pause AI Changes** to 1 h, until lights-on, or 24 h. The rules continue. |
 | Stop the AI assistant | Set `brain_provider` to `rules`, then restart the app. |
@@ -268,7 +268,7 @@ The code raises CS-713 (room differs from grow plan) with each brain, also with 
 
 ## What the dashboard and Home Assistant show
 
-The dashboard shows the decisions of the AI assistant in each zone’s **Why / next action** panel, on **Irrigation › Current day**, in **History › Explorer**, and on **Equipment › Probes & offsets**. Room-level automation permissions live in **Settings › AI assistant**. A room without the AI assistant shows none of it. The [user guide](USER_GUIDE.md) shows each page.
+The dashboard shows the decisions of the AI assistant in each zone’s **Why / next action** panel, on **Watering › Targets**, in **History › Explorer**, and on **Hardware › Probes & offsets**. Room-level automation permissions live in **AI Assistant › Judges & settings**. A room without the AI assistant shows none of it. The [user guide](USER_GUIDE.md) shows each page.
 
 - `sensor.crop_steering_<prefix>jev`: the AI assistant panel of the room. It shows the brain, the model, the mode (acting or dry run), the calls, the cost and the budget of today, the last error and the judges. It also shows the stage of today.
 - `sensor.crop_steering_<prefix>zone_N_jev`: the judges that act on the zone, the setpoint range, and the last answers of each judge with what the code did.

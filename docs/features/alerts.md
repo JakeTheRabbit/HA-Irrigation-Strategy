@@ -23,9 +23,9 @@ controller's holds stop watering exactly as before. An alert rule adds a message
 
 ## Alert rules
 
-![Settings › Alert rules: a new rule replayed over yesterday, and the room's rules with when each last fired](../screens/alert-rules-desktop-light.png)
+![Alerts › Alert rules: a new rule replayed over yesterday, and the room's rules with when each last fired](../screens/alert-rules-desktop-light.png)
 
-Find them under **Settings › Alert rules**. This is the default page of the Settings section.
+Find them under **Alerts › Alert rules**. This is the default page of the Settings section.
 
 ### What a rule is
 
@@ -80,7 +80,7 @@ the push is depends on **routing**:
 
 - `routing: emergency` is pushed as urgent. Room mutes, digests and quiet hours never hold it.
 - Any other routing is a normal push to the phones that tick that kind under
-  **Settings › Notifications**. Room mutes, digests and quiet hours apply to it.
+  **Alerts › Notifications**. Room mutes, digests and quiet hours apply to it.
 
 ### How a rule behaves
 
@@ -171,7 +171,7 @@ Each room has one sensor listing its open alerts:
 - Its `alerts` attribute lists them newest first, each with `event_id`, `ts`, `code`, `title`, `zone`,
   `entity_id` and, for a rule, `rule_id`.
 
-The open alerts also show beside the devices they concern on **Settings › System status**, each with an
+The open alerts also show beside the devices they concern on **System › Status & upgrades**, each with an
 **Acknowledge** button.
 
 ### When an alert is open
@@ -215,7 +215,7 @@ data:
 
 ## Quiet hours
 
-![Settings › Notifications: which alerts each phone gets, quiet hours and room mutes](../screens/notifications-desktop-light.png)
+![Alerts › Notifications: which alerts each phone gets, quiet hours and room mutes](../screens/notifications-desktop-light.png)
 
 Each phone (a notification recipient) can have quiet hours, `{from: "HH:MM", to: "HH:MM"}`. They use
 Home Assistant's time zone. They may cross midnight (`22:00` to `06:00`). The start time is

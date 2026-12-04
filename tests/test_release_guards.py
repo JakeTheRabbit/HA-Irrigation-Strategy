@@ -247,21 +247,17 @@ def test_main_takes_no_pull_requests_not_even_from_testing():
     assert "takes no pull requests" in problem and "promotion" in problem
 
 
-def test_upstreams_own_release_may_arrive_through_an_intake_branch():
-    """A fork cannot split someone else's release, and it arrives with their version number.
-    It is still a candidate that soaks alone (docs/RELEASING.md); it is not refused here.
-    """
-    assert (
-        _pr(
-            head_ref="intake/upstream-2026-10-01",
-            head_versions=NEW,
-            changed_paths=[
-                *RELEASE_PATHS,
-                "addons/f2_control/f2_control/controller.py",
-            ],
-        )
-        == []
+def test_intake_branch_cannot_bypass_release_guards():
+    """intake/* branches must no longer bypass release-guard separation of code and version bumps."""
+    problems = _pr(
+        head_ref="intake/upstream-2026-10-01",
+        head_versions=NEW,
+        changed_paths=[
+            *RELEASE_PATHS,
+            "addons/f2_control/f2_control/controller.py",
+        ],
     )
+    assert any("release/<the new version>" in p for p in problems)
 
 
 def test_no_branch_is_exempt_by_name():

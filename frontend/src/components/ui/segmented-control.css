@@ -1,0 +1,87 @@
+/* Shared shadcn-style sliding SegmentedControl powered by @ui-sdk/react/segmented-control. */
+.ui-seg {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--muted);
+  isolation: isolate;
+  max-width: 100%;
+}
+
+.ui-seg[data-full] {
+  display: grid;
+  width: 100%;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.ui-seg-indicator {
+  position: absolute;
+  z-index: -1;
+  top: var(--segmented-control-indicator-top);
+  left: var(--segmented-control-indicator-left);
+  width: var(--segmented-control-indicator-width);
+  height: var(--segmented-control-indicator-height);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.09), 0 1px 1px rgb(0 0 0 / 0.04);
+  transition-property: top, left, width, height;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+
+.ui-seg-indicator:not([data-visible]) {
+  opacity: 0;
+}
+
+.ui-seg-indicator[data-activation-direction="none"] {
+  transition: none;
+}
+
+.dark .ui-seg-indicator {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+.ui-seg-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.ui-seg-item[data-checked] {
+  color: var(--foreground);
+}
+
+/* Fallback active surface in environments where indicator measurements aren't present (e.g. jsdom). */
+.ui-seg:not(:has(.ui-seg-indicator[data-visible])) .ui-seg-item[data-checked] {
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+.ui-seg-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.ui-seg-item[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

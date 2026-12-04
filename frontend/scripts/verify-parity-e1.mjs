@@ -51,7 +51,7 @@ await runParity({
 
     // The feed probes are calibrated on their own page (Task 24): a link to it.
     assert.equal(
-      await page.getByRole("link", { name: "Feed pH and EC probes: Calibrate →", exact: true }).getAttribute("href"),
+      await page.getByRole("link", { name: /Calibrate feed pH & EC →|Feed pH and EC probes: Calibrate →/ }).getAttribute("href"),
       "#/equipment/feed-calibration",
       `${label}: feed calibration link`,
     );

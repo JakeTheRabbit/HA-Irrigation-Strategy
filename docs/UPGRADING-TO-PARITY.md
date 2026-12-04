@@ -63,33 +63,33 @@ each one turns on something new. Do the first three before you change anything e
 
 | Report row | What to do | Where |
 |---|---|---|
-| `feed.ec_fallback` | **This room has no feed EC probe.** 3.17 assumed a 3.0 mS/cm feed for its EC flushes and high-EC holds. The update keeps that 3.0 for this room only, and the controller says so with CS-907 ("The feed EC is unknown: the old 3.0 mS/cm is assumed"). Map a feed EC probe or set the feed recipe's EC and the fallback ends by itself. | Equipment › Setup: pumps & valves (`hardware.feed_ec_sensor`) or Equipment › Feed & dosing |
-| `presets.snapshot` (needs you) | Some settings could not be read at the restart, so no rollback preset was saved. Save one yourself before you change anything. | Irrigation › Grow plan & presets |
+| `feed.ec_fallback` | **This room has no feed EC probe.** 3.17 assumed a 3.0 mS/cm feed for its EC flushes and high-EC holds. The update keeps that 3.0 for this room only, and the controller says so with CS-907 ("The feed EC is unknown: the old 3.0 mS/cm is assumed"). Map a feed EC probe or set the feed recipe's EC and the fallback ends by itself. | Hardware › Setup & supply (`hardware.feed_ec_sensor`) or Dosing & Tank › Batch & pumps |
+| `presets.snapshot` (needs you) | Some settings could not be read at the restart, so no rollback preset was saved. Save one yourself before you change anything. | Watering › Grow plan |
 | `entities.retired` | An automation or script uses an entity Crop Steering no longer reads. Settings › Repairs names each one (CS-614). Fix it, or the automation silently does nothing. | HA Settings › Repairs |
-| `supply.pumps` | The update found each room's pump and main line but **did not save a supply**. Saving one turns on pump sharing: rooms on one pump take turns, and a long wait raises CS-214. Measure the pump's real flow first. | Equipment › Setup: pumps & valves › Supply |
+| `supply.pumps` | The update found each room's pump and main line but **did not save a supply**. Saving one turns on pump sharing: rooms on one pump take turns, and a long wait raises CS-214. Measure the pump's real flow first. | Hardware › Setup & supply › Supply |
 | `calibration.feed_ph`, `calibration.feed_ec` | Each feed probe reads raw, as before. The 2-point calibration is new. | See [Calibration pages](#calibration-pages) |
-| `dosing.pump.<id>` | Each pump that has neither a pH role nor a solution yet: pick its solution and run a pump calibration. Pumps that already have a solution are not listed. Until then it doses from its flow sensor, as before. | Equipment › Feed & dosing |
-| `presets.recipe_keys` | A recipe setting fits no preset section and was not copied. Set it on the room's settings if you use it. | Irrigation › Grow plan & presets |
-| `irrigation.mode` (needs you) | A zone shows no irrigation mode. Pick **Steering** to keep it as it was. | Status › All rooms |
-| `units.ec` | EC is shown in mS/cm. Pick ppm 500 or 700 if you prefer. Display only. | Settings › Dashboards & display |
-| `units.clock` | Listed only where Home Assistant uses °F. Times are shown on a 24-hour clock; pick a 12-hour clock if you prefer. Display only. | Settings › Dashboards & display |
-| `notify.quiet_hours` | Quiet hours are new and off for every phone. Optional. The row links to Settings › Notifications, but that page has no quiet-hours control in this build; they can only be set on a recipient through the integration's notification services. | Settings › Notifications (link only) |
-| `alerts.rules` | There are no custom alert rules. Your irrigation pH and EC limits still stop watering as before. Optional. | Settings › Alert rules |
-| `panels.new` | Camera, CO2 and light-level panels show once their entities are mapped. Dashboards can be made from templates. Optional. | Equipment › Setup: pumps & valves; Settings › Dashboards & display |
+| `dosing.pump.<id>` | Each pump that has neither a pH role nor a solution yet: pick its solution and run a pump calibration. Pumps that already have a solution are not listed. Until then it doses from its flow sensor, as before. | Dosing & Tank › Batch & pumps |
+| `presets.recipe_keys` | A recipe setting fits no preset section and was not copied. Set it on the room's settings if you use it. | Watering › Grow plan |
+| `irrigation.mode` (needs you) | A zone shows no irrigation mode. Pick **Steering** to keep it as it was. | Overview › All rooms |
+| `units.ec` | EC is shown in mS/cm. Pick ppm 500 or 700 if you prefer. Display only. | System › Display & HA |
+| `units.clock` | Listed only where Home Assistant uses °F. Times are shown on a 24-hour clock; pick a 12-hour clock if you prefer. Display only. | System › Display & HA |
+| `notify.quiet_hours` | Quiet hours are new and off for every phone. Optional. The row links to Alerts › Notifications, but that page has no quiet-hours control in this build; they can only be set on a recipient through the integration's notification services. | Alerts › Notifications (link only) |
+| `alerts.rules` | There are no custom alert rules. Your irrigation pH and EC limits still stop watering as before. Optional. | Alerts › Alert rules |
+| `panels.new` | Camera, CO2 and light-level panels show once their entities are mapped. Dashboards can be made from templates. Optional. | Hardware › Setup & supply; System › Display & HA |
 
 Grow-plan recipes saved "on this browser" before 3.18 stay in that browser. They are not presets and are
-never imported without you. Export them as a backup from **Irrigation › Grow plan & presets**.
+never imported without you. Export them as a backup from **Watering › Grow plan**.
 
 ### Reading the report
 
-![The Upgrade report for a room on Settings › System status: Needs you on the left, Carried across on the right](screens/upgrade-report-desktop-light.png)
+![The Upgrade report for a room on System › Status & upgrades: Needs you on the left, Carried across on the right](screens/upgrade-report-desktop-light.png)
 
 The report is in three places:
 
 - **HA Settings › Repairs**: one card per room, "Crop Steering 3.18: Upgrade report (CS-616)". It is
   raised only when the room has at least one Needs you row. Its fix flow, **Mark as read**, closes it for
   good.
-- **The dashboard**: **Settings › System status** shows each room's report above the Software panel,
+- **The dashboard**: **System › Status & upgrades** shows each room's report above the Software panel,
   Needs you beside Carried across, each line with a link to its page and to its section of
   [UPGRADING.md](UPGRADING.md) (picture above). It reads the same service, so it stays there after you
   mark the Repairs card as read.
@@ -110,8 +110,8 @@ administrator. You can hand it, with UPGRADING.md, to an AI assistant to work th
 <a id="calibration-pages"></a>
 ### Calibration pages
 
-**Equipment › Prime & calibrate a pump** primes a dosing pump's line while you hold the button, runs
-it for a measured time and saves the mL/min you measured. **Equipment › Feed pH/EC calibration** walks
+**Dosing & Tank › Pump calibration** primes a dosing pump's line while you hold the button, runs
+it for a measured time and saves the mL/min you measured. **Dosing & Tank › Feed pH/EC cal.** walks
 a feed probe through two buffer solutions and applies the correction only when you commit it. Nothing
 changes until a calibration is committed, so leaving these rows open until you have the buffers and a
 measuring cylinder is safe. In full: [Calibration](features/calibration.md).
@@ -152,7 +152,7 @@ The [install guide](INSTALL.md#upgrading-an-existing-installation) has the full 
 Work through this with the room's kill switch back on. Each item is a read, not a change, unless it says
 otherwise.
 
-- [ ] **Watering looks as before.** **Irrigation › Timeline** shows today's shots and the next planned
+- [ ] **Watering looks as before.** **Watering › Timeline** shows today's shots and the next planned
       ones per zone. The first shot after the update fires when it would have on 3.17.
 - [ ] **No new hold.** If a room shows "source-water EC band unreadable
       (number.crop_steering_<prefix>irrigation_ec_min) — holding (fail-closed)" (or `_ec_max`, or the pH
@@ -161,20 +161,20 @@ otherwise.
       during startup or at any later time, and lifts on the first pass where the number reads again. If
       it does not clear, check the integration loaded (step 3 above) and that the named number entity
       has a value.
-- [ ] **Devices are online.** **Settings › System status** lists every mapped probe, valve, pump and meter
+- [ ] **Devices are online.** **System › Status & upgrades** lists every mapped probe, valve, pump and meter
       as online, offline or silent, plus each room's controller heartbeat. Fix anything offline before
       setting up new features.
 - [ ] **Read the Upgrade report** for every room (Repairs or `crop_steering.migration_report`).
 - [ ] **Feed EC fallback.** If the room lists `feed.ec_fallback`, expect CS-907 on the controller. That is
       the old behaviour, kept on purpose. Plan to map a feed EC probe or set a recipe feed EC.
-- [ ] **Rollback preset exists.** **Irrigation › Grow plan & presets** lists `<room> – before 3.18 update`.
+- [ ] **Rollback preset exists.** **Watering › Grow plan** lists `<room> – before 3.18 update`.
       If the report says it could not be saved, save a preset of the room yourself now.
 - [ ] **Retired entities.** Clear any CS-614 card in Repairs by fixing the automation it names.
 - [ ] **History came across.** **History › Changes** shows your earlier setting changes; **History ›
       Explorer** shows today's readings with shot and phase lanes.
-- [ ] **Units.** Check temperature and EC read the way you work (Settings › Dashboards & display). Display
+- [ ] **Units.** Check temperature and EC read the way you work (System › Display & HA). Display
       only: what the controller uses never changes.
-- [ ] **Notifications still arrive.** Settings › Notifications → send a test push to your phone.
+- [ ] **Notifications still arrive.** Alerts › Notifications → send a test push to your phone.
 
 Stop here if the hour is up. Everything after this is new setup and can wait.
 
@@ -182,10 +182,10 @@ Stop here if the hour is up. Everything after this is new setup and can wait.
 
 Do these one at a time, and check each on the Timeline or System status before the next. Timer programs,
 alert rules and presets show a review before saving and read the value back after. The Supply editor shows
-a review but does not read the value back, and Dashboards & display saves each row as you change it, so
+a review but does not read the value back, and Display & HA saves each row as you change it, so
 check those on the page after saving.
 
-1. **Supply** (Equipment › Setup: pumps & valves). Time a bucket at the far zone to get the pump's real
+1. **Supply** (Hardware › Setup & supply). Time a bucket at the far zone to get the pump's real
    litres per hour. Start with one zone at a time per pump, as it ran before. Only then save.
 2. **Feed probes and dosing pumps**, once their calibration pages are built.
 3. **Presets.** Save the settings you like as presets; use copy with its preview to spread them to other

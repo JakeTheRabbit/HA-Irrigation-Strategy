@@ -18,13 +18,13 @@ class PlannedIntent:
 
 def _minutes(hhmm) -> float:
     try:
-        h, m = str(hhmm).split(":")
-        v = int(h) * 60 + int(m)
+        hs, ms = str(hhmm).split(":")
+        h, m = int(hs), int(ms)
     except ValueError:
         raise ValueError(f"time must be HH:MM, got {hhmm!r}") from None
-    if not 0 <= v < 1440:
+    if not (0 <= h < 24 and 0 <= m < 60):
         raise ValueError(f"time must be HH:MM, got {hhmm!r}")
-    return float(v)
+    return float(h * 60 + m)
 
 
 def _finite(value, what) -> float:

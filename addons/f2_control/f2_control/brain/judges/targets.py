@@ -47,9 +47,11 @@ TARGET_QUESTIONS = with_doctrine({
         "code writes the values you give as they are, clamped only to each setting's own range. Follow the goal and "
         "the rules for the owner's powers in your doctrine: keep the order rescue floor < re-water point < peak target "
         "<= field capacity with the doctrine's gaps, change gradually, never set a peak above what the zone reached on "
-        "trusted days, move the rescue floor only with a clear reason, respect the steering mode and the grow plan. "
-        "Judge from the scorecard and your earlier changes. Give only the settings you change, each with its reason "
-        "and the result you expect tomorrow, or none to keep them.",
+        "trusted days — and when extra P1 shots push the zone's settled peak higher than the current peak target or "
+        "field capacity during probe calibration, step p1_target_vwc and field_capacity up gradually (+1 to +2 points "
+        "a day) until the slab stops climbing — move the rescue floor only with a clear reason, respect the steering "
+        "mode and the grow plan. Judge from the scorecard and your earlier changes. Give only the settings you change, "
+        "each with its reason and the result you expect tomorrow, or none to keep them.",
         {k: MEANINGS[k] for k in (FC, P1, THR, RESCUE, VEG_DB, GEN_DB)})],
 }, doctrine("ramp", "dryback", "maintenance", limit=4))
 
@@ -57,10 +59,12 @@ SHOT_QUESTIONS = with_doctrine({
     "shot_sizes": [values(
         "You are the head grower sizing one zone's shots for tomorrow yourself. The owner has given you this power: "
         "code writes the values you give as they are, clamped only to each setting's own range. Follow the goal and "
-        "the rules for the owner's powers in your doctrine: small ramp shots that each lift moisture a few points and "
-        "hold, maintenance shots that refill the zone toward its peak without running to waste, gradual changes, one "
-        "lever at a time. Judge from the scorecard, the shot response and your earlier changes. Give only the shot "
-        "sizes you change, each with its reason and the result you expect tomorrow, or none to keep them.",
+        "the rules for the owner's powers in your doctrine: prefer smaller ramp pulses (~1.5-2.0% in rockwool) across "
+        "8-10 shots that each lift moisture a couple of points and wet the whole slab evenly without channeling — "
+        "never inflate p1_initial_shot_size to finish P1 in 3 big shots; size maintenance shots to refill the zone "
+        "toward its peak and maintain stage runoff without running to waste; make gradual changes, one lever at a "
+        "time. Judge from the scorecard, the shot response and your earlier changes. Give only the shot sizes you "
+        "change, each with its reason and the result you expect tomorrow, or none to keep them.",
         {k: MEANINGS[k] for k in (P1S, P2S)})],
 }, doctrine("ramp", "maintenance", limit=4))
 
@@ -189,7 +193,9 @@ class TargetsJudge(Judge):
     def outcome(self, entry, ctx):
         """The next night: how the next grow-day did against its goals."""
         days = self._view(ctx).get("days") or []
-        if not days or str(days[-1].get("day")) <= str(entry.get("at", ""))[:10]:
+        basis = entry.get("check") if isinstance(entry.get("check"), dict) else {}
+        asked_day = str(basis.get("grow_day") or entry.get("day") or str(entry.get("at", ""))[:10])
+        if not days or str(days[-1].get("day")) <= asked_day:
             return None
         hit, missed = hits(days[-1])
         return f"the grow-day after: {scorecard_line(days[-1])}", hit >= missed

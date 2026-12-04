@@ -18,6 +18,7 @@ import logging
 from .const import (
     DOMAIN,
     CONF_NUM_ZONES,
+    RECIPE_PARAMS,
     RECIPE_STAGES,
     RECIPE_STORAGE_VERSION,
     DEFAULT_RECIPE,
@@ -32,6 +33,53 @@ except ImportError:  # pragma: no cover
 _LOGGER = logging.getLogger(__name__)
 
 
+def validate_recipe(recipe) -> dict:
+    """Validate a recipe payload strictly: only known RECIPE_STAGES, only known RECIPE_PARAMS,
+    and only finite numeric values (prevents cross-room or safety-parameter overwrites).
+    """
+    import math
+
+    if not isinstance(recipe, dict):
+        raise ValueError("Recipe must be a JSON object")
+    raw_stages = recipe.get("stages")
+    if not isinstance(raw_stages, dict):
+        raise ValueError("Recipe must contain a 'stages' object")
+    allowed_params = set(RECIPE_PARAMS)
+    clean_stages = {}
+    for stage, vals in raw_stages.items():
+        if stage not in RECIPE_STAGES:
+            raise ValueError(f"Unknown recipe stage {stage!r}")
+        if not isinstance(vals, dict):
+            raise ValueError(f"Recipe stage {stage!r} must be an object")
+        clean_vals = {}
+        for param, val in vals.items():
+            if param not in allowed_params:
+                raise ValueError(
+                    f"Parameter {param!r} is not an allowed recipe parameter"
+                )
+            if (
+                isinstance(val, bool)
+                or not isinstance(val, (int, float))
+                or not math.isfinite(val)
+            ):
+                raise ValueError(
+                    f"Value for {param!r} in stage {stage!r} must be a finite number"
+                )
+            clean_vals[param] = float(val)
+        clean_stages[stage] = clean_vals
+    active = recipe.get("active_stage", RECIPE_STAGES[0])
+    if active not in RECIPE_STAGES:
+        active = RECIPE_STAGES[0]
+    cleaned = {"active_stage": active, "stages": clean_stages}
+    if (
+        "version" in recipe
+        and isinstance(recipe["version"], int)
+        and not isinstance(recipe["version"], bool)
+    ):
+        cleaned["version"] = recipe["version"]
+    return cleaned
+
+
 def build_targets(stage, recipe, num_zones, prefix=""):
     """Pure: (entity_id, value) pairs to write for `stage`.
 
@@ -40,8 +88,11 @@ def build_targets(stage, recipe, num_zones, prefix=""):
     first, global as the template default — writing both keeps them consistent.
     """
     targets = []
+    allowed_params = set(RECIPE_PARAMS)
     stage_vals = (recipe.get("stages") or {}).get(stage, {})
     for param, val in stage_vals.items():
+        if param not in allowed_params:
+            continue
         targets.append((f"number.{DOMAIN}_{prefix}{param}", val))
         for n in range(1, int(num_zones) + 1):
             targets.append((f"number.{DOMAIN}_{prefix}zone_{n}_{param}", val))
@@ -77,8 +128,8 @@ class RecipeManager:
         return stage if stage in RECIPE_STAGES else RECIPE_STAGES[0]
 
     async def async_save(self, recipe):
-        """Replace the whole recipe table (dashboard authoring)."""
-        self.recipe = recipe
+        """Replace the whole recipe table (dashboard authoring) after strict schema validation."""
+        self.recipe = validate_recipe(recipe)
         if self._store is not None:
             await self._store.async_save(self.recipe)
 

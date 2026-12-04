@@ -43,11 +43,6 @@ await runParity({
       "#/equipment/dosing",
       `${label}: #/equipment/feed lands on dosing`,
     );
-    assert.match(
-      await main.locator(".page-heading p").innerText(),
-      /^Batch tank, 4 dosing pumps, 3 zones · protections armed 5 of 5$/,
-      `${label}: subtitle`,
-    );
     region("title");
 
     // The plumbing: pumps and stock, the batch, the tank with its guards, the mix check in place.

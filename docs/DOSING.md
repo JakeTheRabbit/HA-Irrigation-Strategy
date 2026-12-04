@@ -2,7 +2,7 @@
 
 Crop Steering can make a batch of nutrient solution and dose single pumps into a room's batch tank:
 fill the tank, mix it, dose each nutrient in order, mix again and stamp the fill. Each room has its
-own dosing page (Equipment › Feed & dosing) for its own tank, so a site with two tanks sees two separate
+own dosing page (Dosing & Tank › Batch & pumps) for its own tank, so a site with two tanks sees two separate
 pages, one per room.
 
 It drives dosing pumps whose firmware times each dose itself: Home Assistant sets a volume, presses
@@ -18,7 +18,7 @@ pump name or recipe is assumed.
 |---|---|---|
 | Integration | Each room's dosing configuration and its one pending request, in a revisioned store; the services to read, save and request; `sensor.crop_steering_<prefix>dosing_config` for the controller | Switch, press or set any hardware |
 | Controller app | Every action: doses, batches, stops, the irrigation hold during a batch and while dosing hardware does not read off, recovery after a restart, the mix check after a batch, alerts CS-801 to CS-809; `sensor.crop_steering_<prefix>dosing` with live status | Act on a dose or batch asked for more than 120 s before, or on a room whose configuration it cannot read; switch a dosing pump's power on, except for a prime or a calibration run (A timed run, below) |
-| Dashboard | Equipment › Feed & dosing: pumps, a dose form, the batch, the recipe, history, and the dosing setup | Write any hardware entity; everything goes through `dosing_request` |
+| Dashboard | Dosing & Tank › Batch & pumps: pumps, a dose form, the batch, the recipe, history, and the dosing setup | Write any hardware entity; everything goes through `dosing_request` |
 
 ## Configuration (integration store `crop_steering.dosing.<entry_id>`)
 
@@ -564,7 +564,7 @@ machinery and never touches the source-water gate: the gate still holds watering
 feed pH is outside `irrigation_ph_min` / `_max` or its probe is dead, exactly as before.
 
 What it needs: a pump with the pH role for the direction (`ph_role` "ph_up" for a tank under its band,
-"ph_down" over it; Equipment > Dosing, Dosing setup), the batch's `mix_pump` (a dose is never made into a
+"ph_down" over it; Dosing & Tank › Batch & pumps, Dosing setup), the batch's `mix_pump` (a dose is never made into a
 tank that is not mixed), the room's feed pH probe (`feed_ph_sensor`, the probe the mix check and the
 source-water gate read) and a pH band. Its settings (`number.crop_steering_<prefix>ph_correct_<key>`):
 
@@ -728,7 +728,7 @@ the low-stock Repairs card (CS-608) as usual. Unknown tank ids are skipped and l
 response. It answers only when asked (`SupportsResponse.OPTIONAL`): the controller asks, over REST
 (`?return_response`); a call without asking (an older controller) is taken all the same.
 
-## The page (Equipment › Feed & dosing)
+## The page (Dosing & Tank › Batch & pumps)
 
 For the selected room:
 
@@ -736,7 +736,7 @@ For the selected room:
   state in one line.
 - **Stock**: every stock tank a pump is linked to (`stock_tank`), in pump order: its level, its
   litres, about how many batches or doses it has left, its low mark drawn, and a way to
-  Equipment › Stock.
+  Dosing & Tank › Stock tanks.
 - **Pumps**: a card per pump with a peristaltic-pump drawing (the rotor turns while it doses;
   still under reduced motion), its name, a status pill (Idle, Dosing, Unavailable, Not calibrated),
   its flow in mL/s, its last dose (mL, when, result), and a progress bar during a dose (elapsed

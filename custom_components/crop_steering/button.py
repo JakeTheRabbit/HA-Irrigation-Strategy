@@ -68,6 +68,12 @@ class CropSteeringRoomButton(ButtonEntity):
             from .safety_ops import async_stop_all
 
             await async_stop_all(self.hass, self._entry, self._context)
+            return
+        from .admin import async_require_entity_admin
+
+        await async_require_entity_admin(
+            self.hass, getattr(self, "_context", None), self.entity_id
+        )
 
 
 class CropSteeringTestShotButton(ButtonEntity):
@@ -96,6 +102,11 @@ class CropSteeringTestShotButton(ButtonEntity):
         )
 
     async def async_press(self) -> None:
+        from .admin import async_require_entity_admin
+
+        await async_require_entity_admin(
+            self.hass, getattr(self, "_context", None), self.entity_id
+        )
         _LOGGER.info(
             "Test shot requested for zone %s of %s",
             self._zone,

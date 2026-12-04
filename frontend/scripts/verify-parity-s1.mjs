@@ -52,7 +52,7 @@ await runParity({
       assert.match(headA, desktop ? /^Day 37 of 56\s*· 19 days left$/ : /^Day 37\/56$/, `${label}: Room A stage-arc day`);
       assert.equal(await roomB.locator(".facility-room-day").count(), 0, `${label}: Room B has no grow day on 3.17`);
     }
-    assert.match(await roomA.innerText(), /Drunk today\s+[\d.]+ L per plant · [\d.]+ L room/, `${label}: drink line`);
+    assert.match(await roomA.innerText(), /Delivered today(?: · estimated)?\s+[\d.]+ L per plant · [\d.]+ L room/, `${label}: drink line`);
     region("header");
 
     // Zone cards: each links to its zone page.
@@ -116,8 +116,8 @@ await runParity({
     region("stock");
 
     if (desktop && v318) {
-      // The demo's timer zone shows its T badge in the room tree.
-      assert.equal(await page.locator('.room-tree [data-mode="timer"]').count(), 1, `${label}: T badge`);
+      // The demo's timer zone shows its Timer badge on the facility overview.
+      assert.ok((await page.locator('[data-facility-zone="room:/3"]').innerText()).includes("Timer"), `${label}: Timer badge`);
       // Following a zone link opens that zone in its room.
       const other = await page.context().newPage();
       await other.goto(page.url());
@@ -143,6 +143,7 @@ await runParity({
       await page.screenshot({ path: out(`s1-full-${width}-${backend}-${scheme}.png`), fullPage: true, animations: "disabled" });
     }
     await page.emulateMedia({ colorScheme: "light" });
+    await page.waitForTimeout(500);
   },
 });
 console.log("PASS: S1 all rooms (headings, grow day, zone links, problems in place, queue, flow, feed due, stock)");

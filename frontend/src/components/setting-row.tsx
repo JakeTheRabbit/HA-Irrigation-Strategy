@@ -6,10 +6,12 @@ import { AutoBadge } from "@/components/room-controls";
 import { FieldSuggestionLine, type SensorContextData } from "@/components/sensor-context";
 import { SettingHelp } from "@/components/setting-help";
 import { SettingHistory } from "@/components/setting-history";
+import { TouchStepper } from "@/components/touch-stepper";
 import { validateSetpoint } from "@/lib/setpoint-preview";
 import { fieldHint, setpointMetric, setpointParam, suggestedDraft } from "@/lib/sensor-context";
 import { settingWords, type SettingDetail } from "@/lib/setting-words";
 import type { Controller, Setting } from "@/lib/types";
+import { useNarrow } from "@/lib/use-narrow";
 import "./setting-row.css";
 
 /** A setting's "?": its full help where there is one, else its one line. */
@@ -58,6 +60,7 @@ export function SettingRow({
   controller?: Controller;
   onEdit: (setting: Setting, value: string) => void;
 }) {
+  const narrow = useNarrow(720);
   const error = draft ? validateSetpoint(setting, draft.value) : "";
   const stale = draft && draft.original !== setting.value;
   const param = setpointParam(setting.entityId, prefix);
@@ -92,24 +95,47 @@ export function SettingRow({
         </th>
         <td className="targets-input">
           {readOnly ? (
-            <strong>{number(setting.value)}</strong>
-          ) : (
-            <Input
+            <>
+              <strong>{number(setting.value)}</strong>
+              <span className="targets-unit">{unit}</span>
+            </>
+          ) : narrow ? (
+            <TouchStepper
+              compact
               id={`setting-${setting.entityId}`}
-              type="number"
+              label={label}
+              value={String(draft?.value ?? setting.value ?? "")}
+              unit={unit}
               min={setting.min}
               max={setting.max}
               step={setting.step}
-              title={`Allowed ${setting.min}–${setting.max}${setting.unit ? ` ${setting.unit}` : ""}, in steps of ${setting.step}`}
-              value={draft?.value ?? setting.value ?? ""}
-              placeholder={setting.value === null ? "Unavailable" : undefined}
-              aria-invalid={Boolean(error)}
-              aria-describedby={context ? `note-${setting.entityId}` : undefined}
               disabled={disabled}
-              onChange={(event) => onEdit(setting, event.target.value)}
+              changed={Boolean(draft)}
+              title={`Allowed ${setting.min}–${setting.max}${setting.unit ? ` ${setting.unit}` : ""}, in steps of ${setting.step}`}
+              placeholder={setting.value === null ? "Unavailable" : undefined}
+              ariaInvalid={Boolean(error)}
+              ariaDescribedBy={context ? `note-${setting.entityId}` : undefined}
+              onChange={(next) => onEdit(setting, next)}
             />
+          ) : (
+            <>
+              <Input
+                id={`setting-${setting.entityId}`}
+                type="number"
+                min={setting.min}
+                max={setting.max}
+                step={setting.step}
+                title={`Allowed ${setting.min}–${setting.max}${setting.unit ? ` ${setting.unit}` : ""}, in steps of ${setting.step}`}
+                value={draft?.value ?? setting.value ?? ""}
+                placeholder={setting.value === null ? "Unavailable" : undefined}
+                aria-invalid={Boolean(error)}
+                aria-describedby={context ? `note-${setting.entityId}` : undefined}
+                disabled={disabled}
+                onChange={(event) => onEdit(setting, event.target.value)}
+              />
+              <span className="targets-unit">{unit}</span>
+            </>
           )}
-          <span className="targets-unit">{unit}</span>
         </td>
         {other !== undefined && (
           <td className="targets-other" data-same={other === null || undefined}>

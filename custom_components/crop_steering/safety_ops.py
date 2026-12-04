@@ -132,8 +132,9 @@ SWITCHES = [
 ]
 
 
-def room_devices(data: dict) -> list[str]:
-    """The room's pump, main line, waste valve and every zone valve, from its setup."""
+def room_devices(data: dict, dosing_data: dict | None = None) -> list[str]:
+    """The room's irrigation pump, main line, waste valve, every zone valve, plus all configured
+    dosing hardware (pump power switches, batch fill valve, mix pump, mix valves)."""
     hw = data.get("hardware") or {}
     zones = data.get("zones") or {}
     found = [
@@ -142,6 +143,15 @@ def room_devices(data: dict) -> list[str]:
         hw.get("waste_switch"),
         *[(z or {}).get("zone_switch") for z in zones.values()],
     ]
+    if isinstance(dosing_data, dict):
+        for pump in dosing_data.get("pumps") or []:
+            if isinstance(pump, dict):
+                found.append(pump.get("power_entity"))
+        batch = dosing_data.get("batch") or {}
+        if isinstance(batch, dict):
+            found.append(batch.get("fill_valve"))
+            found.append(batch.get("mix_pump"))
+            found.extend(batch.get("mix_valves") or [])
     return list(dict.fromkeys(e for e in found if e))
 
 
@@ -151,7 +161,9 @@ def _off_call(entity_id: str) -> tuple[str, str]:
 
 
 async def async_stop_all(hass, entry, context=None) -> dict:
-    """Kill switch off, then every pump and valve of the room off, read back. Never switches anything on."""
+    """Kill switch off, dosing stop queued, then every irrigation & dosing pump/valve of the room
+    switched off concurrently and read back (including gates). Never switches anything on.
+    """
     from homeassistant.components import persistent_notification
 
     from .room import default_gate, room_gate, room_prefix
@@ -159,10 +171,27 @@ async def async_stop_all(hass, entry, context=None) -> dict:
 
     prefix = room_prefix(entry)
     data = effective(entry)
-    gates = list(dict.fromkeys([room_gate(hass, prefix), default_gate(prefix)]))
-    devices = room_devices(data)
+    dosing_store = hass.data.get(DOMAIN, {}).get("_dosing", {}).get(entry.entry_id)
+    dosing_data = (
+        getattr(dosing_store, "data", None) if dosing_store is not None else None
+    )
+    if dosing_store is not None and hasattr(dosing_store, "request"):
+        try:
+            await dosing_store.request({"action": "stop"}, by="stop_all")
+        except (
+            Exception
+        ) as err:  # noqa: BLE001 - still switch off hardware directly below
+            _LOGGER.warning("Stop all: could not queue dosing stop: %s", err)
+
+    gates = [
+        g
+        for g in dict.fromkeys([room_gate(hass, prefix), default_gate(prefix)])
+        if hass.states.get(g) is not None
+    ]
+    devices = room_devices(data, dosing_data)
     asked, refused = [], []
-    for entity_id in [g for g in gates if hass.states.get(g) is not None] + devices:
+
+    async def _cut_one(entity_id: str) -> tuple[str, bool]:
         domain, service = _off_call(entity_id)
         try:
             await asyncio.wait_for(
@@ -175,19 +204,29 @@ async def async_stop_all(hass, entry, context=None) -> dict:
                 ),
                 STOP_READBACK_S,
             )
-            asked.append(entity_id)
+            return entity_id, True
         except (
             Exception
         ) as err:  # noqa: BLE001 - reported below; the others are still switched off
             _LOGGER.warning(
                 "Stop all: %s could not be switched off: %s", entity_id, err
             )
-            refused.append(entity_id)
+            return entity_id, False
+
+    # Kill switches first (fast, local), then all physical hardware concurrently so one offline
+    # switch cannot stall shutting off downstream valves/pumps by 10+ seconds.
+    targets = gates + devices
+    if targets:
+        results = await asyncio.gather(*(_cut_one(e) for e in targets))
+        for entity_id, ok in results:
+            (asked if ok else refused).append(entity_id)
+
+    watch = list(dict.fromkeys(gates + devices))
     end = time.monotonic() + STOP_READBACK_S
     while True:
         still_on = [
             e
-            for e in devices
+            for e in watch
             if getattr(hass.states.get(e), "state", None) not in OFF_STATES
         ]
         if not still_on or time.monotonic() >= end:

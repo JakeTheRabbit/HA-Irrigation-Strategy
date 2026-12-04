@@ -904,7 +904,7 @@ class Notifier:
         except Exception:
             title = f"a card in Settings → Repairs ({code})"
             message = (
-                f"Code {code}. What it means and what to do: Crop Steering → Settings → Help → "
+                f"Code {code}. What it means and what to do: Crop Steering → System → Help & codes → "
                 "Alert codes."
             )
         for key, value in placeholders.items():

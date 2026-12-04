@@ -48,7 +48,9 @@ await runParity({
       const facts = (await header.locator(".topbar-facts").innerText()).replace(/\s+/g, " ").trim();
       assert.match(facts, /^Updated \d+ (s|min) ago · AI \S/, `${label}: ${facts}`);
       assert.equal(await header.getByRole("button", { name: /^Jump to…/ }).isVisible(), false);
-      assert.deepEqual(await header.locator(".safety-switch-text").allInnerTexts(), ["Watering on", "Stop all"]);
+      const safetyPill = header.locator("[data-safety-mobile-trigger]");
+      await safetyPill.waitFor();
+      assert.match(await safetyPill.getAttribute("aria-label"), /^Room A safety controls \(Watering on\)$/);
       await auditHeader(page, label);
       return;
     }
@@ -65,7 +67,7 @@ await runParity({
       `${label}: the room's name beside its switches`,
     );
     const jump = header.getByRole("button", { name: /^Jump to…/ });
-    assert.equal((await jump.innerText()).replace(/\s+/g, " ").trim(), "Jump to… Ctrl K");
+    assert.match((await jump.innerText()).replace(/[\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim(), /^Jump to… Ctrl[ +]K$/);
     // In mockup order: age, AI, Jump to…, room, Watering, Stop all.
     const xs = await Promise.all(
       [
@@ -74,7 +76,7 @@ await runParity({
         jump,
         header.locator(".header-safety-scope"),
         header.getByRole("button", { name: /^Watering on/ }),
-        header.getByRole("button", { name: /^Stop all/ }),
+        header.getByRole("button", { name: /^Stop Room / }),
       ].map(async (l) => (await l.boundingBox()).x),
     );
     assert.deepEqual([...xs].sort((a, b) => a - b), xs, `${label}: header order ${xs}`);
@@ -112,7 +114,7 @@ await runParity({
 
     // "/" opens it; "cal ph" leads with the calibration action.
     region("palette: search");
-    await page.locator("main h1").first().click();
+    await page.locator("main").first().click({ position: { x: 16, y: 16 } });
     await page.keyboard.press("/");
     await palette.waitFor();
     await field.fill("cal ph");
@@ -126,11 +128,12 @@ await runParity({
     await field.fill("qqqq");
     await palette.getByText("Nothing matches “qqqq”.").waitFor();
     await page.keyboard.press("Escape");
+    if (await palette.isVisible()) await page.keyboard.press("Escape");
     await palette.waitFor({ state: "hidden" });
 
     // Over the Stop all review the shortcuts do nothing.
     region("palette: not over another modal");
-    await header.getByRole("button", { name: /^Stop all/ }).click();
+    await header.getByRole("button", { name: /^Stop Room / }).click();
     const stop = page.getByRole("dialog", { name: /^Stop all water in / });
     await stop.waitFor();
     await page.keyboard.press("Control+k");

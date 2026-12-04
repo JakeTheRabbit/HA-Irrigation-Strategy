@@ -20,6 +20,7 @@ import { roomDisplay } from "./display";
 import { volumeToLitres } from "./units";
 import { numberLimits, registeredControl } from "./features";
 import { ageText, controllerZoneLabel, readHeartbeat, RESTING } from "./controller-health";
+import { humanHoldOrBlock } from "./plain-english";
 import { unreadableState } from "./utils";
 
 const ROOT = "crop_steering_";
@@ -29,7 +30,10 @@ export const ZONE_PARAMETERS = new Set([
   "p2_shot_size",
   "p1_initial_shot_size",
   "p1_shot_size_increment",
+  "p1_minimum_shots",
   "p1_maximum_shots",
+  "p1_maximum_extra_shots",
+  "p1_rise_pts",
   "p1_time_between_shots",
   "vegetative_dryback_target",
   "generative_dryback_target",
@@ -186,9 +190,8 @@ export function discoverRooms(states: States): Room[] {
             : "Default room"),
     });
   }
-  return rooms.sort((a, b) =>
-    a.prefix === "" ? -1 : b.prefix === "" ? 1 : a.name.localeCompare(b.name),
-  );
+  // By name (F1 before F2, Room 2 before Room 10); the un-prefixed older room has no special place.
+  return rooms.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
 
 export function resolveRequestedRoom(rooms: Room[], requested: string | null): Room | undefined {
@@ -1018,14 +1021,14 @@ export function roomStatus(states: States, room: Room, now = Date.now()): RoomSt
     return say(
       "stopped",
       "Not watering",
-      blocked.join(" · ") || "The controller reports an error. Check its log.",
+      blocked.map(humanHoldOrBlock).join(" · ") || "The controller reports an error. Check its log.",
     );
-  if (blocked.length) return say("holding", "Holding", blocked.join(" · "));
+  if (blocked.length) return say("holding", "Holding", blocked.map(humanHoldOrBlock).join(" · "));
   return say(
     "holding",
     "Holding",
     readable(decision)
-      ? decision!.state.replace(/^Holding\s*[—-]\s*/, "")
+      ? humanHoldOrBlock(decision!.state.replace(/^Holding\s*[—-]\s*/, ""))
       : "No decision reported yet.",
   );
 }

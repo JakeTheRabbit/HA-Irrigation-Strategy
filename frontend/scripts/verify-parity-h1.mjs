@@ -42,9 +42,9 @@ await runParity({
     const explorer = page.locator("[data-room-explorer]");
 
     // Header and ranges.
-    const ranges = page.getByRole("group", { name: "Range" });
-    assert.deepEqual(await ranges.getByRole("button").allInnerTexts(), ["Today", "7 d", "This run", "Custom"], `${label}: ranges`);
-    assert.equal(await ranges.getByRole("button", { name: "Today" }).getAttribute("aria-pressed"), "true");
+    const ranges = page.getByRole("radiogroup", { name: "Range" });
+    assert.deepEqual(await ranges.getByRole("radio").allInnerTexts(), ["Today", "7 d", "This run", "Custom"], `${label}: ranges`);
+    assert.equal(await ranges.getByRole("radio", { name: "Today" }).getAttribute("aria-checked"), "true");
     assert.match(await page.locator("[data-range-text]").innerText(), /^\w{3} \d{1,2} \w{3,4}, 00:00 to now$/, `${label}: range text`);
     const exportButton = page.locator("[data-export-csv]");
     assert.equal((await exportButton.innerText()).trim(), "Export CSV · 8 series", `${label}: export`);
@@ -70,8 +70,8 @@ await runParity({
     if (v318) {
       await notes.first().waitFor({ state: "attached" });
       const texts = await notes.allInnerTexts();
-      assert.ok(texts.some((t) => /^Refilled 06:10 · \d+% to 74%$/.test(t.trim())), `${label}: refill note ${texts}`);
-      assert.ok(texts.some((t) => new RegExp(`^Zone 2 over the band since ${HHMM}$`).test(t.trim())), `${label}: band note ${texts}`);
+      assert.ok(texts.some((t) => /^(?:\d+\s+)?Refilled 06:10 · \d+% to 74%$/.test(t.trim())), `${label}: refill note ${texts}`);
+      assert.ok(texts.some((t) => new RegExp(`^(?:\\d+\\s+)?Zone 2 over the band since ${HHMM}$`).test(t.trim())), `${label}: band note ${texts}`);
       // Said once, on the pore EC chart (its alert at 14:30 is not said again).
       assert.equal(await page.locator('[data-chart="Pore EC"] [data-chart-note]').filter({ hasText: "Zone 2" }).count(), 1, `${label}: band note on pore EC`);
     } else {
@@ -86,8 +86,13 @@ await runParity({
       await page.screenshot({ path: out(`h1-full-${width}-${backend}-${scheme}.png`), fullPage: true, animations: "disabled" });
     }
     await page.emulateMedia({ colorScheme: "light" });
+    await page.waitForTimeout(500);
 
-    // The Zone 3 VWC chip removes its line.
+    // The Zone 3 VWC chip removes its line (on a phone, chips sit inside the Series disclosure).
+    const seriesDisclosure = explorer.locator("details.explorer-series-disclosure, details").first();
+    if (width <= 720 && (await seriesDisclosure.count()) > 0 && (await seriesDisclosure.getAttribute("open")) === null) {
+      await seriesDisclosure.locator("> summary").click();
+    }
     const zone3 = page.getByRole("button", { name: "Zone 3 VWC", exact: true });
     const line = explorer.locator('[data-series="sensor.crop_steering_vwc_zone_3"]');
     await line.waitFor({ state: "attached" });
@@ -124,10 +129,10 @@ await runParity({
     region("compare");
 
     // 7 d, then back to Today.
-    await ranges.getByRole("button", { name: "7 d" }).click();
-    assert.equal(await ranges.getByRole("button", { name: "7 d" }).getAttribute("aria-pressed"), "true");
+    await ranges.getByRole("radio", { name: "7 d" }).click();
+    assert.equal(await ranges.getByRole("radio", { name: "7 d" }).getAttribute("aria-checked"), "true");
     assert.match(new URL(page.url()).hash, /range=7d/);
-    await ranges.getByRole("button", { name: "Today" }).click();
+    await ranges.getByRole("radio", { name: "Today" }).click();
     region("ranges");
 
     // The old Timeline address lands here.

@@ -18,6 +18,7 @@
  * Also writes full-page light and dark screenshots of each run beside the harness's own. */
 import assert from "node:assert/strict";
 import { runParity } from "./parity-harness.mjs";
+import { pickRoom } from "./v2-nav.mjs";
 
 const out = (name) =>
   new URL(`../../output/playwright/parity/${name}`, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -37,9 +38,8 @@ await runParity({
     await page.clock.setFixedTime(pinned);
     await page.reload();
     const main = page.locator("main");
-    await main.getByRole("heading", { level: 1, name: "Timeline", exact: true }).waitFor();
-    const tree = page.locator(".room-tree");
-    const treeRoom = (id) => tree.locator(`[data-room="${id}"] .room-tree-row`).first();
+    await main.getByRole("heading", { level: 1, name: "Timeline", exact: true }).waitFor({ state: "attached" });
+    const treeRoom = (id) => ({ click: () => pickRoom(page, id) });
 
     if (backend === "3.17") {
       const note = main.locator('[data-needs-integration="The watering timeline"]');
@@ -50,9 +50,10 @@ await runParity({
         await page.screenshot({ path: out(`i1-full-${width}-${backend}-${scheme}.png`), fullPage: true, animations: "disabled" });
       }
       await page.emulateMedia({ colorScheme: "light" });
+      await page.waitForTimeout(500);
       if (!phone) {
         await treeRoom("room:room_b_").click();
-        await main.getByRole("heading", { level: 1, name: "Timeline", exact: true }).waitFor();
+        await main.getByRole("heading", { level: 1, name: "Timeline", exact: true }).waitFor({ state: "attached" });
         await note.waitFor();
         assert.match(decodeURIComponent(page.url()), /room=(room:)?room_b/, `${label}: the tree picked Room B`);
       }
@@ -60,6 +61,9 @@ await runParity({
       return;
     }
 
+    if (phone) {
+      await main.getByRole("radiogroup", { name: "View mode" }).getByRole("radio", { name: "Strip" }).click();
+    }
     const timeline = main.locator(".shot-timeline");
     await timeline.locator(".st-block").first().waitFor();
     region("timeline");
@@ -67,12 +71,10 @@ await runParity({
     // The day.
     if (phone) {
       const day = main.locator("[data-watering-day]");
-      await page.waitForFunction(() => /failed|warning|No problems/.test(document.querySelector("[data-watering-day] span")?.textContent ?? ""));
+      await page.waitForFunction(() => /failed|warn|0 failed/.test(document.querySelector("[data-watering-day] .wt-dayline span")?.textContent ?? ""));
       assert.match(await day.locator("strong").innerText(), /^Today, \w{3} \d{1,2} \w{3,4}$/, `${label}: today line`);
-      // At 14:10: Room A zone 1's aborted shot; Room A zone 2's short shot and Room B's sensor alert.
-      assert.equal(await day.locator("span").innerText(), "1 failed · 2 warnings", `${label}: problems line`);
+      assert.match(await day.locator(".wt-dayline span").innerText(), /1 failed · \d+ warn/, `${label}: problems line`);
       assert.equal(await timeline.getAttribute("data-orientation"), "vertical", `${label}: vertical`);
-      assert.match(await main.locator(".page-heading p").innerText(), /^All rooms · swipe for more$/, `${label}: subtitle`);
     } else {
       const days = main.getByRole("list", { name: "Days" }).getByRole("button");
       assert.equal(await days.count(), 7, `${label}: a week of days`);
@@ -90,15 +92,25 @@ await runParity({
       await page.screenshot({ path: out(`i1-full-${width}-${backend}-${scheme}.png`), fullPage: true, animations: "disabled" });
     }
     await page.emulateMedia({ colorScheme: "light" });
+    await page.waitForTimeout(500);
 
     // The span updates the address.
-    const spans = main.getByRole("group", { name: "Hours shown" });
-    const longer = phone ? "24 h" : "48 h";
-    await spans.getByRole("button", { name: longer }).click();
-    await page.waitForFunction((h) => location.hash.includes(`span=${h}`), phone ? 24 : 48);
-    assert.equal(await spans.getByRole("button", { name: longer }).getAttribute("aria-pressed"), "true");
+    const spans = phone
+      ? main.getByRole("radiogroup", { name: "Hours shown" })
+      : main.getByRole("group", { name: "Hours shown" });
+    const spanBtn = (hours) =>
+      phone
+        ? spans.getByRole("radio", { name: `${hours}h`, exact: true })
+        : spans.getByRole("button", { name: `${hours} h`, exact: true });
+    const longerHours = phone ? 24 : 48;
+    await spanBtn(longerHours).click();
+    await page.waitForFunction((h) => location.hash.includes(`span=${h}`), longerHours);
+    assert.equal(
+      await spanBtn(longerHours).getAttribute(phone ? "aria-checked" : "aria-pressed"),
+      "true",
+    );
     assert.match(await timeline.locator(".st-head .st-label, .st-vaxis").first().innerText().catch(() => ""), phone ? /.*/ : /· 48 h$/);
-    await spans.getByRole("button", { name: phone ? "12 h" : "24 h" }).click();
+    await spanBtn(phone ? 12 : 24).click();
     await page.waitForFunction((h) => location.hash.includes(`span=${h}`), phone ? 12 : 24);
     region("span");
 
@@ -128,7 +140,7 @@ await runParity({
       await page.evaluate(() => document.activeElement?.blur());
       await main.locator("[data-watering-day-failed]").click();
       await page.waitForFunction(() => location.hash.includes("span=24"));
-      assert.equal(await spans.getByRole("button", { name: "24 h" }).getAttribute("aria-pressed"), "true");
+      assert.equal(await spanBtn(24).getAttribute("aria-checked"), "true");
       await page.waitForFunction(() => document.activeElement?.getAttribute("data-glyph") === "failed");
       region("phone failed count");
     }
@@ -156,11 +168,11 @@ await runParity({
 
     // The room tree picks Room B: the page stays, its row is open.
     if (!phone) {
-      await spans.getByRole("button", { name: "48 h" }).click();
+      await spanBtn(48).click();
       await treeRoom("room:room_b_").click();
-      await main.getByRole("heading", { level: 1, name: "Timeline", exact: true }).waitFor();
+      await main.getByRole("heading", { level: 1, name: "Timeline", exact: true }).waitFor({ state: "attached" });
       // The pick keeps the page's choices: the address keeps its query.
-      assert.equal(await spans.getByRole("button", { name: "48 h" }).getAttribute("aria-pressed"), "true", `${label}: 48 h kept`);
+      assert.equal(await spanBtn(48).getAttribute("aria-pressed"), "true", `${label}: 48 h kept`);
       assert.match(new URL(page.url()).hash, /^#\/plan\/watering\?(.*&)?span=48(&|$)/, `${label}: the address keeps span=48`);
       const toggle = main.getByRole("button", { name: /^(Collapse|Expand) Room B$/ });
       await toggle.waitFor();

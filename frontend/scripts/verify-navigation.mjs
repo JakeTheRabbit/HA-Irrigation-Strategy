@@ -36,103 +36,47 @@ try {
   await open();
   await page.getByRole("heading", { name: "All rooms", exact: true }).waitFor();
 
-  // The tree: five sections in order, every sub-page once.
+  // The V2 grouped sidebar: 8 flat workspaces (4 primary + 4 under Manage).
   assert.deepEqual(
     await tree.locator("[data-nav-section]").evaluateAll((els) => els.map((e) => e.textContent.trim())),
-    ["Status", "Irrigation", "History", "Equipment", "Settings"],
+    ["Overview", "Watering", "Dosing & Tank", "AI Assistant", "Hardware", "History", "Alerts", "System"],
   );
-  for (const section of ["plan", "history", "equipment", "settings"])
-    await tree.locator(`button[data-nav-section="${section}"]`).click();
-  const pages = await tree
-    .locator("[data-nav-page]")
-    .evaluateAll((els) => els.map((e) => e.getAttribute("data-nav-page")));
-  assert.equal(pages.length, 21);
-  assert.equal(new Set(pages).size, 21);
-  for (const section of ["plan", "equipment", "settings"])
-    await tree.locator(`button[data-nav-section="${section}"]`).click();
-  await page.evaluate(() => localStorage.removeItem("crop-steering.nav-open"));
-  await page.reload();
-  assert.equal(
-    await tree.locator('button[data-nav-section="history"]').getAttribute("aria-expanded"),
-    "false",
-  );
-
-  // Clicking Changes marks it current and addresses it.
-  await tree.locator('button[data-nav-section="history"]').click();
-  await tree.getByRole("link", { name: "Changes", exact: true }).click();
+  // Clicking History opens Explorer and shows the workspace PageTabs; clicking Changes marks History active and addresses it.
+  await tree.locator('[data-nav-section="history"]').click();
+  await page.locator(".page-tabs").getByRole("tab", { name: "Changes", exact: true }).click();
   await page.getByRole("heading", { name: "Changes", exact: true }).waitFor();
   assert.equal(new URL(page.url()).hash, "#/history/changes");
   assert.equal(
-    await tree.locator('[data-nav-page="history/changes"]').getAttribute("aria-current"),
+    await tree.locator('[data-nav-section="history"]').getAttribute("aria-current"),
     "page",
   );
   assert.equal(await tree.locator('[aria-current="page"]').count(), 1);
-
-  // History stays open after a reload; the other sections stay as they were.
-  await page.reload();
-  await page.getByRole("heading", { name: "Changes", exact: true }).waitFor();
   assert.equal(
-    await tree.locator('button[data-nav-section="history"]').getAttribute("aria-expanded"),
-    "true",
-  );
-  assert.equal(
-    await tree.locator('button[data-nav-section="equipment"]').getAttribute("aria-expanded"),
-    "false",
+    await page.locator('.page-tabs [aria-selected="true"]').innerText(),
+    "Changes",
   );
 
-  // Keyboard: ↓ from History reaches its first page, ← returns to History, ← again closes it,
-  // → opens it, End reaches Settings.
-  await tree.locator('button[data-nav-section="history"]').focus();
+  // Keyboard: ↓/↑ moves across workspaces, End reaches System, Home reaches Overview.
+  await tree.locator('[data-nav-section="history"]').focus();
   await page.keyboard.press("ArrowDown");
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset.navPage), "history/explorer");
-  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.navSection), "alerts");
+  await page.keyboard.press("ArrowUp");
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.navSection), "history");
-  await page.keyboard.press("ArrowLeft");
-  assert.equal(
-    await tree.locator('button[data-nav-section="history"]').getAttribute("aria-expanded"),
-    "false",
-  );
-  await page.keyboard.press("ArrowRight");
-  assert.equal(
-    await tree.locator('button[data-nav-section="history"]').getAttribute("aria-expanded"),
-    "true",
-  );
   await page.keyboard.press("End");
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset.navSection), "settings");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.navSection), "system");
   await page.keyboard.press("Home");
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset.navSection), "today");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.navSection), "overview");
 
-  // Only the current section opens by itself, and it closes again when the grower moves on;
-  // a section the grower opened stays open, across pages and reloads.
-  const expanded = async (section) =>
-    tree.locator(`button[data-nav-section="${section}"]`).getAttribute("aria-expanded");
-  await page.evaluate(() => localStorage.removeItem("crop-steering.nav-open"));
+  // Reload keeps active workspace and sub-page tab.
   await page.reload();
   await page.getByRole("heading", { name: "Changes", exact: true }).waitFor();
-  assert.equal(await expanded("history"), "true", "the current section opens by itself");
-  await tree.locator('button[data-nav-section="settings"]').click();
-  await tree.locator('button[data-nav-section="equipment"]').click();
-  await tree.getByRole("link", { name: "Stock", exact: true }).click();
-  await page.waitForURL((url) => url.hash === "#/equipment/stock");
-  assert.equal(await expanded("history"), "false", "History closes when the grower leaves it");
-  assert.equal(await expanded("settings"), "true", "an opened section stays open");
-  await tree.getByRole("link", { name: "Probes & offsets", exact: true }).click();
-  await page.waitForURL((url) => url.hash === "#/equipment/probes");
-  assert.equal(await expanded("settings"), "true");
-  await page.reload();
-  await page.locator('[data-nav-page="equipment/probes"][aria-current="page"]').waitFor();
-  assert.deepEqual(
-    await Promise.all(["plan", "history", "equipment", "settings"].map(expanded)),
-    ["false", "false", "true", "true"],
-    "a reload keeps only the sections the grower opened",
+  assert.equal(
+    await tree.locator('[data-nav-section="history"]').getAttribute("aria-current"),
+    "page",
   );
-  // The current section can still be collapsed.
-  await tree.locator('button[data-nav-section="equipment"]').click();
-  assert.equal(await expanded("equipment"), "false");
-  await tree.locator('button[data-nav-section="history"]').click();
 
-  // Desktop hides the in-page tabs; axe passes on the tree.
-  assert.equal(await page.locator(".page-tabs").isVisible(), false);
+  // Desktop shows horizontal workspace PageTabs; axe passes on the sidebar navigation.
+  assert.equal(await page.locator(".page-tabs").isVisible(), true);
   const audit = await new AxeBuilder({ page })
     .include('.desktop-sidebar nav[aria-label="Main navigation"]')
     .analyze();
@@ -141,7 +85,6 @@ try {
     [],
     "tree menu accessibility",
   );
-  await tree.locator('button[data-nav-section="equipment"]').click();
   await page.screenshot({ path: file("nav-tree-1440.png"), animations: "disabled" });
 
   // The old checks: all rooms, room address, landing preference, direct links, zone drafts.
@@ -165,7 +108,7 @@ try {
   await page.locator(".explorer-zone-hint").waitFor();
   assert.equal(await page.locator("[data-zone-detail]").count(), 0);
   await open("#/zone/1");
-  await page.locator("#config-manual_override input").first().click();
+  await page.locator('#config-manual_override [role="switch"]').first().click();
   await page.evaluate(() => {
     location.hash = "#/history/explorer?zone=2";
   });
@@ -240,7 +183,7 @@ try {
   await page.locator(".bottom-nav button").nth(1).click();
   assert.equal(new URL(page.url()).hash, "#/plan/watering");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.locator(".bottom-nav").getByRole("button", { name: "More", exact: true }).click();
   await page.locator('.mobile-sidebar nav[aria-label="Main navigation"]').waitFor();
   await page.waitForTimeout(300);
   await page.screenshot({ path: file("nav-tree-390.png"), animations: "disabled" });

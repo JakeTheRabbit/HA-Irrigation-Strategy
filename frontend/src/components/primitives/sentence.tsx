@@ -1,6 +1,11 @@
-import { useEffect, useId, useRef, useState, type JSX, type KeyboardEvent } from "react";
+import { useEffect, useId, useState, type JSX } from "react";
 import { Check, ChevronDown } from "lucide-react";
-import { Popover } from "radix-ui";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@ui-sdk/react/select";
 import "./primitives.css";
 
 export type SentenceToken =
@@ -48,86 +53,40 @@ export function phoneRows(parts: Part[]): { text: string; tokens: SentenceToken[
 /** A choice as an inline button that opens a listbox: arrows, Home and End move, Enter or Space
  * picks, Escape closes and returns to the button. */
 function ListboxToken({ token }: { token: Extract<SentenceToken, { kind: "select" }> }) {
-  const id = useId();
-  const list = useRef<HTMLUListElement>(null);
-  const selected = token.options.findIndex((o) => o.value === token.value);
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(Math.max(0, selected));
-  const current = token.options[selected];
-  const choose = (i: number) => {
-    setOpen(false);
-    const option = token.options[i];
-    if (option && option.value !== token.value) token.onChange(option.value);
-  };
-  const keys = (e: KeyboardEvent) => {
-    const last = token.options.length - 1;
-    const move = { ArrowDown: Math.min(last, active + 1), ArrowUp: Math.max(0, active - 1), Home: 0, End: last }[
-      e.key
-    ];
-    if (move !== undefined) setActive(move);
-    else if (e.key === "Enter" || e.key === " ") choose(active);
-    else return;
-    e.preventDefault();
-  };
+  const current = token.options.find((o) => o.value === token.value);
   return (
-    <Popover.Root
-      open={open}
-      onOpenChange={(next) => {
-        if (next) setActive(Math.max(0, selected));
-        setOpen(next);
+    <Select
+      value={token.value}
+      onValueChange={(next) => {
+        if (typeof next === "string" && next !== token.value) token.onChange(next);
       }}
     >
-      <Popover.Trigger
+      <SelectTrigger
         className="sentence-token"
-        aria-haspopup="listbox"
         aria-label={`${token.label}: ${current?.label ?? "not set"}`}
-        onKeyDown={(e) => {
-          if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-          e.preventDefault();
-          setActive(Math.max(0, selected));
-          setOpen(true);
-        }}
       >
         <span>{current?.label ?? "Choose"}</span>
         <ChevronDown size={16} aria-hidden="true" />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          className="sentence-pop"
-          align="start"
-          sideOffset={4}
-          collisionPadding={12}
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            list.current?.focus();
-          }}
-        >
-          <ul
-            ref={list}
-            role="listbox"
-            tabIndex={0}
-            aria-label={token.label}
-            aria-activedescendant={`${id}-${active}`}
-            onKeyDown={keys}
+      </SelectTrigger>
+      <SelectContent
+        className="sentence-pop"
+        aria-label={token.label}
+        align="start"
+        sideOffset={4}
+        collisionPadding={12}
+      >
+        {token.options.map((option) => (
+          <SelectItem
+            key={option.value}
+            value={option.value}
+            className="sentence-pop-item"
           >
-            {token.options.map((option, i) => (
-              <li
-                key={option.value}
-                id={`${id}-${i}`}
-                role="option"
-                aria-selected={i === selected}
-                data-active={i === active ? "" : undefined}
-                onPointerMove={() => setActive(i)}
-                onClick={() => choose(i)}
-              >
-                {option.label}
-                {i === selected && <Check size={15} aria-hidden="true" />}
-              </li>
-            ))}
-          </ul>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+            <span>{option.label}</span>
+            {option.value === token.value && <Check size={15} aria-hidden="true" />}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

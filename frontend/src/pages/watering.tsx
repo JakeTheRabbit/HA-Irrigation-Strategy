@@ -1,14 +1,18 @@
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { Popover } from "radix-ui";
+import { AlertTriangle, ChevronLeft, ChevronRight, Droplets, Layers, List, SlidersHorizontal, TriangleAlert, X } from "lucide-react";
+import { Popover, PopoverClose, PopoverContent } from "@/components/ui/popover";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { toast } from "sonner";
+import { AlertCodeText, CodeLink, extractAlertCodes } from "@/components/alert-code-text";
 import { Heading } from "@/components/dashboard";
+import { KpiCard, KpiGrid } from "@/components/ha-primitives";
 import { NeedsIntegration } from "@/components/needs-integration";
 import { ShotTimeline } from "@/components/shot-timeline";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { formatVolume } from "@/lib/display-units";
 import { useCsEvents } from "@/lib/events";
-import { pickKey } from "@/lib/facility";
+import { irrigationMode, pickKey } from "@/lib/facility";
 import { zoneHref } from "@/lib/facility-view";
 import { buildRoom, resolveRequestedRoom } from "@/lib/model";
 import { useParity } from "@/lib/parity-api";
@@ -27,6 +31,7 @@ import {
   dayStart,
   defaultSpan,
   failedTap,
+  humanReason,
   keepProblems,
   keptData,
   liveMatch,
@@ -57,6 +62,9 @@ const markTree = (event: Event) => {
 /** Whether the page mounted from a room-tree pick of another room (pure: a render may run twice). */
 const treePicked = (roomId: string) =>
   memory.room !== null && memory.room !== roomId && Date.now() - memory.treeAt < 2000;
+
+/** Failed or warning shots dismissed from the strip above the timeline (block ids, newest 500). */
+const DISMISSED_KEY = "crop-steering.watering-dismissed";
 
 const SOURCES: Record<string, string> = {
   engine: "Steering engine",
@@ -100,6 +108,7 @@ export function Watering({
 }) {
   const { timeZone } = controller;
   const phone = useNarrow(720);
+  const [mobileMode, setMobileMode] = useState<"feed" | "timeline">("feed");
   const [picked] = useState(() => treePicked(controller.roomId));
   const [q, setQ] = useState(() =>
     initialQuery(
@@ -132,10 +141,17 @@ export function Watering({
   const span = spanOf(phone && q.span === 48 ? { ...q, span: 24 } : q, now, timeZone, today);
   const spanHours = (span.end - span.start) / 3_600_000;
 
-  // The rooms shown: a link's rooms, then the stages chosen.
+  // The rooms shown: a link's rooms, else the room picked in the room list (every room with "All
+  // rooms"), the picked room first; then the stages chosen.
   const stages = new Map(controller.rooms.map((room) => [room.id, stageOf(controller, room)]));
   const linked = q.rooms.flatMap((name) => resolveRequestedRoom(controller.rooms, name) ?? []);
-  const rooms = (linked.length ? linked : controller.rooms).filter(
+  const current = controller.rooms.find((room) => room.id === controller.roomId);
+  const rooms = (linked.length ? linked : !q.all && current ? [current] : controller.rooms)
+    .slice()
+    .sort((a, b) =>
+      a.id === controller.roomId ? -1 : b.id === controller.roomId ? 1 : a.name.localeCompare(b.name, undefined, { numeric: true }),
+    )
+    .filter(
     (room) => !q.stages.length || q.stages.includes(stages.get(room.id) ?? ""),
   );
   const ids = rooms.map((room) => room.id);
@@ -189,10 +205,18 @@ export function Watering({
     const scoped = { ...controller, room: buildRoom(controller.states, room), roomId: room.id };
     for (const [zone, count] of Object.entries(roomPlants(scoped))) plants[pickKey(room.id, Number(zone))] = count ?? 0;
   }
-  const all = useMemo(
-    () => (data ? toTimelineRows(data, plants, rooms.map((room) => roomMeta(controller, room))) : []),
-    [data, controller.states],
-  );
+  const all = useMemo(() => {
+    if (!data) return [];
+    // Each zone's chip is its phase or mode now, as the room list shows it, whatever day is drawn.
+    const built = new Map(rooms.map((room) => [room.id, { room, zones: buildRoom(controller.states, room).zones }]));
+    return toTimelineRows(data, plants, rooms.map((room) => roomMeta(controller, room))).map((row) => {
+      const at = built.get(row.roomId);
+      if (row.zone === null || !at) return row;
+      if (irrigationMode(controller.states, at.room, row.zone) === "timer") return { ...row, sublabel: "Timer" };
+      const phase = at.zones.find((zone) => zone.id === row.zone)?.phase ?? "";
+      return { ...row, sublabel: /^P[0-3]$/.test(phase) ? phase : "" };
+    });
+  }, [data, controller.states]);
   const rows = matchQuery(q.problemsOnly ? keepProblems(all) : all, q.q);
   const names = new Map(rooms.map((room) => [room.id, room.name]));
 
@@ -229,6 +253,13 @@ export function Watering({
   const markers = (data?.errors.markers ?? []).map((m) => String(m.block_id ?? "")).filter(Boolean);
   const failedCount = data?.errors.count ?? 0;
   const [focusIds, setFocusIds] = useState<string[]>([]);
+  const [dismissed, setDismissed] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? "[]") as string[]);
+    } catch {
+      return new Set();
+    }
+  });
   const cycle = useRef(0);
   const nextFailed = () => {
     if (!markers.length) return;
@@ -262,10 +293,14 @@ export function Watering({
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const shown = open ? (rows.flatMap((r) => r.blocks).find((b) => b.id === open.block.id) ?? open.block) : null;
-  const where = (b: TimelineBlock) => `${names.get(b.roomId) ?? b.roomId} Zone ${b.zone}`;
+  const where = (b: TimelineBlock) => `${names.get(b.roomId) ?? b.roomId} ${b.zone === 0 ? "room" : `Zone ${b.zone}`}`;
   const goZone = (b: TimelineBlock, page: Page) => {
     setOpen(null);
     if (b.roomId !== controller.roomId) controller.changeRoom(b.roomId);
+    if (b.zone <= 0) {
+      navigate(page === "zone" ? "today" : page);
+      return;
+    }
     navigate(page, b.zone);
   };
   const skip = async (b: TimelineBlock) => {
@@ -314,7 +349,22 @@ export function Watering({
   const stageCount = (stage: string) => controller.rooms.filter((room) => stages.get(room.id) === stage).length;
 
   const spanChoices: (12 | 24 | 48)[] = phone ? [12, 24] : [12, 24, 48];
-  const spanToggle = (
+  const spanToggle = phone ? (
+    <SegmentedControl
+      className="wt-span-seg"
+      aria-label="Hours shown"
+      value={String(spanHours)}
+      onValueChange={(next) => {
+        if (next) change({ span: Number(next) as 12 | 24 | 48 });
+      }}
+    >
+      {spanChoices.map((hours) => (
+        <SegmentedControlItem key={hours} value={String(hours)}>
+          {hours}h
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  ) : (
     <div className="wt-span" role="group" aria-label="Hours shown">
       {spanChoices.map((hours) => (
         <button
@@ -334,6 +384,16 @@ export function Watering({
     problems.warnings && `${problems.warnings} warning${problems.warnings === 1 ? "" : "s"}`,
   ].filter(Boolean);
 
+  const feedItems = useMemo(() => {
+    const list: { block: TimelineBlock; roomName: string; phase: string }[] = [];
+    for (const r of rows) {
+      if (r.zone === null) continue;
+      const roomName = names.get(r.roomId) ?? r.roomId;
+      for (const b of r.blocks) list.push({ block: b, roomName, phase: r.sublabel });
+    }
+    return list.sort((a, b) => b.block.start - a.block.start);
+  }, [rows, names]);
+
   if (timeline.state === "missing" || summary.state === "missing")
     return (
       <>
@@ -348,31 +408,108 @@ export function Watering({
     );
 
   const shows = timeline.state === "ready" ? bodyState(rows, all, q.problemsOnly, q.q) : "timeline";
+  // Surface failed/warning shots inline above the timeline so operators immediately see which zone
+  // failed and when, without hunting for a narrow bar (plain array: safe after the early return).
+  const problemBlocks: { block: TimelineBlock; roomName: string }[] = [];
+  for (const row of rows) {
+    if (row.zone === null) continue;
+    for (const b of row.blocks) {
+      if (b.glyph === "failed" || b.glyph === "warning") {
+        problemBlocks.push({ block: b, roomName: names.get(b.roomId) ?? b.roomId });
+      }
+    }
+  }
+  problemBlocks.sort((a, b) =>
+    a.block.glyph === b.block.glyph ? b.block.start - a.block.start : a.block.glyph === "failed" ? -1 : 1,
+  );
+  // A shot dismissed from the strip stays on the timeline; only the strip forgets it.
+  const stripShown = problemBlocks.filter((p) => !dismissed.has(p.block.id));
+  const dismiss = (blockIds: string[]) => {
+    const next = [...dismissed, ...blockIds].slice(-500);
+    setDismissed(new Set(next));
+    try {
+      localStorage.setItem(DISMISSED_KEY, JSON.stringify(next));
+    } catch {
+      /* private mode: dismissed for this visit only */
+    }
+  };
+  const jumpToBlock = (b: TimelineBlock) => {
+    if (collapsed.has(b.roomId)) toggleRoom(b.roomId);
+    setFocusIds([b.id]);
+    requestAnimationFrame(() =>
+      body.current?.querySelector<HTMLButtonElement>(`.st-block[data-id="${CSS.escape(b.id)}"]`)?.focus(),
+    );
+  };
+  const totalShots = rows.reduce(
+    (sum, r) => (r.zone === null ? sum : sum + r.blocks.filter((b) => b.kind === "shot").length),
+    0,
+  );
+  const failedInView = problemBlocks.filter((p) => p.block.glyph === "failed").length;
+  const warnInView = problemBlocks.filter((p) => p.block.glyph === "warning").length;
   return (
     <>
-      <Heading title="Timeline" description={phone ? "All rooms · swipe for more" : undefined} action={phone ? spanToggle : undefined} />
+      {phone ? <h1 className="sr-only">Timeline</h1> : <Heading title="Timeline" />}
+      {!phone && (
+        <KpiGrid>
+          <KpiCard
+            icon={Droplets}
+            tone="primary"
+            label="Shots in window"
+            value={totalShots}
+            detail={`${spanHours} h window · ${dayWords(date)}`}
+          />
+          <KpiCard
+            icon={AlertTriangle}
+            tone={failedInView > 0 ? "error" : "success"}
+            label="Failed shots"
+            value={failedInView}
+            detail={failedInView > 0 ? "Click to focus failed" : "None failed"}
+            onClick={failedInView > 0 ? tapFailed : undefined}
+          />
+          <KpiCard
+            icon={TriangleAlert}
+            tone={warnInView > 0 ? "warning" : "neutral"}
+            label="Warnings"
+            value={warnInView}
+            detail={warnInView > 0 ? "Review highlighted shots" : "No warnings"}
+          />
+          <KpiCard
+            icon={Layers}
+            tone="neutral"
+            label="Rooms shown"
+            value={rooms.length}
+            detail={rooms.map((r) => r.name).join(" · ")}
+          />
+        </KpiGrid>
+      )}
       <section className="panel watering" aria-label="Watering timeline" data-watering>
         {phone ? (
-          <div className="wt-dayline" data-watering-day>
-            <button type="button" aria-label="Day before" onClick={() => change({ date: shiftDate(date, -1) })}>
-              <ChevronLeft size={20} />
-            </button>
-            <p>
-              <strong>{dayWords(date)}</strong>
-              <span data-tone={problemWords.length ? "problem" : undefined}>
-                {problems.failed > 0 && (
-                  <button type="button" className="wt-dayfailed" onClick={tapFailed} data-watering-day-failed>
-                    {problems.failed} failed
-                  </button>
-                )}
-                {problems.failed > 0 && problems.warnings > 0 && " · "}
-                {problems.warnings > 0 && `${problems.warnings} warning${problems.warnings === 1 ? "" : "s"}`}
-                {!problemWords.length && (summary.data ? "No problems" : " ")}
-              </span>
-            </p>
-            <button type="button" aria-label="Day after" onClick={() => change({ date: shiftDate(date, 1) })}>
-              <ChevronRight size={20} />
-            </button>
+          <div className="wt-phone-bar" data-watering-day>
+            <div className="wt-dayline">
+              <button type="button" aria-label="Day before" onClick={() => change({ date: shiftDate(date, -1) })}>
+                <ChevronLeft size={18} />
+              </button>
+              <p>
+                <strong>{dayWords(date)}</strong>
+                <span data-tone={problemWords.length ? "problem" : undefined}>
+                  {totalShots} {totalShots === 1 ? "shot" : "shots"}
+                  {problems.failed > 0 && (
+                    <>
+                      {" · "}
+                      <button type="button" className="wt-dayfailed" onClick={tapFailed} data-watering-day-failed>
+                        {problems.failed} failed
+                      </button>
+                    </>
+                  )}
+                  {problems.warnings > 0 && ` · ${problems.warnings} warn`}
+                  {!problemWords.length && " · 0 failed"}
+                </span>
+              </p>
+              <button type="button" aria-label="Day after" onClick={() => change({ date: shiftDate(date, 1) })}>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+            {spanToggle}
           </div>
         ) : (
           <div className="wt-days">
@@ -408,6 +545,31 @@ export function Watering({
         )}
 
         <div className="wt-filters">
+          {phone && (
+            <SegmentedControl
+              className="wt-mode-seg"
+              aria-label="View mode"
+              data-watering-mode=""
+              value={mobileMode}
+              onValueChange={(next) => {
+                if (next === "feed" || next === "timeline") setMobileMode(next);
+              }}
+            >
+              <SegmentedControlItem value="feed">
+                <List size={14} aria-hidden="true" />
+                Feed
+              </SegmentedControlItem>
+              <SegmentedControlItem value="timeline">
+                <SlidersHorizontal size={14} aria-hidden="true" />
+                Strip
+              </SegmentedControlItem>
+            </SegmentedControl>
+          )}
+          {!linked.length && controller.rooms.length > 1 && (
+            <button type="button" className="wt-chip" aria-pressed={!!q.all} onClick={() => change({ all: !q.all })} data-watering-all>
+              All rooms
+            </button>
+          )}
           {!phone &&
             stagesShown.map((stage) => {
               const on = !q.stages.length || q.stages.includes(stage);
@@ -458,6 +620,40 @@ export function Watering({
           </div>
         )}
         {data?.truncated && <p className="wt-note">Showing the newest shots only</p>}
+        {stripShown.length > 0 && (
+          <ul className="wt-problem-strip" aria-label="Shots with problems">
+            {stripShown.slice(0, 4).map(({ block, roomName }) => (
+              <li key={block.id} data-glyph={block.glyph}>
+                <button type="button" onClick={() => jumpToBlock(block)}>
+                  <strong>
+                    {roomName} {block.zone === 0 ? "Room" : `Zone ${block.zone}`}
+                  </strong>{" "}
+                  <span>
+                    {clock(block.start, timeZone)} · {block.glyph === "failed" ? "failed" : "warning"}
+                    {humanReason(block) ? ` — ${humanReason(block)!.replace(/\s*\(CS-\d{3}\)/g, "")}` : ""}
+                  </span>
+                </button>
+                {extractAlertCodes(`${block.reason ?? ""} ${block.code ?? ""}`).map((code) => (
+                  <CodeLink key={code} code={code} className="wt-problem-code" />
+                ))}
+                <button
+                  type="button"
+                  className="wt-problem-dismiss"
+                  aria-label={`Dismiss ${roomName} ${clock(block.start, timeZone)}`}
+                  onClick={() => dismiss([block.id])}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+            <li className="wt-problem-more">
+              {stripShown.length > 4 && <span>+{stripShown.length - 4} more · </span>}
+              <button type="button" onClick={() => dismiss(stripShown.map((p) => p.block.id))} data-watering-dismiss-all>
+                Dismiss all
+              </button>
+            </li>
+          </ul>
+        )}
 
         <div className="wt-body" ref={body}>
           {!data && timeline.state !== "error" ? (
@@ -482,7 +678,64 @@ export function Watering({
               No problems on this day.
             </p>
           ) : (
-            data && (
+            data &&
+            (phone && mobileMode === "feed" ? (
+              <ol className="wt-feed" aria-label="Watering shot feed" data-watering-feed>
+                {feedItems.map(({ block, roomName, phase }) => {
+                  const perPlant =
+                    block.litresPerPlant === null ? null : plantAmount(block.litresPerPlant * 1000);
+                  const amount = perPlant
+                    ? `${perPlant.value.toFixed(perPlant.digits)} ${perPlant.unit}/plant`
+                    : block.meteredL !== null
+                      ? litresText(block.meteredL)
+                      : block.litres !== null
+                        ? litresText(block.litres)
+                        : null;
+                  const reason = humanReason(block)?.replace(/\s*\(CS-\d{3}\)/g, "") ?? null;
+                  return (
+                    <li key={block.id}>
+                      <button
+                        type="button"
+                        className="wt-feed-card"
+                        data-glyph={block.glyph}
+                        data-running={block.running || undefined}
+                        onClick={(event) => {
+                          setNote(null);
+                          setOpen({ block, anchor: event.currentTarget });
+                        }}
+                      >
+                        <div className="wt-feed-top">
+                          <time className="wt-feed-time">{clock(block.start, timeZone)}</time>
+                          <strong className="wt-feed-zone">
+                            {rooms.length > 1 ? `${roomName} · ` : ""}
+                            {block.zone === 0 ? "Room" : `Zone ${block.zone}`}
+                          </strong>
+                          {phase && <span className="wt-feed-phase">{phase}</span>}
+                          <span className="wt-feed-status" data-glyph={block.glyph}>
+                            {statusLine(block)}
+                          </span>
+                        </div>
+                        <div className="wt-feed-meta">
+                          {amount && <span>{amount}</span>}
+                          {block.vwcBefore !== null && (
+                            <span>
+                              VWC {pct(block.vwcBefore)}
+                              {block.vwcExpected !== null ? ` → ${pct(block.vwcExpected)}` : ""}
+                            </span>
+                          )}
+                          {block.source && (
+                            <span className="muted">
+                              {SOURCES[block.source] ?? block.source}
+                            </span>
+                          )}
+                        </div>
+                        {reason && <p className="wt-feed-reason">{reason}</p>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
               <ShotTimeline
                 rows={rows}
                 span={span}
@@ -499,26 +752,50 @@ export function Watering({
                   setOpen({ block, anchor });
                 }}
               />
-            )
+            ))
           )}
         </div>
       </section>
 
-      <Popover.Root open={!!open} onOpenChange={(next) => !next && setOpen(null)}>
-        <Popover.Anchor virtualRef={{ current: open?.anchor ?? null }} />
-        <Popover.Portal>
+      {phone ? (
+        <Sheet open={!!open && !!shown} onOpenChange={(next) => !next && setOpen(null)}>
+          {shown && (
+            <SheetContent side="bottom" className="wt-sheet" data-watering-sheet>
+              <SheetHeader>
+                <SheetTitle>{where(shown)}</SheetTitle>
+              </SheetHeader>
+              <BlockDetails
+                block={shown}
+                where={where(shown)}
+                when={dayKey(shown.start, timeZone) === today ? "Today" : dayLabel(shown.start, timeZone)}
+                timeZone={timeZone}
+                href={zoneHref(window.location.search, shown.roomId, shown.zone)}
+                busy={busy}
+                note={note}
+                inSheet
+                onOpenZone={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                  event.preventDefault();
+                  goZone(shown, "zone");
+                }}
+                onSkip={() => void skip(shown)}
+                onHistory={() => goZone(shown, "history/explorer")}
+              />
+            </SheetContent>
+          )}
+        </Sheet>
+      ) : (
+        <Popover open={!!open} onOpenChange={(next) => !next && setOpen(null)}>
           {shown && open && (
-            <Popover.Content
+            <PopoverContent
               className="wt-pop"
               aria-label={`${where(shown)}, ${clock(shown.start, timeZone)}`}
-              side={phone ? "bottom" : "right"}
+              anchor={open.anchor}
+              side="right"
               align="start"
               sideOffset={8}
               collisionPadding={12}
-              onCloseAutoFocus={(event) => {
-                event.preventDefault();
-                open.anchor.isConnected && open.anchor.focus();
-              }}
+              finalFocus={() => (open.anchor.isConnected ? open.anchor : null)}
             >
               <BlockDetails
                 block={shown}
@@ -536,10 +813,10 @@ export function Watering({
                 onSkip={() => void skip(shown)}
                 onHistory={() => goZone(shown, "history/explorer")}
               />
-            </Popover.Content>
+            </PopoverContent>
           )}
-        </Popover.Portal>
-      </Popover.Root>
+        </Popover>
+      )}
     </>
   );
 }
@@ -552,6 +829,7 @@ function BlockDetails({
   href,
   busy,
   note,
+  inSheet = false,
   onOpenZone,
   onSkip,
   onHistory,
@@ -563,6 +841,7 @@ function BlockDetails({
   href: string;
   busy: boolean;
   note: string | null;
+  inSheet?: boolean;
   onOpenZone(event: MouseEvent<HTMLAnchorElement>): void;
   onSkip(): void;
   onHistory(): void;
@@ -597,14 +876,20 @@ function BlockDetails({
           </small>
           <strong>{time}</strong>
         </div>
-        <Popover.Close className="wt-pop-close" aria-label="Close">
-          <X size={18} />
-        </Popover.Close>
+        {!inSheet && (
+          <PopoverClose className="wt-pop-close" aria-label="Close">
+            <X size={18} />
+          </PopoverClose>
+        )}
       </div>
       <p className="wt-pop-status" data-glyph={block.glyph} data-running={block.running || undefined}>
         {statusLine(block)}
       </p>
-      {block.reason && <p className="wt-pop-reason">{block.reason}</p>}
+      {humanReason(block) && (
+        <p className="wt-pop-reason">
+          <AlertCodeText text={humanReason(block)!} />
+        </p>
+      )}
       <dl className="wt-pop-rows">
         {water.length > 0 && (
           <div>
@@ -623,7 +908,7 @@ function BlockDetails({
             <dt>Source</dt>
             <dd>
               <span className="wt-source">{source}</span>
-              {block.code && <code>{block.code}</code>}
+              {block.code && <CodeLink code={block.code} />}
             </dd>
           </div>
         )}

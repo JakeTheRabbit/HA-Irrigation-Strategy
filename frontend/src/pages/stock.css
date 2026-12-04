@@ -140,7 +140,7 @@
   text-align: center;
 }
 .stock-card[data-stock-next] {
-  border-color: var(--warning);
+  border-color: var(--warning-mark);
 }
 .stock-card h2 {
   margin: 8px 0 0;
@@ -231,16 +231,13 @@
   margin: 0;
   font-size: var(--text-lg);
 }
-.stock-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
+.stock-weekly .chart-key {
   margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
 }
-.stock-legend li,
+.stock-weekly-chart .stock-now-label {
+  fill: var(--primary);
+  font-weight: 600;
+}
 .stock-refill-tank {
   display: inline-flex;
   align-items: center;
@@ -315,6 +312,59 @@
   /* No room beside a phone's bottle: the dashed line stays, its litres are in the bottle's label. */
   .stock-bottle-low {
     display: none;
+  }
+  .stock-card .stock-actions button {
+    min-height: 40px;
+  }
+  .stock-history-more > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* Recent draws table -> stacked mobile cards (zero 532px horizontal overflow). */
+  .stock-history .table-scroll {
+    overflow: visible;
+  }
+  .stock-history .data-table,
+  .stock-history .data-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .stock-history .data-table thead {
+    display: none;
+  }
+  .stock-history .data-table tbody {
+    display: grid;
+    gap: 8px;
+    padding: 0 14px 14px;
+  }
+  .stock-history .data-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--background);
+  }
+  .stock-history .data-table td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+    font-size: var(--text-xs);
+    white-space: normal;
+  }
+  .stock-history .data-table td:nth-child(1) {
+    font-weight: 600;
+  }
+  .stock-history .data-table td:nth-child(2) {
+    justify-self: end;
+  }
+  .stock-history .data-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--muted-foreground);
+    font-weight: 500;
   }
 }
 .panel.stock-weekly,

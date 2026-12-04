@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Droplets, House } from "lucide-react";
+import {
+  ArrowUpRight,
+  Droplets,
+  FlaskConical,
+  Home,
+  House,
+  LayoutGrid,
+  Menu,
+  SlidersHorizontal,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,7 +38,6 @@ import {
   parseRoute,
   routeHash,
   sameRoute,
-  SECTION_PAGES,
   sectionOf,
   ZONE_FOCUS_PAGES,
   zoneOnPage,
@@ -37,11 +45,11 @@ import {
   type Route,
 } from "@/lib/routes";
 import { featureLabel, featureTargets, useHashFeature } from "@/lib/feature-focus";
-import { NAV_TREE } from "@/lib/nav-tree";
 import { AppHeader, StaleBanner } from "@/components/app-header";
 import { UiTip } from "@/components/info-tip";
 import { PageTabs, pageLabel } from "@/components/page-tabs";
 import { NavTree } from "@/components/nav-tree";
+import { RoomSwitcher } from "@/components/room-switcher";
 import { RoomPickContext, RoomTree, type RoomPick } from "@/components/room-tree";
 import { useNarrow } from "@/lib/use-narrow";
 import { WaterViewProvider } from "@/lib/water-view";
@@ -95,6 +103,7 @@ export default function App() {
   useWakeLock(useKeepAwake()[0]);
   const [route, setRoute] = useState<Route>(readRoute);
   const [mobile, setMobile] = useState(false);
+  const [roomSheet, setRoomSheet] = useState(false);
   const [drafts, setDrafts] = useState<Drafts>({});
   /** The zone Plan › Targets starts on, or the one History › Explorer shows. */
   const [focusZone, setFocusZone] = useState<number | undefined>(() => route.zone ?? undefined);
@@ -130,13 +139,18 @@ export default function App() {
       setMobile(false);
       return;
     }
-    confirmNavigation(() => {
+    const sameIrrigation =
+      (page === "plan/targets" || page === "plan/schedule") &&
+      (next === "plan/targets" || next === "plan/schedule");
+    const go = () => {
       setRoute(target);
       setFocusZone(focused ? zone : undefined);
       window.history.pushState(null, "", routeHash(target));
       setMobile(false);
       window.scrollTo({ top: 0 });
-    });
+    };
+    if (sameIrrigation) go();
+    else confirmNavigation(go);
   }
   useEffect(() => {
     const hashChange = () => {
@@ -201,12 +215,17 @@ export default function App() {
             .find((element) => element?.getClientRects().length) ?? null;
         if (!landed) return false;
         const target = landed;
-        // A control inside a folded group (Setup's limits) is shown by opening the group.
+        // A control inside a folded group (Setup's limits or a collapsed feature card) opens first.
         let fold = target.closest("details");
         while (fold) {
           fold.open = true;
           fold = fold.parentElement?.closest("details") ?? null;
         }
+        const collapsible = target.closest<HTMLElement>('[data-slot="collapsible"]');
+        const trigger = collapsible?.querySelector<HTMLButtonElement>(
+          '[data-slot="collapsible-trigger"][aria-expanded="false"]',
+        );
+        trigger?.click();
         target.setAttribute("data-feature-focus", id);
         if (!target.matches("a[href], button, input, select, textarea, [tabindex]"))
           target.setAttribute("tabindex", "-1");
@@ -326,42 +345,56 @@ export default function App() {
   }, [controller.roomId]);
   const versions = runningVersions(controller.states, controller.room.room);
   const section = sectionOf(page);
-  const sidebar = (variant: string) => (
+  const sidebar = (_variant: string) => (
     <>
-      <a
-        href="#/all-zones"
-        className="brand"
-        onClick={(event) => {
-          event.preventDefault();
-          navigate("all-zones");
-        }}
-      >
-        <span className="brand-mark">
-          <Droplets size={23} />
-        </span>
-        <span>
-          Crop Steering<small>Irrigation control</small>
-        </span>
-      </a>
+      <div className="sidebar-brand-row">
+        <a
+          href="#/all-zones"
+          className="brand"
+          onClick={(event) => {
+            event.preventDefault();
+            navigate("all-zones");
+          }}
+        >
+          <span className="brand-mark">
+            <Droplets size={23} />
+          </span>
+          <span>
+            Crop Steering<small>Irrigation control</small>
+          </span>
+        </a>
+      </div>
+      <RoomSwitcher
+        controller={controller}
+        allRooms={page === "all-zones"}
+        openRoom={openRoom}
+        openAllRooms={() => navigate("all-zones")}
+      />
       <NavTree
         page={page}
         navigate={(next) => navigate(next)}
         badges={{ "plan/targets": Object.keys(drafts).length }}
       />
-      <RoomTree
-        controller={controller}
-        allRooms={page === "all-zones"}
-        currentZone={page === "zone" ? (route.zone ?? controller.room.zones[0]?.id ?? null) : null}
-        openRoom={openRoom}
-        openZone={(room, zone) =>
-          page === "history/changes"
-            ? narrowChanges(room, zone)
-            : room === controller.roomId
-              ? navigate("zone", zone)
-              : openRoomPage(room, "zone", zone)
-        }
-        pick={variant === "desktop" && !phone ? roomPick : null}
-      />
+      {!phone && roomPick && (
+        <RoomTree
+          controller={controller}
+          allRooms={page === "all-zones"}
+          currentZone={page === "zone" ? (route.zone ?? controller.room.zones[0]?.id ?? null) : null}
+          openRoom={openRoom}
+          openZone={(room, zone) =>
+            page === "history/changes"
+              ? narrowChanges(room, zone)
+              : ZONE_FOCUS_PAGES.includes(page)
+                ? room === controller.roomId
+                  ? navigate(page, zone)
+                  : openRoomPage(room, page, zone)
+                : room === controller.roomId
+                  ? navigate("zone", zone)
+                  : openRoomPage(room, "zone", zone)
+          }
+          pick={roomPick}
+        />
+      )}
       <div className="sidebar-footer">
         {haShell.available && (
           <Button
@@ -374,11 +407,6 @@ export default function App() {
             <House size={17} /> Home Assistant
           </Button>
         )}
-        <span className="small">
-          {controller.demo
-            ? "Demo data: changes stay in this tab."
-            : "Every change is reviewed before it is written."}
-        </span>
         {!controller.demo && (
           <dl
             className="sidebar-versions"
@@ -468,7 +496,14 @@ export default function App() {
           />
         );
       case "history/grows":
-        return <Grows key={pageKey} controller={controller} onDirtyChange={setWorkspaceDirty} />;
+        return (
+          <Grows
+            key={pageKey}
+            controller={controller}
+            navigate={navigate}
+            onDirtyChange={setWorkspaceDirty}
+          />
+        );
       case "equipment/probes":
         return (
           <Probes
@@ -543,7 +578,12 @@ export default function App() {
         );
       case "settings/ai":
         return (
-          <AiSettings key={pageKey} controller={controller} onDirtyChange={setWorkspaceDirty} />
+          <AiSettings
+            key={pageKey}
+            controller={controller}
+            navigate={navigate}
+            onDirtyChange={setWorkspaceDirty}
+          />
         );
       case "settings/features":
         return <Features key={pageKey} controller={controller} />;
@@ -584,6 +624,7 @@ export default function App() {
           roomName={controller.room.room.name}
           haMenu={haShell.available ? haShell.toggle : null}
           openNavigation={() => setMobile(true)}
+          openRoomPicker={() => setRoomSheet(true)}
           jump={(entry) => {
             // Another room's page opens in that room; an address with more than a page in it
             // (`?rule=new`) goes through the address, so the page reads it.
@@ -629,31 +670,109 @@ export default function App() {
               page={page}
               navigate={(next) => navigate(next)}
               badges={{ "plan/targets": Object.keys(drafts).length }}
+              roomName={controller.room.room.name}
+              zoneName={zoneName}
             />
             {renderPage()}
           </div>
         </main>
       </div>
-      <nav className="bottom-nav" aria-label="Sections">
-        {NAV_TREE.map((group) => {
-          const target = SECTION_PAGES[group.section] ?? group.items[0].page;
-          return (
-            <button
-              type="button"
-              key={group.section}
-              aria-current={section === group.section ? "page" : undefined}
-              onClick={() => navigate(target)}
+      <Sheet side="bottom" open={roomSheet} onOpenChange={setRoomSheet}>
+        <SheetContent side="bottom" className="mobile-bottom-sheet room-switcher-sheet" data-room-switcher-sheet>
+          <SheetHeader>
+            <SheetTitle>Rooms &amp; zones</SheetTitle>
+            <SheetDescription>Jump to a room or tap any zone directly.</SheetDescription>
+          </SheetHeader>
+          <div className="room-switcher-body">
+            <Button
+              variant={page === "all-zones" ? "default" : "outline"}
+              className="room-switcher-all"
+              onClick={() => {
+                setRoomSheet(false);
+                navigate("all-zones");
+              }}
             >
-              <span className="bottom-nav-icon">
-                <group.icon size={21} aria-hidden="true" />
-                {group.section === "plan" && Object.keys(drafts).length > 0 && (
-                  <i className="nav-draft-count">{Object.keys(drafts).length}</i>
-                )}
-              </span>
-              <span>{group.label}</span>
-            </button>
-          );
-        })}
+              <LayoutGrid size={16} aria-hidden="true" />
+              All rooms overview
+            </Button>
+            <RoomTree
+              controller={controller}
+              allRooms={page === "all-zones"}
+              currentZone={page === "zone" ? (route.zone ?? controller.room.zones[0]?.id ?? null) : null}
+              openRoom={(id) => {
+                setRoomSheet(false);
+                openRoom(id);
+              }}
+              openZone={(room, zone) => {
+                setRoomSheet(false);
+                if (page === "history/changes") narrowChanges(room, zone);
+                else if (ZONE_FOCUS_PAGES.includes(page))
+                  room === controller.roomId ? navigate(page, zone) : openRoomPage(room, page, zone);
+                else room === controller.roomId ? navigate("zone", zone) : openRoomPage(room, "zone", zone);
+              }}
+              pick={null}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+      <nav className="bottom-nav" aria-label="Sections">
+        <button
+          type="button"
+          aria-current={section === "overview" ? "page" : undefined}
+          onClick={() => navigate("today")}
+        >
+          <span className="bottom-nav-icon">
+            <Home size={20} aria-hidden="true" />
+          </span>
+          <span>Home</span>
+        </button>
+        <button
+          type="button"
+          aria-current={page === "plan/watering" || page === "plan/timers" ? "page" : undefined}
+          onClick={() => navigate("plan/watering")}
+        >
+          <span className="bottom-nav-icon">
+            <Droplets size={20} aria-hidden="true" />
+          </span>
+          <span>Watering</span>
+        </button>
+        <button
+          type="button"
+          aria-current={page === "plan/targets" || page === "plan/schedule" ? "page" : undefined}
+          onClick={() => navigate("plan/targets")}
+        >
+          <span className="bottom-nav-icon">
+            <SlidersHorizontal size={20} aria-hidden="true" />
+            {Object.keys(drafts).length > 0 && (
+              <i className="nav-draft-count">{Object.keys(drafts).length}</i>
+            )}
+          </span>
+          <span>Targets</span>
+        </button>
+        <button
+          type="button"
+          aria-current={section === "dosing" ? "page" : undefined}
+          onClick={() => navigate("equipment/dosing")}
+        >
+          <span className="bottom-nav-icon">
+            <FlaskConical size={20} aria-hidden="true" />
+          </span>
+          <span>Tank</span>
+        </button>
+        <button
+          type="button"
+          aria-current={
+            section !== "overview" && section !== "watering" && section !== "dosing"
+              ? "page"
+              : undefined
+          }
+          onClick={() => setMobile(true)}
+        >
+          <span className="bottom-nav-icon">
+            <Menu size={20} aria-hidden="true" />
+          </span>
+          <span>More</span>
+        </button>
       </nav>
       <p id="feature-announce" className="sr-only" role="status">
         {announce}

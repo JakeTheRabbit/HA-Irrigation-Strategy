@@ -5,37 +5,37 @@ New to VWC, EC or crop steering? Start with the free [Crop Steering Academy](htt
 Updating from 3.17? Read [Upgrade to 3.18: the plan](UPGRADING-TO-PARITY.md) first: almost every page is new.
 [Dashboards and display](features/dashboards-and-display.md) lists every page with its address.
 
-The menu has five sections, and under them a live list of rooms and zones (see [Getting around](#getting-around)):
+The sidebar has a **Room switcher** at the top and eight focused workspaces split into primary daily views and **Manage** tools (see [Getting around](#getting-around)):
 
-- **Status**: **All rooms**, every configured room and zone together.
-- **Irrigation**: **Timeline**, **Current day**, **Timer programs** and **Grow plan & presets**.
-- **History**: **Explorer**, **Water & flow**, **Compare runs** and **Changes**.
-- **Equipment**: **Probes & offsets**, **Feed & dosing**, **Stock**, **Prime & calibrate a pump**, **Feed pH/EC calibration** and **Setup: pumps & valves**.
-- **Settings**: **Alert rules**, **Notifications**, **System status**, **AI assistant**, **Dashboards & display** and **Help**.
+- **Overview**: **All rooms** and **Room view** (one room's floating zone cards, shot strip and quick-edit sheet).
+- **Watering**: **Timeline**, **Targets**, **Timers** and **Grow plan**.
+- **Dosing & Tank**: **Batch & pumps**, **Stock tanks**, **Pump calibration** and **Feed pH/EC cal.**.
+- **AI Assistant**: **Status & decisions** and **Judges & settings**.
+- **Hardware** (Manage): **Probes & offsets** and **Setup & supply**.
+- **History** (Manage): **Explorer**, **Water & flow**, **Compare runs**, **Grows** and **Changes**.
+- **Alerts** (Manage): **Notifications** and **Alert rules**.
+- **System** (Manage): **Status & upgrades**, **Display & HA**, **Capabilities** and **Help & codes**.
 
-Some pages have no menu entry: **Today** (one room; click the room in the room list), each zone's page
-(click the zone), **Grows** (from **Run records** on Compare runs), **Dryback drivers** and
-**Capabilities** (from System status). Select the room before you change a value. The zone numbers
-belong to that room.
+Each zone's detail page opens when you tap any zone card (or `#/zone/N`), and **Dryback drivers** opens at `#/history/drivers`. Use the room switcher at the top of the sidebar before you change a value. The zone numbers belong to that room.
 
-> **Note:** calibrating a dosing pump is on **Prime & calibrate a pump**, and the two-point feed pH and
-> EC calibration on **Feed pH/EC calibration** ([Calibration](features/calibration.md)).
+> **Note:** calibrating a dosing pump is on **Dosing & Tank › Pump calibration**, and two-point feed pH and
+> EC calibration is on **Dosing & Tank › Feed pH/EC cal.** ([Calibration](features/calibration.md)).
 
 Old bookmarks and notification links open the page that now has their content:
 
 | Old address | Opens |
 | --- | --- |
-| `#/overview` | Today (the room) |
-| `#/zones` | Status › All rooms |
-| `#/strategy` | Irrigation › Current day |
-| `#/grow-plan` | Irrigation › Grow plan & presets |
+| `#/overview` | Overview › Room view |
+| `#/zones` | Overview › All rooms |
+| `#/strategy` | Watering › Targets |
+| `#/grow-plan` | Watering › Grow plan |
 | `#/activity`, `#/log`, `#/logs`, `#/history/timeline` | History › Explorer |
 | `#/compare` | History › Compare runs |
-| `#/sensors`, `#/insights` | Equipment › Probes & offsets |
-| `#/equipment/tank`, `#/equipment/feed` | Equipment › Feed & dosing |
-| `#/stock` | Equipment › Stock |
-| `#/setup` | Equipment › Setup: pumps & valves |
-| `#/settings`, `#/help`, `#/help?code=` | Settings › Dashboards & display, Help (and the code it names) |
+| `#/sensors`, `#/insights` | Hardware › Probes & offsets |
+| `#/equipment/tank`, `#/equipment/feed` | Dosing & Tank › Batch & pumps |
+| `#/stock` | Dosing & Tank › Stock tanks |
+| `#/setup` | Hardware › Setup & supply |
+| `#/settings`, `#/help`, `#/help?code=` | System › Display & HA, System › Help & codes (and the code it names) |
 | a retired dashboard's `?view=` | the page that replaced that view |
 
 For a new installation, start with [Install, upgrade and rollback](INSTALL.md). To try the dashboard with no equipment, open the [interactive demo](https://jaketherabbit.github.io/HA-Irrigation-Strategy/dashboard.html?demo=1).
@@ -44,84 +44,76 @@ For a new installation, start with [Install, upgrade and rollback](INSTALL.md). 
 
 | Action | Where the change goes |
 | --- | --- |
-| Change targets (Irrigation › Current day) | A local draft. Nothing goes to Home Assistant before the review. |
+| Change targets (Watering › Targets or Quick Edit) | A local draft. Nothing goes to Home Assistant before the review. |
 | Apply the reviewed changes | The setpoint entities in Home Assistant. Examine the readback. |
-| Substrate, sizing and safety numbers | Equipment › Setup: pumps & valves. The same review applies. |
+| Substrate, sizing and safety numbers | Hardware › Setup & supply. The same review applies. |
 | Review & save a grow plan | The stored draft plan in Home Assistant. This does not arm the plan. |
 | Arm plan | A request to start the plan at the next lights-on. It does not set the kill switch to on. |
 | Save a library recipe | The library of this browser, site and room. It writes nothing to Home Assistant. |
 | Save a run record (History › Grows) | The run data and its reference. It starts no shots. |
-| Save configuration (Equipment › Setup: pumps & valves) | The setup of the room and its zones in Home Assistant. Wait until the controller accepts it. |
-| Dose, make a batch, stop (Equipment › Feed & dosing) | A request that the controller does. The page itself operates nothing. |
-| Save the dosing setup (Equipment › Feed & dosing) | The stored dosing setup of the room in Home Assistant. The controller reads it. |
-| Save notifications (Settings › Notifications) | The stored notification setup of the whole site. The next push follows it. |
-| Send a test (Settings › Notifications) | One push to that phone. Nothing is saved. |
-| Save a timer program or change **Watering by** (Irrigation › Timer programs) | The room's timer store, or the zone's `select.crop_steering_<prefix>zone_<n>_irrigation_mode`. A review comes first and the saved value is read back. See [Timer programs](features/timers-and-modes.md). |
-| Apply a preset or copy settings (Irrigation › Grow plan & presets) | The setting entities of the target room or zones. A preview lists every difference first; each write is read back. See [Presets](features/presets-and-copy.md). |
-| Save an alert rule (Settings › Alert rules) | The site's rule store. A rule only notifies; it never touches watering. See [Alerts](features/alerts.md). |
+| Save configuration (Hardware › Setup & supply) | The setup of the room and its zones in Home Assistant. Wait until the controller accepts it. |
+| Dose, make a batch, stop (Dosing & Tank › Batch & pumps) | A request that the controller does. The page itself operates nothing. |
+| Save the dosing setup (Dosing & Tank › Batch & pumps) | The stored dosing setup of the room in Home Assistant. The controller reads it. |
+| Save notifications (Alerts › Notifications) | The stored notification setup of the whole site. The next push follows it. |
+| Send a test (Alerts › Notifications) | One push to that phone. Nothing is saved. |
+| Save a timer program or change **Watering by** (Watering › Timers) | The room's timer store, or the zone's `select.crop_steering_<prefix>zone_<n>_irrigation_mode`. A review comes first and the saved value is read back. See [Timer programs](features/timers-and-modes.md). |
+| Apply a preset or copy settings (Watering › Grow plan) | The setting entities of the target room or zones. A preview lists every difference first; each write is read back. See [Presets](features/presets-and-copy.md). |
+| Save an alert rule (Alerts › Alert rules) | The site's rule store. A rule only notifies; it never touches watering. See [Alerts](features/alerts.md). |
 | Put a change back (History › Changes) | The setting or store section the change touched, back to its old value. Administrators only. See [History](features/history-and-changes.md#putting-a-change-back-revert). |
-| Save the supply (Equipment › Setup: pumps & valves) | The site's water supply. Saving one turns on pump sharing. See [Water supply](features/water-supply.md). |
-| Skip a planned shot (Irrigation › Timeline) | The room's timer store: that one planned shot of the zone is not given. |
+| Save the supply (Hardware › Setup & supply) | The site's water supply. Saving one turns on pump sharing. See [Water supply](features/water-supply.md). |
+| Skip a planned shot (Watering › Timeline) | The room's timer store: that one planned shot of the zone is not given. |
 
 ## Try the demo
 
 The demo is a software demonstration only. Its readings, history, plans and run records are sample data. They are not a recommended configuration, and they do not come from a real grow. A demo tab cannot connect to Home Assistant. The demo follows the time of day: at night, the zones are in P3 and the pump is off.
 
-1. Open **Status › All rooms** to see every room. Select a zone in the menu or on its card, or select a room in the menu to open its Today page.
-2. Read the room line and zone cards. Open a zone and read **Why / next action**.
-3. On the page of the zone, point at the shots and the marks of the AI assistant on the chart.
+1. Open **Overview › All rooms** to see every room. Use the room switcher at the top of the sidebar to open a room's **Room view**, or select a zone card directly.
+2. Read the room hero and floating zone cards (or tap the quick-edit button on a card). Open a zone and read **Why / next action**.
+3. On the page of the zone, point at the shots and the marks of the AI assistant on the chart, or open the **Legend** popover.
 4. Select **Compare with** yesterday or a typical day. Read the probes and the controls.
-5. Open **Irrigation › Current day**. Select a zone, and change its rescue floor or its re-water point.
+5. Open **Watering › Targets**. Select a zone, and change its rescue floor or its re-water point.
 6. Compare the draft line with the saved reference. Then examine the change in the review.
-7. Open **Irrigation › Grow plan & presets** and read the flower by stage.
+7. Open **Watering › Grow plan** and read the flower by stage.
 8. Open **Advanced** to change the steering balance of a week, or to examine an endpoint profile.
 9. Open **Recipes**, and preview **Demo • steady schedule** or **Demo • week-by-week changes**. A recipe loads into a local draft only.
-10. Open **History**. Read the **Explorer**, **Water & flow**, **Compare runs** and **Changes**.
-11. Open **Equipment › Setup: pumps & valves**. Try the entity search, the room and zone names and the mapping review.
-12. Open **Equipment › Feed & dosing**. Dose a pump, make a batch and stop it. The demo moves faster than real time.
-13. Open **Settings › Notifications**. Tick a kind of alert for a phone, save it through the review, and send a test.
+10. Open **History**. Read **Explorer**, **Water & flow**, **Compare runs**, **Grows** and **Changes**.
+11. Open **Hardware › Setup & supply**. Try the entity search, the room and zone names and the mapping review.
+12. Open **Dosing & Tank › Batch & pumps**. Dose a pump, make a batch and stop it. The demo moves faster than real time.
+13. Open **Alerts › Notifications**. Tick a kind of alert for a phone, save it through the review, and send a test.
 
 The demo sends nothing to your Home Assistant server and no push to a phone. To see the Notifications page as a grower who is not an administrator, add `&notify-user=grower` to the address.
 
 A production recipe library starts empty. The demo recipes are examples, and the dashboard keeps them apart from production libraries. It does not change the demo libraries that exist, even if they are empty or corrupt.
 
-To restore the sample rooms, readings, run records and planner drafts, use **Settings › Dashboards & display › More display options › Reset demo session…** and confirm. The reset discards the demo work that you did not save. It keeps all saved recipe libraries and the live connection data. It does not restore a recipe that you removed. Export the session work that you want to keep before the reset.
+To restore the sample rooms, readings, run records and planner drafts, use **System › Display & HA › More display options › Reset demo session…** and confirm. The reset discards the demo work that you did not save. It keeps all saved recipe libraries and the live connection data. It does not restore a recipe that you removed. Export the session work that you want to keep before the reset.
 
 ## Getting around
 
-- **Desktop:** the menu lists the five sections, then **Rooms**: **All rooms**, each room with its state, and each zone with its phase and VWC. Select a room to open it in the section you are in; select a zone to open its page. The open room or zone is marked.
-- **Phone:** the five sections are in a bar along the bottom of the screen. The menu button at the top left opens the rooms and zones. On **All rooms**, tap anywhere on a zone card to open the zone.
-- **Phone page tabs:** in a section with more than one page, a row of tabs above the page lists that section's pages.
+- **Desktop:** the sidebar starts with the **Room switcher** popover (`All rooms` or any room), followed by the four primary workspaces (**Overview**, **Watering**, **Dosing & Tank**, **AI Assistant**) and four **Manage** workspaces (**Hardware**, **History**, **Alerts**, **System**). Horizontal tabs at the top switch pages inside the current workspace.
+- **Phone:** the primary daily views (**Home**, **Watering**, **Targets**, **Tank**) sit in a thumb-friendly bottom bar alongside **More** (which opens all eight workspaces). The room switcher button at the top left opens a bottom sheet for all rooms and zones.
+- **Workspace tabs:** in every workspace with more than one page, horizontal tabs above the page switch between its pages.
 - **Links:** the address holds the selected room (`?room=`) and the page (`#/zone/2`), so a bookmark, a shared link or the back button returns to the same place.
 
 ## The top bar
 
-The top bar is on each page. It shows each room as a chip with a dot and a word: watering, holding, not watering, stale or room off. The chip of the selected room is pressed. Select the chip of a different room to open that room.
+The top bar is on each page and stays focused on status and safety:
 
-Next to the chips, the top bar shows these items:
-
-- The age of the last report of the controller for the selected room.
-- **Recent activity**: the newest records, in a panel next to the page. **Open the timeline** opens History › Explorer.
-- The refresh button.
-- The **Watering** control and **Stop all** action for the selected room. Each change shows a review. **Room in use** lives in **Equipment › Setup: pumps & valves**.
+- The age of the last report of the controller for the selected room (and a **Demo data** badge in demo mode).
+- **Jump to…** (`Ctrl+K`) command palette to jump to any room, zone, page or alert code.
+- The **Watering** switch and **Stop `<room>`** action for the selected room. Each change shows a review. **Room in use** lives in **Hardware › Setup & supply**.
 
 > **WARNING:** Do not use the **Watering** switch or the **Room in use** control as an emergency stop. In an emergency, use the physical shutdown procedure of your installation.
 
-## Status
+## Overview
 
-**All rooms** is organised room → zones → sensors. Each room carries its run, water drunk today (per plant and total), climate, feed tank and stock tanks. Each zone card shows its phase and automation state (Automated, Watering now, Paused, Watering off, Offline, Room off), water per plant, VWC, dryback, pore EC and root-zone temperature, and lists each of its sensors with its readings. Problems show in place: on the room, zone, sensor or tank. A zone being watered glows; one out of the automation is greyed. The header switches act only on the room named beside them.
+**All rooms** is organised room → zones → sensors. Each room carries its run day and stage, water delivered today (per plant and room total), air temperature, humidity and VPD, plus its feed tank and stock tanks. Each zone row shows its phase and automation state, steering lane chart (with a compact **Legend** popover), VWC, dryback, pore EC and root-zone temperature. Problems show in place: on the room, zone, sensor or tank. Select a room or zone to open its detail view. The header switches act only on the room named beside them.
 
-**All rooms** is the default landing page. Paused rooms remain visible. Each room shows its run day and stage, water drunk today (per plant and in total), air temperature, humidity and VPD, with its feed tank (level, usable litres, pH, EC, pump, and a held-shots warning) and its stock tanks side by side at the top right. Each zone card has its slab drawing (water = moisture, dashed line = today's peak, specks = pore EC); a reading outside its band shows ▲▼. Select a zone to open its room and detail page.
+**Room view** (`#/today`) is one room's daily summary. It answers one question: is the room on track, and does a zone need you? Open it from the top room switcher or the **Overview** tabs. Choose **System › Display & HA › Where the app opens** to change this browser's landing page. Bookmarks and notification links take precedence.
 
-**Today** is one room's summary. It answers one question: is the room correct, and does a zone need you? It has no menu entry: click the room in the room list. Choose **Settings › Dashboards & display › Where the app opens** to change this browser’s landing page. Bookmarks and notification links take precedence.
-
-- **The room line** shows the **Watering** switch, the stage and the day of flower, and the steering mode. The stage shows only when the controller publishes the stage arc.
-- The room line also shows the pore EC band of the stage, the lights, the phases of the zones and the open alerts.
-- **N alerts** opens the list of alerts. **N notes** opens the list of notes, for example a grow plan in control.
-- When the room gives no shots, the room line tells you which switch stopped them. A button opens that switch in Settings.
-- **The tanks** show in one line only when a feed tank or a stock tank is low or out of range.
-- **The card of each zone** shows its phase and its VWC, with the line of the day. A bar shows the VWC against the rescue floor, the re-water point and the peak.
-- The card also shows the pore EC, the water for each plant against the room, the last shot and the next event.
+- **The room hero** shows the room name, stage, day of flower with a progress bar, watering state, water today, lights window, air temperature, humidity and VPD, plus an inline alert bar when any alert is open.
+- **Floating zone cards** show each zone's phase badge, live VWC, pore EC and dryback with status tags (`In band`, `Low`, `High`, `Ramping`, `Dryback`), shot count and mL per plant. Tap any card to open its full day chart, or tap its **Quick Edit** button to adjust common targets in a bottom sheet.
+- **Today's shot strip** underneath the cards plots completed, held and planned shots for every zone, with a compact **Legend** popover and link to the full timeline.
+- **The AI assistant card** summarises whether the assistant is acting and today's budget spend, with a link to **AI Assistant › Status & decisions**.
 
 A card has a flag, with the reason in one line, only when the zone needs you:
 
@@ -139,13 +131,13 @@ A card has a flag, with the reason in one line, only when the zone needs you:
 
 ## A zone's page
 
-Open a zone from its card on **Status › All rooms** or Today, from the room list, or with the address `#/zone/N`. Use the switcher at the top to go to a different zone. The page has these parts.
+Open a zone from its card on **Overview › All rooms** or Today, from the room list, or with the address `#/zone/N`. Use the switcher at the top to go to a different zone. The page has these parts.
 
 **Today in numbers**
 
 - The VWC and its dryback rate.
 - The pore EC against the band of the stage.
-- The water today: the total of the zone and the water for each plant, in the order that Settings › Appearance selects.
+- The water today: the total of the zone and the water for each plant, in the order that System › Display & HA › Appearance selects.
 - The water today as a part of the daily water limit. It shows amber from 80%. The maintenance shots stop at the limit.
 - The shots today and the time of the last shot.
 - The overnight dryback, of last night or of tonight so far, against the reference dryback of the stage. The reference is a percentage of the peak of this zone.
@@ -185,7 +177,7 @@ One panel combines the controller’s reason, shot conditions and AI explanation
 
 **Targets**
 
-The targets of the zone, by phase, as the controller uses them. The range of the AI assistant shows next to the values that it controls. **Edit in Plan** opens them in Irrigation › Current day.
+The targets of the zone, by phase, as the controller uses them. The range of the AI assistant shows next to the values that it controls. **Edit in Plan** opens them in Watering › Targets.
 
 **Probes**
 
@@ -203,16 +195,16 @@ Each VWC probe and pore EC probe of the zone, with its reading. The panel also t
 
 **Explore recorded history and comparisons** opens **History › Explorer**, keeping the selected zone. History owns the full sensor explorer, previous-run comparisons and event records; the zone page keeps one operational day chart.
 
-## Irrigation › Timeline
+## Watering › Timeline
 
 Every room at once, one row per zone, over 12, 24 or 48 hours: done, failed and partial shots, shots
 that waited for a shared pump, planned and expected shots, skipped slots and the lights windows. Tap a
 block for the water ("X L arrived of Y L": metered against commanded, with a flow meter), the VWC before
 and expected, the reason and any alert code. Planned blocks come only from the controller.
 **Skip this shot** skips one planned shot: one timer slot, or 15 minutes from a steering shot's time. See
-[Irrigation › Timeline](features/history-and-changes.md#irrigation--timeline).
+[Watering › Timeline](features/history-and-changes.md#watering--timeline).
 
-## Irrigation › Timer programs
+## Watering › Timers
 
 Each zone has **Watering by**: **Steering** (the engine, as always), **Timer** (the room's timer programs
 only, plus the safety shots) or **Off** (no shots at all, rescue shots included). A timer program waters
@@ -222,7 +214,7 @@ saved value is read back. See [Timer programs and irrigation modes](features/tim
 > **CAUTION:** **Watering by: Off** stops rescue shots too. A zone on **Timer** that no running program
 > covers gets only the safety shots.
 
-## Irrigation › Current day
+## Watering › Targets
 
 Current-day targets and future schedules share one workspace, one zone selector and one continuous VWC/EC planning canvas. Switch between **Current day** and **Calendar** without discarding drafts. Planned curves, recorded evidence and previous-run comparisons stay labelled separately.
 
@@ -230,7 +222,7 @@ Current-day targets and future schedules share one workspace, one zone selector 
 
 When no grow plan controls the room, **Targets** changes the current targets. An armed grow plan shows its own targets, and you cannot change them here. When the plan has no current snapshot, the targets show as unavailable. They do not go back to the manual values.
 
-1. Select a room and open **Irrigation › Current day**.
+1. Select a room and open **Watering › Targets**.
 2. Select a zone, or select **Room** for the timing that all zones use.
 3. Read the targets of the zone. The table has one part for each phase: P0 morning dryback, P1 ramp, P2 maintenance and P3 overnight dryback.
 4. Select the **?** of a setting to read what it does, when it acts and what it changes.
@@ -241,7 +233,7 @@ When no grow plan controls the room, **Targets** changes the current targets. An
 
 The draft follows the limits and the step of each Home Assistant number. The chart shows the saved values as a reference. The dark lines show what the probes of the zone recorded. A draft stays after a refresh. When you change the room, the dashboard asks before it discards the draft.
 
-The targets of the other steering mode (its P3 dryback and its EC targets) are one tap down. The substrate, the plants, the drippers, the flow and the safety limits are in **Equipment › Setup: pumps & valves**.
+The targets of the other steering mode (its P3 dryback and its EC targets) are one tap down. The substrate, the plants, the drippers, the flow and the safety limits are in **Hardware › Setup & supply**.
 
 When the AI assistant controls a value, its range shows next to the value. The **Auto** switch is the Auto setpoints switch of the room. When the Setpoints judge of the AI assistant runs, the AI assistant controls the P2 shot size and the re-water point. The Auto setpoints learner of the controller controls the peak target and field capacity. It moves each by 1 point or less each grow-day.
 
@@ -249,7 +241,7 @@ When the AI assistant controls a value, its range shows next to the value. The *
 
 You can preview a change of the room against a selected zone. The value of a zone overrides the value of the room for that zone. A value that is missing or not correct stays missing on the chart. The dashboard does not make up a curve.
 
-## Irrigation › Grow plan & presets
+## Watering › Grow plan
 
 The page heading still says **Calendar**. Presets and copying settings between rooms and zones are on the same page: see [Presets and copying settings](features/presets-and-copy.md).
 
@@ -304,7 +296,7 @@ The result labels mean:
 turned out. An administrator can put one change back. See
 [History › Changes](features/history-and-changes.md#history--changes).
 
-The shots themselves are on **Irrigation › Timeline**.
+The shots themselves are on **Watering › Timeline**.
 
 **Water & flow** (the page heading says **Water use**) shows the litres of each zone for today, this grow week and the time since the grow start. It also shows an estimate for the whole grow. It has a bar for each grow week. Under the bars, it shows the water of today for each zone and for each plant. A grow-day is from lights-on to the next lights-on.
 
@@ -356,13 +348,13 @@ An older integration publishes only the combined reading of each zone. The page 
 reports permittivity can take a generic curve. Both change the VWC the zone steers on. Feed-water pH/EC
 calibration is on this page too. See [Calibration](features/calibration.md).
 
-**Room map** and **All sensors of this room** are one tap down. **All sensors of this room** shows each sensor of the room with its reading, its last hours and its availability. You can search and filter it. **Map probes** opens **Setup: pumps & valves**.
+**Room map** and **All sensors of this room** are one tap down. **All sensors of this room** shows each sensor of the room with its reading, its last hours and its availability. You can search and filter it. **Map probes** opens **Hardware › Setup & supply**.
 
 ### Stock
 
 **Next to run out** is at the top. It is the tank with the fewest batches left. Each tank shows its level against its low mark. The level is red at or below the low mark, and amber at or below 1.5 times the low mark. Each tank also shows **Refilled**, **Set level** and the number of batches left.
 
-A stock tank can have a link to a dosing pump in **Equipment › Feed & dosing › Dosing setup**. That tank shows **Drawn by** that pump **as it doses**, with its recent draws. The integration takes from the tank the volume that the pump ran: the run time of the motor multiplied by the calibrated flow. This applies to each dose of the pump, from the controller, from an automation or from a person at the doser. A fill of the batch tank does not take from a linked tank. The batches left of a linked tank use the dose of its pump in the recipe.
+A stock tank can have a link to a dosing pump in **Dosing & Tank › Batch & pumps › Dosing setup**. That tank shows **Drawn by** that pump **as it doses**, with its recent draws. The integration takes from the tank the volume that the pump ran: the run time of the motor multiplied by the calibrated flow. This applies to each dose of the pump, from the controller, from an automation or from a person at the doser. A fill of the batch tank does not take from a linked tank. The batches left of a linked tank use the dose of its pump in the recipe.
 
 **Record a batch** takes the doses of one batch from the stock tanks. The recent draws are one tap down. **Edit stock tanks** adds, renames and removes tanks.
 
@@ -370,11 +362,11 @@ When a stock tank is low, a Repairs card tells you ([CS-608](ERROR_CODES.md#cs-6
 
 > **WARNING:** Wear the correct protective equipment when you fill a stock tank or touch a dosing pump. Nutrient concentrates and pH adjusters can injure skin and eyes.
 
-### Feed & dosing
+### Batch & pumps
 
 #### The tank
 
-**Equipment › Feed & dosing** shows the level, the EC, the pH and the temperature of the feed tank. EC and pH have a line of the last day. The page also shows the pump state and the last recorded fill. The old Tank & pump address still opens it. **History** opens the two readings over 24 hours, 7 days or 30 days. When the room uses those probes for the source-water gate, it also shows the gate. To map the sensors, select **Map sensors**, or open **Equipment › Setup: pumps & valves › Shared room hardware**. Each mapping is explicit. The dashboard does not guess that a room-temperature probe or a feed probe is a tank probe.
+**Dosing & Tank › Batch & pumps** shows the level, the EC, the pH and the temperature of the feed tank. EC and pH have a line of the last day. The page also shows the pump state and the last recorded fill. The old Tank & pump address still opens it. **History** opens the two readings over 24 hours, 7 days or 30 days. When the room uses those probes for the source-water gate, it also shows the gate. To map the sensors, select **Map sensors**, or open **Hardware › Setup & supply › Shared room hardware**. Each mapping is explicit. The dashboard does not guess that a room-temperature probe or a feed probe is a tank probe.
 
 **Tank minimum** is under the tank. It tells in words what the [reservoir minimum](#reservoir-minimum) does now:
 
@@ -452,7 +444,7 @@ The controller keeps the minimum and overfill states in `/data/state.json`, with
 
 #### Pumps and batches
 
-**Equipment › Feed & dosing** operates the batch tank of the room. It doses one pump by hand, and it makes a batch: it fills the tank, mixes it, doses each nutrient in order, and mixes it again. Each room has its own page for its own tank. The page itself switches nothing. You examine each action in a review, and then the page sends it as a request. The controller does the request within a few seconds.
+**Dosing & Tank › Batch & pumps** operates the batch tank of the room. It doses one pump by hand, and it makes a batch: it fills the tank, mixes it, doses each nutrient in order, and mixes it again. Each room has its own page for its own tank. The page itself switches nothing. You examine each action in a review, and then the page sends it as a request. The controller does the request within a few seconds.
 
 The controller does not act on a request that is older than two minutes, so nothing starts later without warning. The firmware of each pump controls the time of each dose: Home Assistant sets the volume and presses start. The controller sets the power of a pump to off only when you stop the dose, or when the pump runs past its time.
 
@@ -477,9 +469,9 @@ The controller does not act on a request that is older than two minutes, so noth
 
 A room with no pumps tells what dosing does, and shows **Set up dosing**. To dose, make a batch or change the setup, you must be a Home Assistant administrator. Each signed-in user can watch the page and stop the dosing. [Batch-tank dosing](DOSING.md) tells what the integration, the controller and this page each do.
 
-### Setup: pumps & valves
+### Setup & supply
 
-A Home Assistant administrator uses **Equipment › Setup: pumps & valves**. Pair the devices and their entities in Home Assistant first. The setup maps entities that exist. It does not pair devices.
+A Home Assistant administrator uses **Hardware › Setup & supply**. Pair the devices and their entities in Home Assistant first. The setup maps entities that exist. It does not pair devices.
 
 1. Select a room, or select **Add room**. Give the room a clear name. You can change the name later, and the room keeps its ID.
 2. Tell the setup how the room is plumbed: zone valves only, or a pump and valves. The setup does not guess from empty fields.
@@ -494,7 +486,7 @@ A Home Assistant administrator uses **Equipment › Setup: pumps & valves**. Pai
 11. Select **Review configuration**. Examine the changes and the problems that stop the save.
 12. Select **Save configuration**. The integration checks the setup before it saves it.
 13. Wait until the controller accepts the saved setup revision. A saved setup and an accepted setup are different states.
-14. Examine the room's Today page and **Equipment › Probes & offsets**. Then set the switches back to their earlier states.
+14. Examine the room's Today page and **Hardware › Probes & offsets**. Then set the switches back to their earlier states.
 
 A pump, a main-line valve or a zone valve can be a switch, an `input_boolean` helper or a valve entity. The setup refuses other types, for example a cover or a light. A valve must read closed, and a switch must read off, before the setup saves.
 
@@ -528,11 +520,11 @@ over yesterday before you save. A rule only notifies. See [Alerts](features/aler
 each room's controller heartbeat, and the open alerts with **Acknowledge**. See
 [System status](features/system-status.md).
 
-**Dashboards & display** holds connection, appearance, units and display preferences, and makes wall,
+**Display & HA** holds connection, appearance, units and display preferences, and makes wall,
 tablet and dosing-station dashboards ([Dashboards and display](features/dashboards-and-display.md)). Other controls have one owner:
 
 - **Home Assistant connection**. The Home Assistant sidebar usually uses your current Home Assistant session. A separate browser tab can also use a URL and a long-lived access token. The tab keeps the token for its session only, and never puts it in the URL. A hosted HTTPS page can fail to connect to a local HTTP Home Assistant server, because of the security rules of the browser. For a normal installation, use the Home Assistant sidebar.
-- **Room in use**, in **Equipment › Setup: pumps & valves** (`room_active`): tells the controller that plants grow in the room. When the room is off, the controller gives no shots of any type in the room, rescue shots included, and sends no alerts for it. A shot that runs stops within a few seconds. After less than 24 h off, the controller continues from where it stopped. After 24 h or more off, it starts a new run with each zone in P3.
+- **Room in use**, in **Hardware › Setup & supply** (`room_active`): tells the controller that plants grow in the room. When the room is off, the controller gives no shots of any type in the room, rescue shots included, and sends no alerts for it. A shot that runs stops within a few seconds. After less than 24 h off, the controller continues from where it stopped. After 24 h or more off, it starts a new run with each zone in P3.
 - **Watering**, in the header (`engine_enabled`): the kill switch of the room. Home Assistant shows it as "Engine Enabled" on a room that the setup wizard made. When it is off, the controller starts no shot in the room, rescue shots and test shots included. A shot that runs stops within a few seconds. The controller continues to read the probes and follow the phases. A new room starts with the kill switch off.
 - **Zone scheduling** lives on each zone’s detail page. Its switch shows a review before it changes.
 
@@ -562,7 +554,7 @@ To release the override is not the same as to set the zone switch or the room sw
 
 > **CAUTION:** Set the override to off after the work. While it is on, the zone gets no water, not even a rescue shot.
 
-## Settings › Notifications
+## Alerts › Notifications
 
 Each alert is still a Home Assistant notification. This page selects who gets a phone push for each kind of alert, for the whole site. The grid has one row for each phone and one checkbox for each kind of alert. A push goes only to the phones whose row ticks its kind. An alert of two ticked kinds goes to that phone one time. [Notifications](NOTIFICATIONS.md) tells what the integration, the controller and this page each do.
 
@@ -590,12 +582,12 @@ Set them with `crop_steering.notify_save` ([Quiet hours](features/alerts.md#quie
 
 ## A daily routine
 
-1. Open **Status › All rooms**. A room with shots in progress and no flagged card needs nothing. Check **Settings › System status** for anything offline or silent.
+1. Open **Overview › All rooms**. A room with shots in progress and no flagged card needs nothing. Check **System › Status & upgrades** for anything offline or silent.
 2. Read **AI assistant changes today**.
 3. Open each flagged zone from its card. Read its numbers, its day chart and its **Controls**.
-4. Change targets only in **Irrigation › Current day**, through the review.
+4. Change targets only in **Watering › Targets**, through the review.
 5. Examine the readback after each change.
-6. Once each day, or after a change, examine **Equipment › Probes & offsets** and **Equipment › Stock**.
+6. Once each day, or after a change, examine **Hardware › Probes & offsets** and **Dosing & Tank › Stock tanks**.
 
 ## What the numbers mean
 
@@ -624,7 +616,7 @@ The day curve of the targets has separate axes for VWC (%) and EC. It joins the 
 
 There is no P3 EC setpoint, and no prediction of the physical EC or salt. A missing value stays a gap, and the dashboard does not fill it with a guess. A handle on the graph changes the configuration in a draft. It does not change the physical equipment.
 
-To enter the result of a real catch test, use the catch test in **Equipment › Setup: pumps & valves › Water & calibration**. Then examine the proposed dripper flow. Sizing and the catch test share this Setup workspace. The calculation changes only the draft; review and apply the flow before it becomes configuration. When the flow settings change, the old estimates do not change. For the details of the software, see [Steering and planning](GROW_PLANS.md).
+To enter the result of a real catch test, use the catch test in **Hardware › Setup & supply › Water & calibration**. Then examine the proposed dripper flow. Sizing and the catch test share this Setup workspace. The calculation changes only the draft; review and apply the flow before it becomes configuration. When the flow settings change, the old estimates do not change. For the details of the software, see [Steering and planning](GROW_PLANS.md).
 
 ## Connect an LLM with MCP
 
@@ -657,10 +649,10 @@ The MCP server is not a general interface that operates HA equipment. It does no
 | A tank shows **Not mapped** | Map that optional display. The dashboard does not use a feed probe or a room probe with a similar name in its place. |
 | The last shot or the last fill is missing | Examine the source of the event and its date and time format. The update time of a state is not the time of the event. |
 | A reading shows **Check units** | Examine the unit in Home Assistant, and select or repair the correct entity. Do not change the unit of a different quantity to pass the check. |
-| A probe is **Left out** or **Silent** | Examine the probe in Equipment › Probes & offsets and Settings › System status: its last report, its reading and the reason of the integration. The zone uses its other probes. |
+| A probe is **Left out** or **Silent** | Examine the probe in Hardware › Probes & offsets and System › Status & upgrades: its last report, its reading and the reason of the integration. The zone uses its other probes. |
 | The setup is saved, but the controller has not accepted it | Examine the heartbeat and the setup problems. Keep the kill switch of the affected rooms off until the controller accepts the revision. |
 | The slider does nothing | Examine the two selected endpoints. When they are equal, each balance gives the same values. |
-| The targets are read-only | Examine the grow plan and the connection. An armed plan shows its targets as read-only. Disarm the plan in Grow plan & presets, and wait for the next lights-on, before you change targets. |
+| The targets are read-only | Examine the grow plan and the connection. An armed plan shows its targets as read-only. Disarm the plan in Watering › Grow plan, and wait for the next lights-on, before you change targets. |
 | A recipe does not load | Examine the active zone IDs, the limits, the plan state, the connection and the replacement confirmation. |
 | A comparison is blank | Examine the selected run and zone, the recorded sensor IDs, the dates, the Recorder retention and the coverage notes. A run record does not make readings that the Recorder did not keep. |
 | A pause is confirmed, but equipment stays on | A pause stops new shots. Examine the shot in progress. If necessary, use the physical shutdown procedure of your installation. |

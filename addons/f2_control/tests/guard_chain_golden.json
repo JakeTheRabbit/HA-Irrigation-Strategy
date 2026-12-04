@@ -2,7 +2,7 @@
  "loop/daily_cap": {
   "calls": {
    "n": 5,
-   "sha256": "3d76af3582aa72042fcc129f720dd1845c50f9120d6eb1dfbe9e58fdcaa865b9"
+   "sha256": "0ac1fd92b7d14bed2ed50328a6992d158acbef193ecca3bde8adf2fd509b5c27"
   },
   "journal": [
    {
@@ -31,8 +31,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-205",
     "data": {
+     "guard": "daily_cap",
      "reason": "BLOCK daily-cap (0.00 L left)",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -99,7 +100,7 @@
  "loop/feed_ec_drifts": {
   "calls": {
    "n": 4,
-   "sha256": "5421fa7d22360f9ee8e55ce62b7ab0644980a52dbde7718989c3be120462064b"
+   "sha256": "b2a155f4654953f56ca257b46ffbe2d3ceaf138aabfc7fe422def32c80faea82"
   },
   "journal": [
    {
@@ -118,6 +119,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "source_water",
      "reason": "source-water EC 2.5 out of [1,2]",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -144,8 +146,8 @@
    "sha256": "1d362c032708dc9a6e663754cf6d62832cb739d6ef5ef61f8fba44bfa09f09df"
   },
   "reads": {
-   "n": 899,
-   "sha256": "2df17218f802befd0dcf4056a9b29765e96c807ed76f218aa08d38da81f4e985"
+   "n": 911,
+   "sha256": "9e8b14c3a5a5a2c51ec02e2fd4bc27829c93a43d1500bba7f9cd92ed65588b7e"
   },
   "result": [
    1,
@@ -187,7 +189,7 @@
  "loop/fires": {
   "calls": {
    "n": 9,
-   "sha256": "c569f6cf712baf2c6750829458692d040b3fc9e2169dc895ea4ec529b4f47c48"
+   "sha256": "61cff65893e7399d1e71b310861586cde2b9560877587a122387d529cd650da1"
   },
   "journal": [
    {
@@ -241,8 +243,8 @@
    "sha256": "db341d1ab3e8cc3847b232bf4bfea691ba3b695d50858d466e09c647f402fee9"
   },
   "reads": {
-   "n": 206,
-   "sha256": "1f12185cb80dfd309e1ac82ac469799441fe1919545456beca9c51eb1ee8b843"
+   "n": 213,
+   "sha256": "963fea40b3a17e8e246f49d1e00728e852d39678d0792b86a3dcbd6afa2d04ee"
   },
   "result": [
    0
@@ -279,7 +281,7 @@
  "loop/inflight": {
   "calls": {
    "n": 4,
-   "sha256": "03466d2c65607960817dd5908aa659cd286a2ab3669711ea768dc33cae18213c"
+   "sha256": "9fd653143c566141a885a5dc57e9526cc20f1510f186667b8572dd7a854a9e75"
   },
   "journal": [
    {
@@ -310,6 +312,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "inflight",
      "reason": "an interrupted shot's hardware is not accounted for yet",
      "would": "maintenance shot: P2 top-up VWC 40.0 < 45.0"
     },
@@ -324,8 +327,8 @@
    "sha256": "dc1ae4dd67e88d2e8db927ea7ac0ed252c75c32479188709b2a2d5f12619f8d4"
   },
   "reads": {
-   "n": 320,
-   "sha256": "5796e1b81536c64a73852bc6f1f303f8a585483cea8080490322abf13019916c"
+   "n": 328,
+   "sha256": "3a2d4d1849dd82335dedb030a2e2a7cce545a3f8f81f7fd6f9c74e4c953a2bff"
   },
   "result": [
    1,
@@ -368,7 +371,7 @@
  "loop/kill_off_40_passes": {
   "calls": {
    "n": 8,
-   "sha256": "e09a05ef242e0af1cb9a3aa43c1d31c56af5594d016dbac0c2d96e0efd1f798e"
+   "sha256": "1c2def26730fbb39f8392ae3d27329cf7f839f5fbef5c79be9dabc81d00449f8"
   },
   "journal": [
    {
@@ -399,6 +402,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "kill_switch",
      "reason": "Crop Steering Controller disabled (kill switch off)",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -406,18 +410,6 @@
     "kind": "intent.held",
     "outcome": "held",
     "zone": 1
-   },
-   {
-    "actor": "engine",
-    "code": "CS-402",
-    "data": {
-     "key": "defaulted_setpoints",
-     "title": "Settings missing, the controller uses built-in values (CS-402)"
-    },
-    "detail": null,
-    "kind": "alert.raised",
-    "outcome": "ok",
-    "zone": null
    },
    {
     "actor": "engine",
@@ -448,6 +440,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "kill_switch",
      "reason": "Crop Steering Controller disabled (kill switch off)",
      "would": "FALLBACK schedule (no live probe)"
     },
@@ -462,8 +455,8 @@
    "sha256": "1d5c66c5f85f568980ccee58f127d776ba7f6b7ee971e20e83115a22463d3533"
   },
   "reads": {
-   "n": 5042,
-   "sha256": "b4d0b7def0b87d1d7249fb73135b1829726c2d6e06ac1175d73d1502ce2141cb"
+   "n": 5084,
+   "sha256": "ff7426f1953934aeaf248f0014da39e071db10777b136ee854ab9688f07563e1"
   },
   "result": [
    1,
@@ -539,7 +532,7 @@
  "loop/tank_min_then_refilled": {
   "calls": {
    "n": 19,
-   "sha256": "3d7fdb9404bc8a6cb77993a998d28a0c1635bcc2da4bb74ec93737c4f1fbefee"
+   "sha256": "60da0ef7411a043bb32d2cc294267df9827da7c5078c4a7c4df1c40b270874b1"
   },
   "journal": [
    {
@@ -580,8 +573,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-901",
     "data": {
+     "guard": "tank_min",
      "reason": "tank at its minimum (reads 8.0 %)",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -685,8 +679,8 @@
    "sha256": "ecf517e781b3343575da5b93946e9b1542e550449ea8e06c0507ef394debd43d"
   },
   "reads": {
-   "n": 820,
-   "sha256": "0b6ce4db5edf3ddc516b0b5df3bff4b67175c3be2cc707bd34df336d3d93e694"
+   "n": 840,
+   "sha256": "ca5e754d441d3a76ade8702577b70f3c2db648b04149767ad16231f74aa79228"
   },
   "result": [
    1,
@@ -726,13 +720,13 @@
   },
   "writes": {
    "n": 109,
-   "sha256": "4c352e81a4a3972d576b931ad11bcfd8c3b6217dd6e73150e3c863d4650a7572"
+   "sha256": "ba9c8c67af76b7ae14fdb21255c35d168526476af11ef258d604de8897a086e7"
   }
  },
  "loop/waste_open": {
   "calls": {
    "n": 6,
-   "sha256": "fbeb181dd0559a7b65328512ee1f91f750a7c70e46e7ac7310e5114bc0e92ef8"
+   "sha256": "5d4a00d89a4ed8d3145851adf367cb4627538a2afd29ce1491609327a77227bd"
   },
   "journal": [
    {
@@ -773,8 +767,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-316",
     "data": {
+     "guard": "waste_closed",
      "reason": "waste valve switch.waste reads on",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -801,8 +796,8 @@
    "sha256": "7be92e27b6a16ca65d7dcee32703c38ef0b27f1e91287e3a19ca714224191840"
   },
   "reads": {
-   "n": 431,
-   "sha256": "c8c88ceb4293d36afcae13e4301413c38a93fa871b6617e43b5badc9290067fb"
+   "n": 437,
+   "sha256": "21551e4fb6f376b956f19888270cf9a7eb659acc9d04fa7ff9826a44aaf6c0b9"
   },
   "result": [
    1,
@@ -841,7 +836,7 @@
  "loop/zone_off_then_unreadable_then_kill": {
   "calls": {
    "n": 10,
-   "sha256": "0af15a6af3850991f2d56df67c2ed8f98ddf1eea1f3eb9c49863f96b1f60045a"
+   "sha256": "695fe4386cb9ec1217440eca9a06086f1fc8828c36caf74aaff73e5ea923713b"
   },
   "journal": [
    {
@@ -893,6 +888,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "zone_paused",
      "reason": "zone disabled",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -905,6 +901,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "zone_paused",
      "reason": "switch.crop_steering_zone_1_enabled unreadable (reads neither on nor off)",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -929,6 +926,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "kill_switch",
      "reason": "Crop Steering Controller disabled (kill switch off)",
      "would": "P2 top-up VWC 40.0 < 45.0"
     },
@@ -943,8 +941,8 @@
    "sha256": "44f03aa7a83f10507c3273bd674934c263f3847ad4248c8690efa7ea0db5847d"
   },
   "reads": {
-   "n": 744,
-   "sha256": "d22ad73afe292ec17fcdcc0c221e0164225dd523ff06b8f6af620e1d7731d7da"
+   "n": 759,
+   "sha256": "fb3983f54c36950b2e2daa07aceac9c3da031cb25db452663937c39e5c851190"
   },
   "result": [
    0,
@@ -2573,7 +2571,7 @@
  "pass/kill_zone_tank": {
   "calls": {
    "n": 2,
-   "sha256": "c89826b82a06e4f2b9e8cc19c0cde825ef334e412c6e2524fd1e7896808612b3"
+   "sha256": "7f27d8cfd963f167fee24b7aa413f2668e8ebe5d6a38ec8fdd5025e192485e43"
   },
   "journal": [
    {
@@ -3374,7 +3372,7 @@
  "pass/plumbing": {
   "calls": {
    "n": 1,
-   "sha256": "84d7847233e2932061da90c8579268e9a23af98865e6beb6e8100728fa603bb7"
+   "sha256": "9e2b018b2c9d7e23fafd2a32074b19d70e02e15db4bb0862c49200c74f173a78"
   },
   "journal": [
    {
@@ -3434,7 +3432,7 @@
  "pass/plumbing_alert_and_undrivable_alert": {
   "calls": {
    "n": 2,
-   "sha256": "4eca299ce7b134f8130be201d608b62bd854334020c6b7fc67a6de5da6783182"
+   "sha256": "8777875eead47ad4fee48705f8f2ff2059eae7367c9f10d2af095b04cb309173"
   },
   "journal": [
    {
@@ -3738,7 +3736,7 @@
  "pass/stacked": {
   "calls": {
    "n": 4,
-   "sha256": "d16d37717e89c0b4686b278910f90cf362138f289a2eecec8e17c058d1f262c5"
+   "sha256": "30fdd5c699ef8482a7b6fc9ac4d3d7669738670ee5333e9ca0d86df76b6c6022"
   },
   "journal": [
    {
@@ -3857,7 +3855,7 @@
  "pass/tank_min": {
   "calls": {
    "n": 1,
-   "sha256": "4564c40aabff42b9f76071f80746e6cb3a6cb3e3f47e4f206392d60f244ae9bd"
+   "sha256": "de02c856e58b6c7f613c049bcb0c59abbdcbead09b111a1606427c70e20ef353"
   },
   "journal": [
    {
@@ -3920,7 +3918,7 @@
  "pass/tank_unknown": {
   "calls": {
    "n": 1,
-   "sha256": "4b8eab045745a81e4a32832e128a8f8490ea9e2236801125151124dd8feffeb0"
+   "sha256": "b0ebe41f5b620712376588b30ef82b11376b81e68fbfc494e4ac299572b62d8d"
   },
   "journal": [
    {
@@ -3980,7 +3978,7 @@
  "pass/undrivable": {
   "calls": {
    "n": 1,
-   "sha256": "20b24e7a65ee52fbdc5092dd23b6b2211ea417ee1d1dab46f86e5f6d8ada2561"
+   "sha256": "f4d83d38b6ea9a33804d169f784b690645ac3168939b12a158a4954119735bff"
   },
   "journal": [
    {
@@ -4128,7 +4126,7 @@
  "pass/waste_valve": {
   "calls": {
    "n": 1,
-   "sha256": "8d7754e058ddaaa1a68cec56d8e93d839513cc7a944e8aee4c432fb6744437da"
+   "sha256": "73c9d927a25a8d391997f1fceeb5eff122abaf261eb1c7e0e113b3e9d447497d"
   },
   "journal": [
    {
@@ -4188,7 +4186,7 @@
  "pass/waste_variants": {
   "calls": {
    "n": 5,
-   "sha256": "5eb46bdadd788628d9fafe370b1ca5878903b1d7ba5e636c528e16f8a65ebeeb"
+   "sha256": "e467700efbcddc1d86572fba6673fda584e1e56986c82d6312af834837a584a7"
   },
   "journal": [
    {
@@ -4400,6 +4398,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "switch_backoff",
      "reason": "its pump, main line or valve did not switch on 3 shots in a row; next try at <hh:mm>",
      "would": "P2 top-up"
     },
@@ -4495,8 +4494,8 @@
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "reads": {
-   "n": 61,
-   "sha256": "eded81af34f02699e3b20763141310f7af5d07e4ce0171756b21b1d24828b242"
+   "n": 64,
+   "sha256": "8885e644b46f84361579f6a0909d563c96d5d909ec1a79d4d410583f4d328ce2"
   },
   "result": null,
   "state": {
@@ -4573,8 +4572,8 @@
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "reads": {
-   "n": 61,
-   "sha256": "eded81af34f02699e3b20763141310f7af5d07e4ce0171756b21b1d24828b242"
+   "n": 64,
+   "sha256": "8885e644b46f84361579f6a0909d563c96d5d909ec1a79d4d410583f4d328ce2"
   },
   "result": null,
   "state": {
@@ -4616,6 +4615,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "dosing_hold",
      "reason": "making a batch",
      "would": "P2 top-up"
     },
@@ -4711,8 +4711,8 @@
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "reads": {
-   "n": 61,
-   "sha256": "eded81af34f02699e3b20763141310f7af5d07e4ce0171756b21b1d24828b242"
+   "n": 64,
+   "sha256": "8885e644b46f84361579f6a0909d563c96d5d909ec1a79d4d410583f4d328ce2"
   },
   "result": null,
   "state": {
@@ -4851,6 +4851,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "inflight",
      "reason": "an interrupted shot's hardware is not accounted for yet",
      "would": "P2 top-up"
     },
@@ -4946,8 +4947,8 @@
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "reads": {
-   "n": 65,
-   "sha256": "59cb56166cb2e674368d5ebc06b868a8f70da3568662bce40c1bf18cf9a67756"
+   "n": 68,
+   "sha256": "dac44f118ba9c031ec922bbdc43b87f3eb55fbda7e6ebc9a2bb772319257942b"
   },
   "result": null,
   "state": {
@@ -4994,6 +4995,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "dosing_hold",
      "reason": "making a batch",
      "would": "P2 top-up"
     },
@@ -5049,8 +5051,9 @@
   "journal": [
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-202",
     "data": {
+     "guard": "plumbing",
      "reason": "setup says this room has no main-line valve, but a main-line valve switch is mapped (switch.m) - not watering until they agree; clear it, or change the room's plumbing",
      "would": "P2 top-up"
     },
@@ -5109,8 +5112,9 @@
   "journal": [
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-202",
     "data": {
+     "guard": "plumbing",
      "reason": "setup says this room has no main-line valve, but a main-line valve switch is mapped (switch.m) - not watering until they agree; clear it, or change the room's plumbing",
      "would": "P2 top-up"
     },
@@ -5121,8 +5125,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-313",
     "data": {
+     "guard": "plumbing",
      "reason": "light.p can't be switched",
      "would": "P2 top-up"
     },
@@ -5173,13 +5178,14 @@
  "preopen/stacked": {
   "calls": {
    "n": 7,
-   "sha256": "f1405ec2e4dd9ed566a5d8948752f69c5b786e7254792b1be7263488f0eb955f"
+   "sha256": "2bdf2b8d533416d5406cd91c67701c4daeb548e64677fb730d1317e8e8e4512a"
   },
   "journal": [
    {
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "auth",
      "reason": "Home Assistant refuses this controller's token",
      "would": "P2 top-up"
     },
@@ -5192,6 +5198,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "inflight",
      "reason": "an interrupted shot's hardware is not accounted for yet",
      "would": "P2 top-up"
     },
@@ -5202,8 +5209,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-202",
     "data": {
+     "guard": "plumbing",
      "reason": "setup says this room has no main-line valve, but a main-line valve switch is mapped (switch.m) - not watering until they agree; clear it, or change the room's plumbing",
      "would": "P2 top-up"
     },
@@ -5214,8 +5222,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-313",
     "data": {
+     "guard": "plumbing",
      "reason": "light.p can't be switched",
      "would": "P2 top-up"
     },
@@ -5228,6 +5237,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "plan_hold",
      "reason": "Strategy changed or held; recompute the irrigation batch on the next loop",
      "would": "P2 top-up"
     },
@@ -5240,6 +5250,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "switch_backoff",
      "reason": "its pump, main line or valve did not switch on 3 shots in a row; next try at <hh:mm>",
      "would": "P2 top-up"
     },
@@ -5250,8 +5261,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-901",
     "data": {
+     "guard": "tank_min",
      "reason": "this 100.0 L shot would take the tank from 9.0 % to 6.5 %, at or below its 8 % minimum",
      "would": "P2 top-up"
     },
@@ -5274,8 +5286,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-316",
     "data": {
+     "guard": "waste_closed",
      "reason": "the waste valve did not close",
      "would": "P2 top-up"
     },
@@ -5288,6 +5301,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "dosing_hold",
      "reason": "making a batch",
      "would": "P2 top-up"
     },
@@ -5335,8 +5349,8 @@
    "sha256": "f73bca30d73a5656b54ba728ad0d85346717356a86c99fc71020fc9228f058d5"
   },
   "reads": {
-   "n": 69,
-   "sha256": "52bc4f129542bd7572a7049206ddd7b35712b60b6870f8a4d16745ba9ebf573e"
+   "n": 72,
+   "sha256": "be168623d8d36b36daebe19c657e86a3d4848d87f1ed4085a8c7227d2a1a1fd0"
   },
   "result": null,
   "state": {
@@ -5383,6 +5397,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "plan_hold",
      "reason": "Strategy changed or held; recompute the irrigation batch on the next loop",
      "would": "P2 top-up"
     },
@@ -5441,8 +5456,9 @@
   "journal": [
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-901",
     "data": {
+     "guard": "tank_min",
      "reason": "this 100.0 L shot would take the tank from 9.0 % to 6.5 %, at or below its 8 % minimum",
      "would": "P2 top-up"
     },
@@ -5543,8 +5559,8 @@
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "reads": {
-   "n": 61,
-   "sha256": "eded81af34f02699e3b20763141310f7af5d07e4ce0171756b21b1d24828b242"
+   "n": 64,
+   "sha256": "8885e644b46f84361579f6a0909d563c96d5d909ec1a79d4d410583f4d328ce2"
   },
   "result": null,
   "state": {
@@ -5591,6 +5607,7 @@
     "actor": "engine",
     "code": null,
     "data": {
+     "guard": "auth",
      "reason": "Home Assistant refuses this controller's token",
      "would": "P2 top-up"
     },
@@ -5649,8 +5666,9 @@
   "journal": [
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-313",
     "data": {
+     "guard": "plumbing",
      "reason": "light.p can't be switched",
      "would": "P2 top-up"
     },
@@ -5746,8 +5764,8 @@
    "sha256": "70a9cd6227affd7e278471050b8a29c8a56ff0649477bc8127effa48a45f4974"
   },
   "reads": {
-   "n": 78,
-   "sha256": "bb588e46c83038cbb7d1ac1a564625c9671008ca81dd447fbf965b3b5c330d27"
+   "n": 81,
+   "sha256": "8865e5a7eabf5f3a4441cde073c5190f1be32023b584bb2c8b4fbf4aecbfa848"
   },
   "result": null,
   "state": {
@@ -5782,7 +5800,7 @@
  "preopen/waste_not_closed": {
   "calls": {
    "n": 1,
-   "sha256": "8d7754e058ddaaa1a68cec56d8e93d839513cc7a944e8aee4c432fb6744437da"
+   "sha256": "73c9d927a25a8d391997f1fceeb5eff122abaf261eb1c7e0e113b3e9d447497d"
   },
   "journal": [
    {
@@ -5799,8 +5817,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-316",
     "data": {
+     "guard": "waste_closed",
      "reason": "the waste valve did not close",
      "would": "P2 top-up"
     },
@@ -5896,8 +5915,8 @@
    "sha256": "df92d48a69d81d8df05198ceb96373a9b50be38dfdbb48f75d35665432912ed4"
   },
   "reads": {
-   "n": 43,
-   "sha256": "6026ed3f98c68f613e33c8b83f4e2f467b4a30299336fc7891cd668904f75130"
+   "n": 46,
+   "sha256": "7f6e83958d28fe5c7365898d3c4528b44b1310b0a57ffd3743e39eef29a03df9"
   },
   "result": null,
   "state": {
@@ -5939,6 +5958,7 @@
     "actor": "engine",
     "code": "CS-203",
     "data": {
+     "guard": "max_shot",
      "reason": "maximum shot length not valid",
      "would": "P2 top-up"
     },
@@ -6031,8 +6051,8 @@
    "sha256": "01197177a4c19fce55e1383801c1cf8b75ffb98736f9c7a65dd0fb6e6f9918aa"
   },
   "reads": {
-   "n": 73,
-   "sha256": "3105be513b6990c8d5d1057a9af480973d9793bf5f228479fc782ed42391ff89"
+   "n": 76,
+   "sha256": "4019941d547b114d96e710eb2a9369801311bb77c18d79fe7871ad57e4a35963"
   },
   "result": null,
   "state": {
@@ -6109,8 +6129,8 @@
    "sha256": "163de121e075132354015cecd487517dcf41a626192824c41f2962e6d111bd39"
   },
   "reads": {
-   "n": 43,
-   "sha256": "5813cda2349f1662258f5f3bf38183dc8eec0f411fb07c8afee414b6e65fb9f3"
+   "n": 46,
+   "sha256": "c8ce02d4099aed2c7cb1bae78928c02d31ccd4ecce501298ed02106271046465"
   },
   "result": null,
   "state": {
@@ -6145,7 +6165,7 @@
  "sized/daily_cap_holds": {
   "calls": {
    "n": 1,
-   "sha256": "d00e6cf766fc0284549f832b91968b30d7719d1deadf815d71d7cc9413d5b700"
+   "sha256": "1b101db2a5e0dd84c91390f79a0945b06928ee591a8e4b68e01aec62b69f84d7"
   },
   "journal": [
    {
@@ -6162,8 +6182,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-205",
     "data": {
+     "guard": "daily_cap",
      "reason": "BLOCK daily-cap (0.10 L left)",
      "would": "P2 top-up"
     },
@@ -6218,7 +6239,7 @@
  "sized/daily_cap_holds_blind_and_with_a_snapshot": {
   "calls": {
    "n": 1,
-   "sha256": "1c23bbfa9de1336c034fed5dc01916e45fc065d9e9f8b03d5e3b1b60545a8fb3"
+   "sha256": "eaf72adb2b66826de083ca72c99b8ccbee519d58603c3da09ac79a7f266decf4"
   },
   "journal": [
    {
@@ -6235,8 +6256,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-205",
     "data": {
+     "guard": "daily_cap",
      "reason": "BLOCK daily-cap (0.00 L left)",
      "would": "P2 top-up"
     },
@@ -6298,7 +6320,7 @@
  "sized/daily_cap_then_unsized_then_fires": {
   "calls": {
    "n": 8,
-   "sha256": "fbb6a442fd003cd08def6d00ef8b3a51fc078c8188f498659db78d3191391a45"
+   "sha256": "60563659c4463d22bcea16bcc9762ed87fdae3bf64700e114f939413c8532729"
   },
   "journal": [
    {
@@ -6315,8 +6337,9 @@
    },
    {
     "actor": "engine",
-    "code": null,
+    "code": "CS-205",
     "data": {
+     "guard": "daily_cap",
      "reason": "BLOCK daily-cap (0.10 L left)",
      "would": "P2 top-up"
     },
@@ -6341,6 +6364,7 @@
     "actor": "engine",
     "code": "CS-204",
     "data": {
+     "guard": "shot_sizing",
      "reason": "shot size cannot be calculated",
      "would": "P2 top-up"
     },
@@ -6388,8 +6412,8 @@
    "sha256": "8dcd6cf65b113898363d6498c4029893a5884e70fce7fd65006f93de76badaa3"
   },
   "reads": {
-   "n": 44,
-   "sha256": "a102bd5d600d0bbc7644b4939752e8e42ef3ec0f02de5838b154c2994272fb19"
+   "n": 47,
+   "sha256": "79da8a2fe1aab84036513932b7822c5eb24147ef8d3d5581c89b7332ef90f428"
   },
   "result": [
    [
@@ -6531,8 +6555,8 @@
    "sha256": "163de121e075132354015cecd487517dcf41a626192824c41f2962e6d111bd39"
   },
   "reads": {
-   "n": 43,
-   "sha256": "5813cda2349f1662258f5f3bf38183dc8eec0f411fb07c8afee414b6e65fb9f3"
+   "n": 46,
+   "sha256": "c8ce02d4099aed2c7cb1bae78928c02d31ccd4ecce501298ed02106271046465"
   },
   "result": null,
   "state": {
@@ -6609,8 +6633,8 @@
    "sha256": "163de121e075132354015cecd487517dcf41a626192824c41f2962e6d111bd39"
   },
   "reads": {
-   "n": 43,
-   "sha256": "5813cda2349f1662258f5f3bf38183dc8eec0f411fb07c8afee414b6e65fb9f3"
+   "n": 46,
+   "sha256": "c8ce02d4099aed2c7cb1bae78928c02d31ccd4ecce501298ed02106271046465"
   },
   "result": null,
   "state": {
@@ -6645,7 +6669,7 @@
  "sized/not_fire_daily_cap_text": {
   "calls": {
    "n": 1,
-   "sha256": "848b5c2943d9db69a0ce2f92507871129d2ef99fb0f0161da4519fb95b5b4277"
+   "sha256": "0a6a027a6c041b950855f9f3ad1501598458817c202358feefc813b33acbd055"
   },
   "journal": [
    {
@@ -6702,7 +6726,7 @@
  "sized/not_fire_ec_block": {
   "calls": {
    "n": 1,
-   "sha256": "5f34d081c0328b7dc06bda614fb43b89ed77d46b149c909fade8dfb455417716"
+   "sha256": "db6f28a9af41a4bd5a88d5d9e32af546628da77e42f5385761d64d3babe80633"
   },
   "journal": [
    {
@@ -6759,7 +6783,7 @@
  "sized/substrate_nan": {
   "calls": {
    "n": 1,
-   "sha256": "c0900bc4d765b6ee7816e22cd43f30ee785c2c3bc79b157ef1a0c425bbc0a666"
+   "sha256": "4bf3d1b80ef392eaee25420984adeb69725012b84d192ee072f4187b8738247e"
   },
   "journal": [
    {
@@ -6778,6 +6802,7 @@
     "actor": "engine",
     "code": "CS-204",
     "data": {
+     "guard": "shot_sizing",
      "reason": "shot size cannot be calculated",
      "would": "P2 top-up"
     },
@@ -6870,8 +6895,8 @@
    "sha256": "c2e14510084d9a22553628ee01fedb28a0b8d95c147283ed677203775d62c5b2"
   },
   "reads": {
-   "n": 66,
-   "sha256": "417336fc65e2308759270c9833bf20e1093a19bd216a319974aa9b66de299377"
+   "n": 69,
+   "sha256": "de72166949261f6bfdaad0fbaa36b4eefa5b94b41a0bbf7fde366189d2879cfa"
   },
   "result": null,
   "state": {
@@ -6906,7 +6931,7 @@
  "sized/unsized": {
   "calls": {
    "n": 1,
-   "sha256": "c0900bc4d765b6ee7816e22cd43f30ee785c2c3bc79b157ef1a0c425bbc0a666"
+   "sha256": "4bf3d1b80ef392eaee25420984adeb69725012b84d192ee072f4187b8738247e"
   },
   "journal": [
    {
@@ -6925,6 +6950,7 @@
     "actor": "engine",
     "code": "CS-204",
     "data": {
+     "guard": "shot_sizing",
      "reason": "shot size cannot be calculated",
      "would": "P2 top-up"
     },

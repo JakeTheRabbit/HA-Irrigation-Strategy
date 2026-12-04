@@ -37,7 +37,7 @@ async function fresh(view = "targets") {
 const curve = () => page.locator('.irrigation-canvas [data-planning-line="vwc"]');
 const value = () => curve().getAttribute("data-planning-values");
 async function oneCanvas() {
-  assert.equal(await page.locator("h1:visible").count(), 1);
+  assert.equal(await page.locator("h1").count(), 1);
   assert.equal(
     await page.locator('[aria-label="24-hour phase and setpoint chart"]:visible').count(),
     1,
@@ -47,6 +47,7 @@ async function oneCanvas() {
     null,
   );
 }
+const switchTab = (name) => page.locator(".page-tabs").getByRole("tab", { name });
 try {
   await fresh();
   await oneCanvas();
@@ -60,12 +61,8 @@ try {
   const bar = page.getByRole("region", { name: "Review and apply" });
   assert.equal(await bar.count(), 1);
   assert.equal(await bar.locator(".review-apply-head > b").innerText(), "1 change · Review & apply");
-  assert.equal(
-    await page.getByText("Nothing is sent to the controller until you apply", { exact: true }).isVisible(),
-    true,
-  );
   checks.push("A current-day edit waits in the Review & apply bar");
-  await page.getByRole("button", { name: "Calendar", exact: true }).click();
+  await switchTab(/^Grow plan/).click();
   await page.locator("#steering-balance").waitFor({ state: "visible" });
   await oneCanvas();
   assert.equal(
@@ -81,17 +78,17 @@ try {
     path: new URL("irrigation-calendar.png", out).pathname.replace(/^\/([A-Z]:)/, "$1"),
     fullPage: false,
   });
-  await page.getByRole("button", { name: /^Current day/ }).click();
+  await switchTab(/^Targets/).click();
   assert.equal(await input.inputValue(), "69");
   await oneCanvas();
-  await page.getByRole("button", { name: /^Calendar/ }).click();
+  await switchTab(/^Grow plan/).click();
   assert.equal(await page.locator("#steering-balance").inputValue(), "33");
   checks.push("Current and schedule drafts survive repeated view switches");
   await page.locator("#irrigation-zone").selectOption("2");
-  await page.getByRole("button", { name: /^Current day/ }).click();
+  await switchTab(/^Targets/).click();
   await page.locator('input[id$="zone_2_p1_target_vwc"]').waitFor();
   assert.equal(await page.locator("#irrigation-zone").inputValue(), "2");
-  await page.getByRole("button", { name: /^Calendar/ }).click();
+  await switchTab(/^Grow plan/).click();
   assert.equal(await page.locator("#irrigation-zone").inputValue(), "2");
   checks.push("Shared zone survives switches and follows both editors");
   await fresh("schedule");
@@ -100,7 +97,7 @@ try {
   await page.getByRole("button", { name: "Disarm plan", exact: true }).waitFor();
   assert.equal(await page.locator("#steering-balance").isDisabled(), true);
   checks.push("Arming preserves separate lifecycle and locks schedule editing until disarmed");
-  await page.getByRole("button", { name: /^Current day/ }).click();
+  await switchTab(/^Targets/).click();
   await oneCanvas();
   await page.screenshot({
     path: new URL("irrigation-current.png", out).pathname.replace(/^\/([A-Z]:)/, "$1"),

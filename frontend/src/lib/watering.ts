@@ -1,5 +1,6 @@
 import { callV2 } from "./parity-api";
 import type { CsEvent, TimelineSummary } from "./parity-types";
+import { humanHoldName } from "./plain-english";
 import type { TimelineBlock, TimelineRow } from "./shot-timeline";
 import { dayKey, startOfDay } from "./time";
 import type { Controller } from "./types";
@@ -17,6 +18,8 @@ export interface WateringQuery {
   /** "flower", "veg"; empty for every stage. */
   stages: string[];
   problemsOnly: boolean;
+  /** Every room; off shows only the room picked in the room list. */
+  all?: boolean;
   /** Narrows the rows to a room or zone ("z3", "f2"). */
   q: string;
 }
@@ -36,6 +39,7 @@ export function wateringQuery(hash: string): WateringQuery {
     rooms: list(query.get("rooms")),
     stages: list(query.get("stages")),
     problemsOnly: query.get("problems") === "1",
+    ...(query.get("all") === "1" ? { all: true } : {}),
     q: query.get("q") ?? "",
   };
 }
@@ -47,6 +51,7 @@ export function wateringHash(q: WateringQuery): string {
     q.rooms.length && `rooms=${q.rooms.map(encodeURIComponent).join(",")}`,
     q.stages.length && `stages=${q.stages.map(encodeURIComponent).join(",")}`,
     q.problemsOnly && "problems=1",
+    q.all && "all=1",
     q.q && `q=${encodeURIComponent(q.q)}`,
   ].filter(Boolean);
   return `#/plan/watering?${parts.join("&")}`;
@@ -147,6 +152,27 @@ export function statusLine(block: TimelineBlock): string {
   if (block.skipped) return "Skipped";
   const wait = block.pumpWaitS ?? 0;
   return wait > 0 ? `${WORD[block.glyph]} · waited ${Math.max(1, Math.round(wait / 60))} min for pump` : WORD[block.glyph];
+}
+
+/** Plain-English explanation of why a shot held, stopped early, or warned on the Watering timeline. */
+export function humanReason(block: Pick<TimelineBlock, "glyph" | "code" | "reason">): string | null {
+  const raw = block.reason?.trim() ?? "";
+  const extHold = /^external hold \(([^)]+)\)/i.exec(raw);
+  if (extHold) return `Didn't water — ${humanHoldName(extHold[1])}`;
+  if (/disabled \(kill switch off\)/i.test(raw)) return "Didn't water — controller kill switch is off";
+  if (block.code === "CS-214" && /waited long for its pump/i.test(raw)) {
+    return "Waited in queue behind other zones for the shared pump";
+  }
+  if (block.glyph === "failed") {
+    if (/^(Stopped|Cancelled|Didn't water)\b/.test(raw)) return raw;
+    const detail = raw ? ` (${raw})` : "";
+    if (block.code === "CS-307") return `Stopped early — tank filling / dosing or external switch${detail}`;
+    if (block.code === "CS-305") return `Stopped early — switch turned off${detail}`;
+    if (block.code === "CS-302") return `Cancelled — pump did not start${detail}`;
+    if (block.code === "CS-303") return `Cancelled — main-line valve did not open${detail}`;
+    if (block.code === "CS-304") return `Cancelled — zone valve did not open${detail}`;
+  }
+  return raw || null;
 }
 
 /** A Journal event the timeline draws, in a room it shows, inside its span. */

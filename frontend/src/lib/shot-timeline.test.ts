@@ -71,6 +71,7 @@ const glyphs = (blocks: ApiBlock[]) => rowsOf(blocks)[1].blocks.map((b) => b.gly
 function block(extra: Partial<TimelineBlock>): TimelineBlock {
   return {
     id: "x",
+    kind: "shot",
     glyph: "done",
     start: T0,
     end: T0 + 2 * min,
@@ -164,6 +165,16 @@ describe("placement and keys", () => {
       offsetPct: 20,
       sizePct: 10,
     });
+  });
+
+  test("a room-wide shot (zone null) is a Whole room row, not a second room header", () => {
+    const rows = toTimelineRows(
+      data([], { rows: [{ zone: 3, blocks: [api({})] }, { zone: null, blocks: [api({ id: "room-shot" })] }] }),
+      {},
+      ROOMS,
+    );
+    expect(rows.filter((row) => row.zone === null)).toHaveLength(1);
+    expect(rows.at(-1)).toMatchObject({ zone: 0, label: "Whole room" });
   });
 
   test("place answers 0/0 for an empty span", () => {

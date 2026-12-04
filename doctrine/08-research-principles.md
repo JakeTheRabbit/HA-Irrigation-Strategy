@@ -24,7 +24,7 @@ Doctrine 0.1.0. Only rules whose evidence class is research, paraphrased with ci
 ## Ripening
 
 - **RIP-06** (p2) Late flower humidity belongs around 45-55% with about 58% as the ceiling, judged on the worst hour (the lights-off spike), because bud rot rides the spikes and canopy air runs wetter than the room sensor. — `research` · GL-RIPEN, PUNJA2025, ZHANG2020
-- **RIP-07** (p3) Harvest is a person's call from trichomes on mid-cola calyxes and the product objective; trichome colour is useful but subjective and cultivar-dependent, so the finish's end date stays an estimate. — `research` · GL-RIPEN, USU
+- **RIP-07** (p3) Harvest is a person's call from trichomes on mid-cola calyxes (never sugar leaves or breeder calendar dates) and the product objective (fresh-frozen hash earlier at mostly cloudy with minimal amber; flower at mostly cloudy with ~10-20% amber). Keep late-flower RH 45-55% (58% max botrytis cutoff), and keep the finish end date as an estimate. — `research` · GL-RIPEN, USU, PUNJA2025
 
 ## Substrate
 

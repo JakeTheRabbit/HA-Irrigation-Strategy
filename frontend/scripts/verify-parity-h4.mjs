@@ -133,14 +133,19 @@ await runParity({
     assert.ok(aiChips.length > 0 && aiChips.every((text) => text.trim() === "AI judge"), `${label}: only AI judge (${aiChips})`);
     region("address filter");
 
-    // A setting's clock opens its popover.
-    url.hash = "#/plan/targets";
-    await page.goto(url.href);
-    const clockButton = page.locator("[data-setting-row] [data-setting-history]").first();
-    await clockButton.waitFor({ timeout: 20_000 });
-    await clockButton.click();
-    await page.locator(".setting-history").waitFor();
-    await page.keyboard.press("Escape");
+    // A setting's clock opens its popover (hover-revealed on desktop, omitted on narrow mobile rows).
+    if (width > 720) {
+      url.hash = "#/plan/targets";
+      await page.goto(url.href);
+      const firstRow = page.locator("[data-setting-row]").first();
+      await firstRow.waitFor({ timeout: 20_000 });
+      await firstRow.hover();
+      const clockButton = firstRow.locator("[data-setting-history]");
+      await clockButton.waitFor({ timeout: 20_000 });
+      await clockButton.click();
+      await page.locator(".setting-history").waitFor();
+      await page.keyboard.press("Escape");
+    }
     region("setting clock popover");
 
     // Back to the page, one change picked, for the screenshot.

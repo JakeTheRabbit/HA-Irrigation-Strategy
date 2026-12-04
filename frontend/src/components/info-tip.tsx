@@ -1,5 +1,5 @@
 import { CircleHelp } from "lucide-react";
-import { Popover } from "radix-ui";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { ReactNode } from "react";
 import { UI_COPY, type SteCopy, type UiCopyKey } from "@/lib/ste-copy";
 import "./setting-help.css";
@@ -43,8 +43,8 @@ export function InfoTip({
 }) {
   const fill = (text: string) => fillCopy(text, values);
   return (
-    <Popover.Root>
-      <Popover.Trigger asChild>
+    <Popover>
+      <PopoverTrigger asChild>
         <button
           type="button"
           className="setting-help-trigger info-tip-trigger"
@@ -52,18 +52,16 @@ export function InfoTip({
         >
           <CircleHelp size={15} aria-hidden="true" />
         </button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        {/* Long enough to scroll on a short screen: keyboard-focusable so arrow keys can scroll it. */}
-        <Popover.Content
-          className="setting-help info-tip"
-          aria-label={label}
-          tabIndex={0}
-          side="bottom"
-          align="start"
-          sideOffset={6}
-          collisionPadding={12}
-        >
+      </PopoverTrigger>
+      <PopoverContent
+        className="setting-help info-tip"
+        aria-label={label}
+        side="bottom"
+        align="start"
+        sideOffset={6}
+        collisionPadding={12}
+      >
+        <div className="setting-help-scroll" tabIndex={0}>
           <div className="setting-help-head">
             <strong>{label}</strong>
             {code && <code>{code}</code>}
@@ -88,9 +86,9 @@ export function InfoTip({
             </dl>
           )}
           {children}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

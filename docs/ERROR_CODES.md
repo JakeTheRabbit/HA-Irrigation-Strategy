@@ -6,7 +6,7 @@ Each alert from the Crop Steering controller app, and each Crop Steering card in
 **Settings → Repairs**, ends with a code, for example **CS-101**. The regular status summary of
 the controller has no code. Find the code below. It tells you what the alert means, what occurs
 to the water, the probable causes and what to do. The same list is in the Crop Steering sidebar
-under **Settings → Help → Alert codes**.
+under **System → Help & codes → Alert codes**.
 
 A critical alert, or a warning about a zone that gets no water, comes again each 30 min while its
 cause continues. Other warnings come again after 15 min, then less frequently. An information
@@ -443,7 +443,7 @@ controller still reports a setup change (CS-201) and a hardware hold (CS-301, CS
 - If the kill switch is off, set it to on.
 - If no zone needs water, compare the VWC of each zone with its re-water point.
 - Make sure that each probe is in its cube.
-- To change the number of hours, go to Crop Steering → Settings → Notifications.
+- To change the number of hours, go to Crop Steering → Alerts › Notifications.
 
 <a id="cs-210"></a>
 
@@ -1342,7 +1342,7 @@ controller still reports a setup change (CS-201) and a hardware hold (CS-301, CS
 **What to do**
 
 - CAUTION: Do not leave the plan in this hold for many days. The zones get only safety shots, and the crop steering stops.
-- Open Irrigation › Calendar in the Crop Steering sidebar.
+- Open Watering › Grow plan in the Crop Steering sidebar.
 - Read the reason.
 - Correct the cause.
 - If the error stays, disarm the plan and arm it again.
@@ -1475,7 +1475,7 @@ controller still reports a setup change (CS-201) and a hardware hold (CS-301, CS
 
 **What to do**
 
-- Calibrate the probe in two reference solutions: open Crop Steering → Equipment → Tank and feed and press Calibrate.
+- Calibrate the probe in two reference solutions: open Crop Steering › Dosing & Tank › Feed pH/EC cal. and press Calibrate.
 - The card clears when each probe has a calibration less than 30 days old. A calibration from before this release is never due.
 
 <a id="cs-613"></a>
@@ -1553,7 +1553,7 @@ controller still reports a setup change (CS-201) and a hardware hold (CS-301, CS
 
 **What to do**
 
-- Open Crop Steering → Settings → System status → Upgrade report. Each line under Needs you links to the page to open and to the section of the upgrade guide to read.
+- Open Crop Steering → System → Status & upgrades → Upgrade report. Each line under Needs you links to the page to open and to the section of the upgrade guide to read.
 - Mark the card as read to close it. The report stays in Settings.
 
 <a id="cs-617"></a>

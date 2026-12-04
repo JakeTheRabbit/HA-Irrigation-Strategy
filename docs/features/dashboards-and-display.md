@@ -1,6 +1,6 @@
 # Dashboards and display
 
-The 3.18 dashboard has five menu sections: Status, Irrigation, History, Equipment and Settings. They hold 21 menu pages. Six more pages have no menu entry: Today, Zone, the AI assistant page, Grows, Dryback drivers and Capabilities. This page goes through every page on a desktop and on a phone. It then covers the per-room display units and clock, and the wall, tablet and dosing-station dashboards that Crop Steering can write into Home Assistant for you.
+The dashboard organises every workspace into eight single-click sidebar sections: four primary daily workspaces (**Overview**, **Watering**, **Dosing & Tank** and **AI Assistant**) and four management workspaces under **Manage** (**Hardware**, **History**, **Alerts** and **System**). Each workspace shows its pages as horizontal tabs at the top, and a compact room switcher sits at the top of the sidebar. Two focused views (**Zone** and **Dryback drivers**) open directly from zone cards or links. This page goes through every workspace on a desktop and on a phone, then covers the per-room display units and clock, and the wall, tablet and dosing-station dashboards that Crop Steering can write into Home Assistant for you.
 
 Nothing on this page waters, opens a valve or changes a setpoint. Units, clock, theme, landing page and extra panels change only what the screen shows. A wall dashboard holds built-in Home Assistant cards and switches nothing when it is created.
 
@@ -8,32 +8,33 @@ Nothing on this page waters, opens a valve or changes a setpoint. Units, clock, 
 
 ### Desktop (wider than 720 px)
 
-- **Left sidebar.** The live room tree: each room with its state, each zone under it with its phase and moisture, and the five menu sections. Click a room to open it in the section you are in, or click a zone to open that zone's page. The browser remembers which sections you left open. Between 721 and 960 px the sidebar is narrower and its brand block is a little smaller, but its contents are the same.
+- **Left sidebar.** Starts with the **Room switcher** popover at the top (`All rooms` plus every configured room with its status dot and alert badge), followed by the four primary workspaces (**Overview**, **Watering**, **Dosing & Tank**, **AI Assistant**) and, under **Manage**, the four setup and reference workspaces (**Hardware**, **History**, **Alerts**, **System**). Switching rooms keeps you in the current workspace, or jumps to **All rooms**.
+- **Workspace tabs.** Inside every workspace with more than one page, horizontal tabs sit above the content so you can switch pages in one click without expanding nested sidebar menus.
 - **Top bar.**
   - A Home Assistant menu button, shown when the dashboard runs inside Home Assistant.
-  - One chip per room, coloured by its state. Click a chip to switch rooms. You stay on the page you are on.
   - A **Demo data** pill in the demo.
   - The age of the selected room's latest controller report, or **Offline**, **Connecting…** or **No controller data**.
-  - The AI assistant chip, which opens the AI assistant page.
-  - The activity panel, which links to History › Explorer.
-  - Refresh, then the selected room's name and its safety switches.
-- **Safety scope.** The watering and stop controls in the top bar apply **only to the selected room**. Its name sits beside them so you can always see which room they act on.
+  - **Jump to…** (`Ctrl+K`) command palette to jump straight to any room, zone, page or alert code.
+  - The selected room's **Watering** kill switch and **Stop `<room>`** safety control.
+- **Safety scope.** The watering and stop controls in the top bar apply **only to the selected room**. The stop button names that room so you can always see which room it acts on.
+- **Chart legends.** Dense multi-series chart legends sit inside a compact **Legend** popover button above each chart so the data stays front and centre.
 - **Banners.**
-  - A full-width band appears while the selected room's controller is not reporting. The numbers you see are then its last report, and the band links to Equipment › Probes & offsets.
+  - A full-width band appears while the selected room's controller is not reporting. The numbers you see are then its last report, and the band links to **Hardware › Probes & offsets**.
   - A connection banner appears when Home Assistant is offline or needs attention, with a button to the connection settings.
 
 ### Phone (720 px and narrower)
 
-![Status › All rooms on a 390 px phone in the dark theme, the five sections in the bottom bar](../screens/status-all-rooms-phone-dark.png)
+![Overview › All rooms on a 390 px phone in the dark theme, with the bottom navigation bar](../screens/status-all-rooms-phone-dark.png)
 
-- The sidebar is hidden. The **menu button** at the top left opens the same room tree as a sheet.
-- A **bottom bar** holds the five sections, within reach of your thumb. Each opens its first page: Status › All rooms, Irrigation › Timeline, History › Explorer, Equipment › Probes & offsets and Settings › Alert rules. A number on Irrigation counts the unsaved target drafts.
-- **Page tabs.** In a section with more than one page, a row of tabs above the page lists that section's pages. Wider screens hide this row because the sidebar shows the same pages.
-- When a page asks you to choose rooms or zones (for example **Copy to room…**), the room tree opens as a bottom sheet with checkboxes and **Done**/**Cancel**. On a desktop the same picker opens in the sidebar.
+- The desktop sidebar is hidden. A compact **Room switcher** button at the top left opens a bottom sheet with **All rooms** and every room and zone; the top right holds the room's safety status and quick switch.
+- A **bottom bar** holds the primary daily views within thumb reach: **Home** (Room view), **Watering** (Timeline), **Targets**, **Tank** (Dosing & Tank) and **More**. **More** opens a drawer with all eight workspaces (**Overview**, **Watering**, **Dosing & Tank**, **AI Assistant**, **Hardware**, **History**, **Alerts** and **System**). A badge on **Targets** counts unsaved target drafts.
+- **Floating zone cards & Quick Edit.** On **Room view**, each zone sits on a floating card showing VWC, Pore EC and Dryback with status tags, shot count and water per plant. Tap a card to open the zone's full day chart, or tap its quick-edit button to adjust common targets in a bottom sheet without leaving the room view.
+- **Workspace tabs.** Horizontal tabs above the page switch between pages inside the active workspace.
+- When a page asks you to choose rooms or zones (for example **Copy to room…**), a picker opens as a bottom sheet with checkboxes and **Done**/**Cancel**. On a desktop the same picker opens in the sidebar.
 
 ### Old links still work
 
-Bookmarks and notification links from before 3.18 open the page that now holds their content. For example, `#/sensors` opens `#/equipment/probes`, `#/history/timeline` opens History › Explorer, and the old `?view=` links of the single-page dashboards open their new pages. The full table is in `frontend/src/lib/routes.ts` (`LEGACY_PAGES`, `LEGACY_VIEWS`).
+Bookmarks and notification links from earlier releases open the page that now holds their content. For example, `#/sensors` opens `#/equipment/probes`, `#/history/timeline` opens **History › Explorer**, and the old `?view=` links of the single-page dashboards open their current pages. The full table is in `frontend/src/lib/routes.ts` (`LEGACY_PAGES`, `LEGACY_VIEWS`).
 
 ### Inside Home Assistant
 
@@ -45,7 +46,7 @@ Leaving Crop Steering restores the prior kiosk state. This does not change Home 
 
 Opening the native panel hides the Home Assistant sidebar, and the **Home Assistant** button brings it back. This was checked on a real installation; companion apps and third-party kiosk extensions may behave differently.
 
-The workspace combines the former Manual setpoints and Grow plan entries into **Irrigation › Current day** and **Irrigation › Grow plan & presets**. Those are Crop Steering's own navigation views; they do not replace the Home Assistant menu button. Existing `#/strategy` and `#/grow-plan` bookmarks remain valid. Every page and its address is listed in [Dashboards and display](#the-pages).
+The workspace combines the former Manual setpoints and Grow plan entries into **Watering › Targets** and **Watering › Grow plan**. Those are Crop Steering's own navigation views; they do not replace the Home Assistant menu button. Existing `#/strategy` and `#/grow-plan` bookmarks remain valid. Every page and its address is listed in [Dashboards and display](#the-pages).
 
 Crop Steering can also write wall, tablet and dosing-station dashboards into Home Assistant's own **Settings › Dashboards**, built from Home Assistant's built-in cards only. They are separate from this sidebar panel; see [Wall, tablet and dosing-station dashboards](#wall-tablet-and-dosing-station-dashboards). Shell behavior was verified in the native HA panel on 2.16.1; current navigation is covered by the compiled-demo browser checks.
 
@@ -63,73 +64,88 @@ Ingress uses the host messaging interface. The standard same-origin iframe panel
 
 ## The pages
 
-Each page's address is shown after its name. `?zone=N` keeps a zone in focus on Current day, Grow plan & presets and Explorer.
+Each page's address is shown after its name. `?zone=N` keeps a zone in focus on **Targets**, **Grow plan** and **Explorer**.
 
-### Status
+### Overview
 
-![Status › All rooms: every room and zone on one page](../screens/status-all-rooms-desktop-light.png)
+![Overview › All rooms: every room and zone on one page](../screens/status-all-rooms-desktop-light.png)
 
-![Status for one room](../screens/status-room-desktop-light.png)
+![Overview › Room view: room hero, floating zone cards and daily shot strip](../screens/status-room-desktop-light.png)
 
 ![A zone's page](../screens/zone-desktop-light.png)
 
 | Page | Address | What it shows |
 |---|---|---|
-| All rooms | `#/all-zones` | The whole facility: each room's run, water today, climate, feed and stock tanks, then a card per zone with its phase, automation state, VWC, dryback, pore EC, root temperature and sensor readings. Problems are flagged where they happen. Tap a zone to open it. |
-| Today (room) | `#/today` | One room's day: the watering switch, stage and day of flower, steering mode, pore EC band, lights, a strip of today's shots, a row per zone with gauges against targets, sensor trouble, a way back for a paused zone, open alerts, and **Stop all**. It has no menu entry. Click a room in the room tree to open it. A top-bar chip switches rooms but keeps you on the current page, so from All rooms it leaves you on All rooms. |
-| Zone | `#/zone/N` | One zone: what it did today and why, whether it is on its stage curve, the probe trust and combined reading, the shot log, AI overlays on the pore EC chart (keep or undo), the next action, the zone's scheduling switch, test shot and ask AI. Open it from the room tree or a zone card. |
-| AI assistant | `#/today/ai` | The assistant's state, today's budget, its last decision, what it may do, its recent decisions, and its instructions with rebuild and rollback. Open it from the AI chip in the top bar. |
+| All rooms | `#/all-zones` | The whole facility: each room's run, water today, climate, feed and stock tanks, and per-zone steering lanes with VWC, dryback, pore EC and root temperature. Problems are flagged where they happen. Tap a room or zone to open it. |
+| Room view | `#/today` | One room's day: a compact room hero with grow-day progress bar, water, lights and climate, floating zone cards with VWC/EC/dryback status and one-tap Quick Edit, a strip of today's shots, and the AI assistant summary. |
+| Zone | `#/zone/N` | One zone: what it did today and why, recorded VWC and pore EC day chart with projected rest of day, probe trust and combined reading, shot log, AI overlays (keep or undo), next action, zone scheduling switch, test shot and ask AI. Open it from any zone card. |
 
-### Irrigation
+### Watering
 
-![Irrigation › Current day: the targets and the combined VWC/EC plan graph](../screens/irrigation-current-day-desktop-light.png)
-
-| Page | Address | What it shows |
-|---|---|---|
-| Timeline | `#/plan/watering` | Past and planned shots for every room and zone over a span you choose, timer program runs, skipping a planned timer run, and undo. On a phone it shows all rooms for one day. Use the arrows to step through days and swipe for more rooms. |
-| Current day | `#/plan/targets` | Targets by phase (P0 to P3) in a table, with the planning curve beside it, markers on AI-managed targets, and draft edits with **Review & apply**. It is locked while a grow plan is armed. |
-| Timer programs | `#/plan/timers` | The room's timer programs: a list, and an editor that reads each amount as a sentence. It also has a 24-hour preview, the daily limit and pump, and who waters each zone. Changes go through **Review & apply** and are read back. |
-| Grow plan & presets | `#/plan/schedule` | The grow plan calendar (the page heading still says **Calendar**): stage guide, per-zone profiles by grow day, validate, arm or disarm. It also saves and applies presets and copies settings between zones and rooms. |
-
-### History
+![Watering › Targets: flush-aligned planning curve and phase settings](../screens/irrigation-current-day-desktop-light.png)
 
 | Page | Address | What it shows |
 |---|---|---|
-| Explorer | `#/history/explorer` | The room's readings on stacked charts under its phase and shot lanes, notes where something happened, one crosshair, the last run beside it, and a CSV of what is charted. Pick a zone to add its probes, targets and other grows. |
-| Water & flow | `#/history/water` | Each zone's litres today, this grow week and since grow start, an estimate for the whole grow, bars per grow week, and today's water per plant. The page heading says **Water use**. |
-| Compare runs | `#/history/compare` | This run against a run you choose, week by week (VWC and dryback, pore EC, water per plant, shots per day), as charts and a table. It also shows the largest differences, a full-resolution overlay and data coverage. |
-| Changes | `#/history/changes` | Every setting change by day: who made it and why, the old and new value, and how it worked out. Filter by who, what, room or zone. An administrator can put a change back. |
-| Grows | `#/history/grows` | Run records, up to six grows side by side by grow day, harvest results and yield plots. There is no menu entry. Open it from **Run records** on Compare runs, or from **Record a run** there when the room has no runs yet. |
-| Dryback drivers | `#/history/drivers` | For the last 14 nights, each zone's lights-off to lights-on dryback rate against the room's climate. Nights with a shot are left out. It shows how the two go together, not what caused what. There is no menu entry and nothing links to it: type `#/history/drivers` in the address. The page stays empty until `show_dryback_drivers` is turned on under Settings › Dashboards & display › More display options › Display. |
+| Timeline | `#/plan/watering` | Past and planned shots for every room and zone over a span you choose, timer program runs, skipping a planned timer run, and undo. On a phone it shows all rooms for one day. |
+| Targets | `#/plan/targets` | Flush-aligned daily VWC/EC planning curve beside phase-by-phase targets (`All`, `P0`, `P1`, `P2`, `P3`), markers on AI-managed targets, and draft edits with **Review & apply**. Locked while a grow plan is armed. |
+| Timers | `#/plan/timers` | The room's timer programs: a list, an editor that reads each amount as a sentence, a 24-hour preview, daily limit and pump, and each zone's irrigation mode. Changes go through **Review & apply** and are read back. |
+| Grow plan | `#/plan/schedule` | Whole-grow schedule calendar: stage guide, per-zone profiles by grow day, validate, arm or disarm, plus the **Presets** panel to save, apply and copy settings between zones and rooms. |
 
-### Equipment
+### Dosing & Tank
 
-![Equipment › Feed & dosing: each dosing pump with its solution, stock and doses](../screens/feed-dosing-desktop-light.png)
+![Dosing & Tank › Batch & pumps: each dosing pump with its solution, stock and doses](../screens/feed-dosing-desktop-light.png)
+
+| Page | Address | What it shows |
+|---|---|---|
+| Batch & pumps | `#/equipment/dosing` | The batch tank (level, float, EC, pH, temperature), linked stock bottles, pump cards for dosing by hand, making a batch, history, the recipe by week and dosing setup. |
+| Stock tanks | `#/equipment/stock` | Stock tanks: which runs out next, levels against their low marks, refill or set level, batches left, litres drawn per week, and refills from the journal with undo. |
+| Pump calibration | `#/equipment/pump-calibration` | Prime a dosing pump's line while the button is held, run it for a measured time and save the mL/min you measured. |
+| Feed pH/EC cal. | `#/equipment/feed-calibration` | Two-point calibration of the feed pH and EC probes in buffer solutions, applied only when committed. |
+
+### AI Assistant
+
+| Page | Address | What it shows |
+|---|---|---|
+| Status & decisions | `#/today/ai` | The assistant's state, today's budget, its last decision, what each judge may do, its recent decisions, and outcomes. |
+| Judges & settings | `#/settings/ai` | Per-room switches, today's budget, dry run, model, exact controller-built instructions, reviewed room context, cache breakpoints and permissions. |
+
+### Hardware (Manage)
 
 | Page | Address | What it shows |
 |---|---|---|
 | Probes & offsets | `#/equipment/probes` | The room's probes with trust and health, moisture probe offsets matched to a handheld meter, substrate curves, placement guidance, feed-water probe calibration, the room map and all sensors. |
-| Feed & dosing | `#/equipment/dosing` | The batch tank (level, float, EC, pH, temperature), linked stock bottles, pump cards for dosing by hand, making a batch, history, the recipe by week and dosing setup. |
-| Stock | `#/equipment/stock` | Stock tanks: which runs out next, levels against their low marks, refill or set level, batches left, litres drawn per week, and refills from the journal with undo. |
-| Prime & calibrate a pump | `#/equipment/pump-calibration` | Prime a dosing pump's line while the button is held, run it for a measured time and save the mL/min you measured. |
-| Feed pH/EC calibration | `#/equipment/feed-calibration` | The two-point calibration of the feed pH and EC probes in buffer solutions, applied only when committed. |
-| Setup: pumps & valves | `#/equipment/setup` | Administrator setup: rooms and zones, plumbing type, pump, main line and valve mapping, probes per zone, plant count, substrate and dripper sizing, commissioning, test shot, catch test, the supply editor and the long-history connection. |
+| Setup & supply | `#/equipment/setup` | Administrator setup: rooms and zones, plumbing type, pump, main line and valve mapping, probes per zone, plant count, substrate and dripper sizing, commissioning, test shot, catch test, the supply editor and the long-history connection. |
 
-### Settings
+### History (Manage)
 
 | Page | Address | What it shows |
 |---|---|---|
-| Alert rules | `#/settings/alerts` | Your own alert rules, built as sentences and replayed over yesterday before you save. Rules only notify and never touch watering. |
+| Explorer | `#/history/explorer` | The room's readings on stacked charts under its phase and shot lanes, notes where something happened, one crosshair, the last run beside it, and a CSV of what is charted. Pick a zone to add its probes, targets and other grows. |
+| Water & flow | `#/history/water` | Each zone's litres today, this grow week and since grow start, an estimate for the whole grow, bars per grow week, and today's water per plant. |
+| Compare runs | `#/history/compare` | This run against a run you choose, week by week (VWC and dryback, pore EC, water per plant, shots per day), as charts and a table, plus largest differences, full-resolution overlay and data coverage. |
+| Grows | `#/history/grows` | Run records, up to six grows side by side by grow day, harvest results and yield plots. |
+| Changes | `#/history/changes` | Every setting change by day: who made it and why, the old and new value, and how it worked out. Filter by who, what, room or zone. An administrator can put a change back. |
+| Dryback drivers | `#/history/drivers` | For the last 14 nights, each zone's lights-off to lights-on dryback rate against the room's climate (nights with a shot excluded). Type `#/history/drivers` in the address; requires `show_dryback_drivers` enabled under **System › Display & HA › More display options › Display**. |
+
+### Alerts (Manage)
+
+| Page | Address | What it shows |
+|---|---|---|
 | Notifications | `#/settings/notifications` | Which phone gets a push for which kind of alert, room scoping, high priority for emergencies, test push and the shots-stopped delay. |
-| System status | `#/settings/system` | A health ring, software versions, heartbeat and every mapped device, each with its open alerts, which you can acknowledge. |
-| AI assistant | `#/settings/ai` | Per-room switches, today's budget, dry run, model, what the assistant did and how it turned out, and the room's instructions and permissions. |
-| Dashboards & display | `#/settings` | Units and clock, where the app opens, wall and tablet dashboards, keep-screen-on, and more display options. See below. |
-| Help | `#/help` | Searchable alert codes (`#/help?code=CS-101`), a glossary and What's new. |
-| Capabilities | `#/settings/features` | A read-only, searchable list of every capability and setting with its current value. Each item links to the one page where you change it. There is no menu entry. Open it from System status. |
+| Alert rules | `#/settings/alerts` | Your own alert rules, built as sentences and replayed over yesterday before you save. Rules only notify and never touch watering. |
 
-## Settings › Dashboards & display
+### System (Manage)
 
-![Settings › Dashboards & display](../screens/dashboards-display-desktop-light.png)
+| Page | Address | What it shows |
+|---|---|---|
+| Status & upgrades | `#/settings/system` | A health ring, software versions, Upgrade report, heartbeat and every mapped device, each with its open alerts which you can acknowledge. |
+| Display & HA | `#/settings` | Units and clock, where the app opens, wall and tablet dashboards, keep-screen-on, and more display options. See below. |
+| Capabilities | `#/settings/features` | A read-only, searchable list of every capability and setting with its current value. Each item links to the one page where you change it. |
+| Help & codes | `#/help` | Searchable alert codes (`#/help?code=CS-101`), a glossary and What's new. |
+
+## System › Display & HA
+
+![System › Display & HA](../screens/dashboards-display-desktop-light.png)
 
 From top to bottom, the page holds:
 
@@ -189,26 +205,26 @@ data:
 
 This sets which page opens when you go to the dashboard without a page in the address. It is stored **in this browser only**, under `crop-steering-landing-view`. The choices are:
 
-- Status · all rooms (the default)
-- Status · selected room
-- Irrigation · current day
-- Irrigation · calendar
-- History · explorer
+- Overview · All rooms (the default)
+- Overview · Room view
+- Watering · Targets
+- Watering · Grow plan
+- History · Explorer
 - History · Water & flow
-- Equipment · rooms and zones
+- Hardware · Setup & supply
 
-A link to a page always opens that page. If the browser blocks storage, the app opens on Status · all rooms.
+A link to a page always opens that page. If the browser blocks storage, the app opens on **Overview · All rooms**.
 
 ### More display options
 
 - **Home Assistant connection.** Shows **Connected**, **Demo mode**, **Connection pending** or **Offline**. You can use the current Home Assistant session, or enter a Home Assistant URL and a long-lived access token for this tab.
 - **Appearance.** The theme can be **Home Assistant or system**, **Light** or **Dark**. It is stored in this browser.
-- **Water today display.** Choose **Zone total** or **For each plant**. This writes the room's `water_today_view` select, so everyone sees the same choice and the controller's vitals notification follows it. Per plant is a zone's water today divided by its plant count from Equipment › Setup.
+- **Water today display.** Choose **Zone total** or **For each plant**. This writes the room's `water_today_view` select, so everyone sees the same choice and the controller's vitals notification follows it. Per plant is a zone's water today divided by its plant count from **Hardware › Setup & supply**.
 - **Display.** Extra panels for the room. Each is off until someone turns it on, and everyone who opens the room sees the same choice. A change opens a review first, and only an administrator can save it.
 
 | Panel | Where | Key |
 |---|---|---|
-| Tank readout | Today | `today_tank_readout` |
+| Tank readout | Room view | `today_tank_readout` |
 | Room climate | Zone page | `show_climate` |
 | Root-zone temperature | Zone page | `show_substrate_temp` |
 | Today against yesterday | Zone page | `zone_day_deltas` |
@@ -220,7 +236,7 @@ A link to a page always opens that page. If the browser blocks storage, the app 
 | Reference rows | Plan | `planner_reference_rows` |
 | Day curve in the planner | Plan | `planner_day_curve` |
 
-`today_zone_layout` is still stored, but it is not offered because the room page no longer has a zone table.
+`today_zone_layout` is still stored, but it is not offered because the room page uses floating zone cards.
 
 - **Pot and dripper units.** How pot volume and dripper flow are shown and typed, in this browser only.
 
@@ -236,7 +252,7 @@ Crop Steering can write a normal Home Assistant dashboard for a wall screen, a r
 
 ### Making one
 
-1. Open Settings › Dashboards & display, then **Wall and tablet dashboards**.
+1. Open **System › Display & HA**, then **Wall and tablet dashboards**.
 2. On a template's card, pick the rooms. The selected room is picked to start with, and a room tablet takes one room.
 3. Press **Create in Home Assistant**. Only an administrator can do this.
 
@@ -246,7 +262,7 @@ What happens next:
 - It saves the cards, then **reads them back**. If the read-back does not match, the half-made dashboard is removed again and you see an error.
 - Its address is `/crop-steering-<template>-<n>`, where `n` is the lowest free number. For example, `/crop-steering-facility_wall-1`.
 - The card then shows "Created *day time* for *rooms* as /*address*" with **Open in Home Assistant**.
-- The creation is written to each room's journal as a settings change, so it appears on History › Changes.
+- The creation is written to each room's journal as a settings change, so it appears on **History › Changes**.
 
 **Create again** makes a new dashboard with the next number and leaves the old one as it was. Crop Steering never edits or deletes a dashboard after making it, and never touches dashboards you made yourself. Use **Create again** after you add hardware or zones, then delete the old dashboard in Home Assistant if you no longer want it. Edit the cards freely in Home Assistant's own dashboard editor.
 

@@ -90,7 +90,7 @@ These are for Home Assistant OS and Supervised installs, and follow the same sha
    may have moved.
 8. Turn the kill switches back on, turn on the new app's Start on boot and Watchdog, and run a **catch
    test**: run a shot, catch what one dripper delivers and compare it with the zone's dripper flow
-   (the calculator is in Equipment › Setup › Water & calibration). Only that proves water is delivered.
+   (the calculator is in Hardware › Setup & supply › Water & calibration). Only that proves water is delivered.
 9. After a full photoperiod, uninstall the old app. Two controllers on one room are two things opening
    the same valves, which is why step 4 stops the old app before the new one starts. The newer app also
    holds when it sees the other one's beat.

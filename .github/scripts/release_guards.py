@@ -57,16 +57,18 @@ def as_tuple(version: str | None) -> tuple[int, ...] | None:
 
 
 def is_document(path: str) -> bool:
-    return path.endswith(".md") or path.startswith("docs/")
+    """Only Markdown documentation files count as non-code documents on a release PR.
+    Files under docs/ that are bundled into code (e.g. docs/error-codes.json) are code."""
+    return path.endswith(".md")
 
 
 def without_version(path: str, text: str | None) -> str | None:
     """A version-bearing file with its ONE version field blanked, so two copies can be compared
     for everything else. None when the file is absent, or cannot be read as what it is.
 
-    The manifest is compared as parsed JSON (reformatting it is not a change); the other two as
-    text, where only the top-level `version:` line and the `SOFTWARE_VERSION = ` line count.
-    """
+    The manifest is compared as parsed JSON (reformatting it is not a change); const.py is
+    AST-validated so SOFTWARE_VERSION MUST be a plain x.y.z string literal (preventing
+    single-line Python smuggling); config.yaml validates version: as a plain x.y.z scalar."""
     if text is None:
         return None
     if path == MANIFEST:
@@ -78,9 +80,54 @@ def without_version(path: str, text: str | None) -> str | None:
             return None
         data.pop("version", None)
         return json.dumps(data, sort_keys=True)
-    field = r"^version:.*$" if path == ADDON_CONFIG else r"^SOFTWARE_VERSION\s*=.*$"
-    masked, found = re.subn(field, "<version>", text, count=1, flags=re.M)
-    return masked if found else None
+    if path == ADDON_CONFIG:
+        m = re.search(r'^version:\s*["\']?(\d+\.\d+\.\d+)["\']?\s*$', text, flags=re.M)
+        if not m:
+            return None
+        masked, found = re.subn(
+            r'^version:\s*["\']?\d+\.\d+\.\d+["\']?\s*$', "<version>", text, count=1, flags=re.M
+        )
+        return masked if found else None
+    # custom_components/crop_steering/const.py: AST-verify SOFTWARE_VERSION is a plain x.y.z literal
+    import ast
+
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return None
+    ver_nodes = []
+    for node in tree.body:
+        if (
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id == "SOFTWARE_VERSION"
+        ):
+            if (
+                not isinstance(node.value, ast.Constant)
+                or not isinstance(node.value.value, str)
+                or as_tuple(node.value.value) is None
+                or node.lineno != getattr(node, "end_lineno", node.lineno)
+            ):
+                return None
+            ver_nodes.append(node)
+    if len(ver_nodes) != 1:
+        return None
+    target_node = ver_nodes[0]
+    ver_line = target_node.lineno
+    # Reject any second statement smuggled onto the same line (e.g. `SOFTWARE_VERSION = "1.0.0"; evil()`)
+    if any(
+        n is not target_node and n.lineno <= ver_line <= getattr(n, "end_lineno", n.lineno)
+        for n in tree.body
+    ):
+        return None
+    lines = text.splitlines(keepends=True)
+    idx = ver_line - 1
+    if not re.match(r'^\s*SOFTWARE_VERSION\s*=\s*["\']\d+\.\d+\.\d+["\']\s*(?:#.*)?$', lines[idx]):
+        return None
+    eol = "\n" if lines[idx].endswith("\n") else ""
+    lines[idx] = f"<version>{eol}"
+    return "".join(lines)
 
 
 def check_pull_request(
@@ -111,9 +158,7 @@ def check_pull_request(
     if changed:
         summary = ", ".join(f"{part} {old} -> {new}" for part, (old, new) in changed.items())
         released_as = head_versions.get("integration")
-        if head_ref.startswith("intake/"):
-            pass  # upstream's own release arriving in a fork, carrying upstream's number
-        elif is_release and "integration" not in changed:
+        if is_release and "integration" not in changed:
             # One number names a release. Promotion (below) demands the tag v<integration
             # version> on the new tip; if that version has not changed, the tag already names
             # the previous commit and is never moved, so this candidate could be merged, tagged

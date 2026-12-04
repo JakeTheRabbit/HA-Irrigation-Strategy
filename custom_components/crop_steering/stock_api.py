@@ -15,6 +15,7 @@ import asyncio
 from copy import deepcopy
 from datetime import datetime, timezone
 import logging
+import math
 
 from . import stock
 from .admin import async_require_admin
@@ -181,12 +182,41 @@ class StockStore:
         return state.state if state is not None else None
 
     def _flow(self, pump):
-        """The pump's flow in mL/s: its flow entity's reading, or with none its calibrated_ml_min / 60
-        (as the controller doses it)."""
-        if pump.get("flow_entity"):
-            return self._read(pump["flow_entity"])
+        """The pump's flow in mL/s: its flow entity's reading converted from its unit
+        (`mL/s`, `mL/min`, `L/h`), or with none/unavailable its calibrated_ml_min / 60
+        (as the controller doses it). Non-empty unrecognised units are refused (None).
+        """
+        entity = pump.get("flow_entity")
+        if entity:
+            state = self.hass.states.get(entity)
+            if state is not None:
+                try:
+                    raw = float(state.state)
+                except (TypeError, ValueError):
+                    raw = None
+                if raw is not None and math.isfinite(raw) and raw > 0:
+                    from .generated.defaults import UNITS
+                    from .units import normalise
+
+                    unit = (state.attributes or {}).get("unit_of_measurement")
+                    norm = normalise(unit)
+                    if not norm:
+                        return raw
+                    if norm in UNITS["flow"]["convert"]:
+                        offset, num, den = UNITS["flow"]["convert"][norm]
+                        return (raw + offset) * num / den
+                    _LOGGER.warning(
+                        "Stock draw: flow entity %s has unrecognised unit %r; ignoring reading",
+                        entity,
+                        unit,
+                    )
+                    return None
         ml_min = pump.get("calibrated_ml_min")
-        return ml_min / 60 if isinstance(ml_min, (int, float)) else None
+        return (
+            ml_min / 60
+            if isinstance(ml_min, (int, float)) and not isinstance(ml_min, bool)
+            else None
+        )
 
     def _watch(self):
         """Follow the pumps linked to stock tanks (docs/DOSING.md, Stock tanks): their power and
@@ -585,14 +615,17 @@ async def async_setup_stock(hass, entry):
         except (ValueError, KeyError, OSError) as error:
             raise HomeAssistantError(str(error)) from error
 
+    has_service = getattr(hass.services, "has_service", None)
     for service in SERVICES:
+        if callable(has_service) and has_service(DOMAIN, service):
+            continue
         schema = {vol.Required("room_id"): str}
         if service not in ("stock_get", "stock_draw"):
             schema[vol.Required("expected_revision")] = vol.All(int, vol.Range(min=0))
         if service == "stock_draw":
             schema[vol.Required("key")] = str
             schema[vol.Required("draws")] = dict
-            schema[vol.Required("source")] = vol.In(("dose", "batch"))
+            schema[vol.Required("source")] = vol.In(("dose", "batch", "correct"))
             schema[vol.Optional("note")] = str
         elif service == "stock_save":
             schema[vol.Required("tanks")] = vol.All(

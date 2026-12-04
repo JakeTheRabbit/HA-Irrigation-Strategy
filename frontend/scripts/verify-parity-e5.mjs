@@ -82,7 +82,13 @@ await runParity({
 
     const weekly = main.locator("[data-stock-weekly]");
     await weekly.getByRole("heading", { name: "Used per week" }).waitFor();
-    assert.deepEqual(await weekly.locator(".stock-legend li").allInnerTexts(), ["Silica", "Part B", "Part A", "Line cleaner"]);
+    const legendBtn = weekly.locator(".chart-key-toggle");
+    await legendBtn.click();
+    assert.deepEqual(
+      (await page.locator(".chart-key-popover .chart-key-label").allInnerTexts()).slice(0, 4),
+      ["Silica", "Part B", "Part A", "Line cleaner"],
+    );
+    await page.keyboard.press("Escape");
     await weekly.locator(".recharts-bar-rectangle").first().waitFor();
     assert.match(await weekly.locator(".stock-weekly-chart").getAttribute("aria-label"), /^Used per week: /, `${label}: unit-neutral chart label`);
     const ticks = await weekly.locator(".recharts-cartesian-axis-tick-value").allTextContents();

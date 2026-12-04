@@ -317,7 +317,10 @@ export class ControllerStore {
   /** New states arrived: keep the selected room (or pick the requested or first one). */
   private settle() {
     const rooms = discoverRooms(this.states);
-    const requested = new URLSearchParams(window.location.search).get("room");
+    const requested =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("room")
+        : null;
     if (!rooms.some((r) => r.id === this.roomId)) {
       this.roomId =
         resolveRequestedRoom(rooms, requested)?.id ||
@@ -820,7 +823,13 @@ export class ControllerStore {
   /** The selected room's grow-day, once: over Home Assistant's websocket inside Home Assistant,
    * over REST standalone. Live updates extend it from there (day-timeline.ts appendLive). */
   timeline = async (request: TimelineRequest) => {
-    const allowed = allowedHistoryIds(this.snapshot.room, this.states);
+    const allowed = request.allRooms
+      ? new Set(
+          discoverRooms(this.states).flatMap((room) => [
+            ...allowedHistoryIds(buildRoom(this.states, room), this.states),
+          ]),
+        )
+      : allowedHistoryIds(this.snapshot.room, this.states);
 
     const ids = [...request.entityIds, ...request.attributeIds];
     if (!ids.length || ids.some((id) => !allowed.has(id)))

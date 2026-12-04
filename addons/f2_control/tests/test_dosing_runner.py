@@ -479,7 +479,7 @@ def test_a_dose_never_seen_dosing_is_not_confirmed(rig):
     assert r.status()[1]["handled_result"] == "not confirmed"
     assert 20 <= r.clock.t < 22 + 1 + 6
     assert r.codes() == ["CS-802"]
-    assert ("turn_off", "switch.balance_power") not in r.actions()  # it may not have run at all
+    assert ("turn_off", "switch.balance_power") in r.actions()  # fail-closed: cut power so pump cannot run unchecked
 
 
 def test_a_dose_too_short_to_catch_between_two_reads_still_counts(rig):

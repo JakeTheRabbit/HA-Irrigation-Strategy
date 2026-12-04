@@ -761,11 +761,37 @@ class DosingStore:
         }
 
     async def _write_flow(self, entity_id, ml_s) -> bool:
-        """Set a number/input_number flow entity to `ml_s` and read it back; a sensor is never written."""
+        """Set a number/input_number flow entity to `ml_s` converted into the entity's own
+        unit_of_measurement (`mL/s`, `mL/min`, `L/h`) and read it back; a sensor is never written,
+        and a non-empty unrecognised flow unit is refused rather than writing raw mL/s.
+        """
+        from .generated.defaults import UNITS
+        from .units import normalise
+
         domain = (entity_id or "").partition(".")[0]
         if domain not in ("number", "input_number"):
             return False
-        value = round(ml_s, 4)
+        existing = self.hass.states.get(entity_id)
+        unit = (
+            (existing.attributes or {}).get("unit_of_measurement")
+            if existing is not None
+            else None
+        )
+        norm = normalise(unit)
+        convert = UNITS["flow"]["convert"]
+        if norm:
+            if norm not in convert:
+                _LOGGER.warning(
+                    "Pump flow %s has unrecognised unit %r; refusing to write calibrated flow",
+                    entity_id,
+                    unit,
+                )
+                return False
+            offset, num, den = convert[norm]
+            target = (ml_s - offset) * den / num
+        else:
+            target = ml_s
+        value = round(target, 4)
         value = int(value) if float(value).is_integer() else value
         try:
             await self.hass.services.async_call(
@@ -780,7 +806,11 @@ class DosingStore:
             Exception
         ) as error:  # the calibration stands; the answer says the number was not set
             _LOGGER.warning(
-                "Pump flow %s not set to %s mL/s: %s", entity_id, value, error
+                "Pump flow %s not set to %s (%s): %s",
+                entity_id,
+                value,
+                unit or "mL/s",
+                error,
             )
             return False
         return math.isfinite(read) and abs(read - value) <= max(0.005, 0.01 * value)
@@ -1022,7 +1052,10 @@ async def async_setup_dosing(hass, entry):
             vol.Required("measured_ml"): vol.Coerce(float),
         },
     }
+    has_service = getattr(hass.services, "has_service", None)
     for service in SERVICES:
+        if callable(has_service) and has_service(DOMAIN, service):
+            continue
         hass.services.async_register(
             DOMAIN,
             service,
