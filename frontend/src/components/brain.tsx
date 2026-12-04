@@ -168,7 +168,7 @@ function MayDo({ panel }: { panel: BrainPanel | null }) {
   ];
   if (!rows.length) return <p className="brain-line">Nothing while rules run.</p>;
   return (
-    <div className="brain-table-wrap">
+    <div className="brain-table-wrap" tabIndex={0} role="region" aria-label="AI assistant judges">
       <table className="brain-table">
         <thead>
           <tr>

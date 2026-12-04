@@ -845,7 +845,7 @@ export function Notifications({
               {editable.length ? "" : " Ask one to add yours."}
             </p>
           )}
-          <div className="table-scroll notify-scroll">
+          <div className="table-scroll notify-scroll" tabIndex={0} role="region" aria-label="Notification matrix">
             <table className="notify-table">
               <caption className="sr-only">A row per phone, a column per kind of alert</caption>
               <thead>

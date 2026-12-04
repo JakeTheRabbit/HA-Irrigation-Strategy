@@ -372,7 +372,7 @@ export function Grows({
       {!!chosen.length && (
         <section className="panel grows-stats">
           <h2>Statistics</h2>
-          <div className="grows-table-wrap">
+          <div className="grows-table-wrap" tabIndex={0} role="region" aria-label="Grow statistics">
             <table className="grows-table">
               <thead>
                 <tr>
@@ -457,7 +457,7 @@ export function Grows({
             Grams are dry weight. g/L divides it by the litres fed over the grow. Yields differ by
             cultivar, plant count, season and much else: these figures show what happened, not why.
           </p>
-          <div className="grows-table-wrap">
+          <div className="grows-table-wrap" tabIndex={0} role="region" aria-label="Grow statistics">
             <table className="grows-table" data-yield-table>
               <thead>
                 <tr>

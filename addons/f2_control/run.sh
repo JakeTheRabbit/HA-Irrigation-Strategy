@@ -8,9 +8,16 @@
 # runs it only when F2_SERVE_UI=1 asks for it. Anything else keeps it, as the Home Assistant app (behind
 # ingress) needs it, so an app that lost config.yaml's `environment:` still has its dashboard.
 cd /app
-# Fail-closed: only start nginx when explicitly inside HA Supervisor (SUPERVISOR_TOKEN set and not
-# standalone container) OR when standalone operator explicitly opts in via F2_SERVE_UI=1.
-if { [ -n "${SUPERVISOR_TOKEN:-}" ] && [ "${F2_RUNTIME:-}" != "container" ]; } || [ "${F2_SERVE_UI:-0}" = "1" ]; then
+# Start nginx in HA add-on mode (behind Supervisor ingress) or when a standalone container
+# explicitly opts in via F2_SERVE_UI=1. Apply the Supervisor-only IP allowlist in add-on mode,
+# and allow Docker bridge/loopback RFC1918 clients when explicitly enabled in container mode
+# (docker-compose binds the host port to 127.0.0.1:8420:8420).
+if [ "${F2_RUNTIME:-}" != "container" ] || [ "${F2_SERVE_UI:-0}" = "1" ]; then
+  if [ "${F2_RUNTIME:-}" = "container" ]; then
+    printf 'allow 127.0.0.1;\nallow ::1;\nallow 10.0.0.0/8;\nallow 172.16.0.0/12;\nallow 192.168.0.0/16;\ndeny all;\n' > /tmp/nginx-access.conf
+  else
+    printf 'allow 172.30.32.2;\nallow 127.0.0.1;\ndeny all;\n' > /tmp/nginx-access.conf
+  fi
   nginx || echo "[Crop Steering Controller] nginx failed to start — web UI unavailable, engine continues"
 fi
 if [ "$(id -u)" = "0" ] && command -v su-exec >/dev/null 2>&1 && id cropsteering >/dev/null 2>&1; then

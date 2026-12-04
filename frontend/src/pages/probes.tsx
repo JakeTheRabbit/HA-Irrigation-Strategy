@@ -1168,7 +1168,7 @@ function ControllerInternals({ controller }: { controller: Controller }) {
                 }
               />
             ) : (
-              <div className="table-scroll">
+              <div className="table-scroll" tabIndex={0} role="region" aria-label="All sensors of this room">
                 <table className="data-table sensors-table">
                   <thead>
                     <tr>
