@@ -30,8 +30,11 @@ if [ "$(id -u)" = "0" ] && command -v su-exec >/dev/null 2>&1 && id cropsteering
     fi
   done
   if [ "$can_drop" = "1" ]; then
-    mkdir -p /data && chown -R cropsteering:cropsteering /data /tmp 2>/dev/null || true
-    exec su-exec cropsteering python3 controller.py
+    data_dir="${F2_DATA_DIR:-/data}"
+    mkdir -p "$data_dir" && chown -R cropsteering:cropsteering "$data_dir" /tmp 2>/dev/null || true
+    if su-exec cropsteering test -w "$data_dir"; then
+      exec su-exec cropsteering python3 controller.py
+    fi
   fi
 fi
 exec python3 controller.py
