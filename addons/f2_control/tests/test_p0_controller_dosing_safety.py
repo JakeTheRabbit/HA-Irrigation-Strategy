@@ -37,21 +37,19 @@ def test_auth_gate_allows_valve_close_valve_when_all_tripped(monkeypatch):
 # ------------------------------------------------------------------ C-06: async-signal-safe SIGTERM handler
 def test_on_signal_never_acquires_gate_lock_or_calls_http_and_wakes_main_loop(monkeypatch):
     c = controller.Controller.__new__(controller.Controller)
-    c._stop_event = controller.threading.Event()
     c._signal_stop = None
     c._exiting_now = False
     exited = []
     monkeypatch.setattr(c, "_safe_exit", lambda *_: exited.append(True))
 
-    # Even while _GATE._lock is held, _on_signal returns immediately without deadlocking
+    # Even while _GATE._lock is held, _on_signal returns immediately without touching any lock
     with controller._GATE._lock:
         c._on_signal(signal.SIGTERM, None)
         assert c._signal_stop == signal.SIGTERM
-        assert c._stop_event.is_set()
         assert exited == []  # did NOT run shutdown inside signal handler
 
-    # Main loop check dispatches _safe_exit cleanly outside signal handler
-    c._check_signal()
+    # Interruptible wait exits promptly and dispatches _safe_exit cleanly outside signal handler
+    c._wait_interruptible(10.0)
     assert exited == [True]
 
 

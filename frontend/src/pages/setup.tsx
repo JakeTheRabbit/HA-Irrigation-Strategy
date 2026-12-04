@@ -442,11 +442,15 @@ export function Setup({
               ...(asksPlumbing && plumbing ? { plumbing } : {}),
             },
       );
-      setReview(null);
-      await load(result.entry_id);
-      await controller.refresh();
+      const action = review;
+      try {
+        await load(result.entry_id);
+        await controller.refresh();
+      } finally {
+        setReview(null);
+      }
       setNotice(
-        review === "remove"
+        action === "remove"
           ? "Room archived. Its identifiers and stored configuration are retained."
           : "The configuration is saved in Home Assistant. The controller can find and accept it at its next refresh. Keep the kill switch at off until you verify it.",
       );

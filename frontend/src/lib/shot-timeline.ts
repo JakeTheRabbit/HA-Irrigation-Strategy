@@ -1,6 +1,6 @@
 import { formatVolume } from "./display-units";
 import { pickKey } from "./facility";
-import type { TimelineBlock as ApiBlock, TimelineGetData } from "./parity-types";
+import type { TimelineBlock as ApiBlock, TimelineBlockKind, TimelineGetData } from "./parity-types";
 import { clock } from "./time";
 
 /** The ShotTimeline's model: timeline_get folded into rows (a room row, then one per zone) of
@@ -9,6 +9,7 @@ import { clock } from "./time";
 export type BlockGlyph = "done" | "planned" | "expected" | "failed" | "warning" | "queued";
 export interface TimelineBlock {
   id: string;
+  kind: TimelineBlockKind;
   glyph: BlockGlyph;
   start: number;
   end: number;
@@ -82,6 +83,7 @@ export function toTimelineRows(
           const water = b.metered_l ?? b.litres;
           return {
             id: b.id,
+            kind: b.kind,
             glyph: glyphOf(b),
             start: Date.parse(b.start),
             end: Date.parse(b.end ?? b.start),

@@ -1318,6 +1318,7 @@ export function RoomExplorer({ controller, zone }: { controller: Controller; zon
   const shotRow = useMemo((): ShotRow | null => {
     if (!data || !axis || !read) return null;
     const block = (over: Partial<ShotBlock> & Pick<ShotBlock, "id" | "start" | "end" | "zone">): ShotBlock => ({
+      kind: "shot",
       glyph: "done",
       requestedAt: null,
       pumpWaitS: null,

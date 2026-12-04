@@ -139,6 +139,7 @@ const T0 = Date.parse("2026-10-22T10:00:00+13:00");
 function block(extra: Partial<TimelineBlock>): TimelineBlock {
   return {
     id: "x",
+    kind: "shot",
     glyph: "done",
     start: T0,
     end: T0 + 60_000,

@@ -71,6 +71,7 @@ const glyphs = (blocks: ApiBlock[]) => rowsOf(blocks)[1].blocks.map((b) => b.gly
 function block(extra: Partial<TimelineBlock>): TimelineBlock {
   return {
     id: "x",
+    kind: "shot",
     glyph: "done",
     start: T0,
     end: T0 + 2 * min,

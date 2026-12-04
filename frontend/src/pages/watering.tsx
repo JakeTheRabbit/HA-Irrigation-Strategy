@@ -440,7 +440,10 @@ export function Watering({
       body.current?.querySelector<HTMLButtonElement>(`.st-block[data-id="${CSS.escape(b.id)}"]`)?.focus(),
     );
   };
-  const totalShots = rows.reduce((sum, r) => (r.zone === null ? sum : sum + r.blocks.length), 0);
+  const totalShots = rows.reduce(
+    (sum, r) => (r.zone === null ? sum : sum + r.blocks.filter((b) => b.kind === "shot").length),
+    0,
+  );
   const failedInView = problemBlocks.filter((p) => p.block.glyph === "failed").length;
   const warnInView = problemBlocks.filter((p) => p.block.glyph === "warning").length;
   return (

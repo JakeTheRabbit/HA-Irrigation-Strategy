@@ -1592,12 +1592,10 @@ class ActuatorShotMixin:
 
     def _on_signal(self, signum=None, _frame=None):
         """OS signal handler (SIGTERM/SIGINT): async-signal-safe ONLY. Never runs HTTP, file I/O, or
-        acquires locks here (which could self-deadlock on _GATE._lock or urllib3). Sets the stop flag
-        and wakes any interruptible wait so the main loop runs _safe_exit() cleanly."""
+        acquires locks here (including threading.Event's internal condition lock, which could
+        self-deadlock if SIGTERM interrupts a wait on the main thread). Only sets the stop flag so
+        interruptible waits and the main loop dispatch _safe_exit() cleanly."""
         self._signal_stop = signum or signal.SIGTERM
-        ev = getattr(self, "_stop_event", None)
-        if ev is not None:
-            ev.set()
 
     def _check_signal(self):
         if getattr(self, "_signal_stop", None) is not None and not getattr(self, "_exiting_now", False):
@@ -1607,10 +1605,14 @@ class ActuatorShotMixin:
         if seconds <= 0:
             self._check_signal()
             return
-        ev = getattr(self, "_stop_event", None)
-        if ev is not None and _C.time.sleep is _C._REAL_SLEEP:
-            if ev.wait(seconds):
-                self._check_signal()
+        if _C.time.sleep is _C._REAL_SLEEP:
+            deadline = _C.time.monotonic() + seconds
+            while getattr(self, "_signal_stop", None) is None:
+                remaining = deadline - _C.time.monotonic()
+                if remaining <= 0:
+                    break
+                _C.time.sleep(min(0.25, remaining))
+            self._check_signal()
         else:
             _C.time.sleep(seconds)
             self._check_signal()

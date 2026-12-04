@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sheet";
 import { TouchStepper } from "@/components/touch-stepper";
 import type { Page } from "@/components/dashboard";
+import { readsValue } from "@/lib/overlays";
 import { buildSetpointPreview, validateSetpoint } from "@/lib/setpoint-preview";
 import { settingWords } from "@/lib/setting-words";
 import type { Change, Controller, Setting } from "@/lib/types";
@@ -48,6 +49,8 @@ export function QuickEditSheet({
   const [local, setLocal] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const latest = useRef(controller);
+  latest.current = controller;
 
   useEffect(() => {
     if (open) {
@@ -121,9 +124,10 @@ export function QuickEditSheet({
     setBusy(true);
     setError("");
     const batch: Change[] = pending.map((p) => ({ entityId: p.entityId, value: p.after }));
-    const undoBatch: Change[] = pending
+    const undoEntries = pending
       .filter((p) => p.before !== null)
-      .map((p) => ({ entityId: p.entityId, value: p.before! }));
+      .map((p) => ({ entityId: p.entityId, before: p.before!, after: p.after }));
+    const zoneName = zone!.name;
     try {
       const result = await controller.write(batch);
       if (result.failed.length) {
@@ -132,12 +136,19 @@ export function QuickEditSheet({
       }
       onOpenChange(false);
       offerUndo({
-        message: `${zone!.name}: updated ${pending.length} ${pending.length === 1 ? "setting" : "settings"} (${clock(Date.now(), timeZone)}).`,
+        message: `${zoneName}: updated ${pending.length} ${pending.length === 1 ? "setting" : "settings"} (${clock(Date.now(), timeZone)}).`,
         undo: async () => {
-          if (!undoBatch.length) return;
-          const back = await controller.write(undoBatch);
+          if (!undoEntries.length) return;
+          const liveStates = latest.current.states;
+          const stale = undoEntries.some((entry) => !readsValue(liveStates[entry.entityId], entry.after));
+          if (stale) {
+            throw new Error("A setting changed since you applied this edit. Nothing was undone.");
+          }
+          const back = await latest.current.write(
+            undoEntries.map((entry) => ({ entityId: entry.entityId, value: entry.before })),
+          );
           if (back.failed.length) throw new Error(back.failed[0].reason);
-          toast(`${zone!.name} settings restored.`);
+          toast(`${zoneName} settings restored.`);
         },
       });
     } catch (err) {

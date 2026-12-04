@@ -1140,7 +1140,6 @@ class Controller(
         # heartbeat has been read.
         for room in self.rooms:
             self._guard_read(room)
-        self._stop_event = threading.Event()
         self._signal_stop = None
         self._exiting_now = False
         signal.signal(signal.SIGTERM, self._on_signal)
