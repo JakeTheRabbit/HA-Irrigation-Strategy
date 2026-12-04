@@ -96,13 +96,13 @@ class StatePassCache:
             return False, None, None
 
     def put(self, entity, state):
-        """Record a freshly fetched state unless the pass cache has been suspended."""
+        """Record a freshly fetched state unless the pass cache has been suspended or the
+        entity was invalidated during this pass (keeps post-write polling reads live)."""
         if not entity:
             return
         with self._lock:
-            if self._suspended:
+            if self._suspended or entity in self._dirty:
                 return
-            self._dirty.discard(entity)
             self._states[entity] = state
 
     def invalidate(self, entity_id):

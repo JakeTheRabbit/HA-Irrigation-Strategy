@@ -81,24 +81,27 @@ def test_pass_cache_reduces_200_reads_to_one_snapshot_and_invalidates_on_write(m
         assert len(sess.gets) == 1
         assert cache.hits == 201
 
-        # ha_call invalidates affected entity so post-write readback hits HA live
+        # ha_call invalidates affected entity so post-write polling stays live for the rest of the pass
         assert controller.ha_call("switch", "turn_on", entity_id="switch.pump")
         assert controller.ha_get("switch.pump")[0] == "on"
         assert len(sess.gets) == 2
+        sess.states["switch.pump"]["state"] = "off"
+        assert controller.ha_get("switch.pump")[0] == "off"
+        assert len(sess.gets) == 3
 
         # ha_set invalidates affected entity too
         assert controller.ha_set("sensor.crop_steering_vwc_zone_1", "61.5") == 200
         assert controller.ha_get("sensor.crop_steering_vwc_zone_1")[0] == "61.5"
-        assert len(sess.gets) == 3
+        assert len(sess.gets) == 4
 
         # clear_active forces live reads and suspends caching for the rest of the pass
         ha_pass_cache.clear_active()
         assert controller.ha_get("sensor.crop_steering_vwc_zone_2")[0] == "52"
-        assert len(sess.gets) == 4
+        assert len(sess.gets) == 5
         # Subsequent reads must stay live (never repopulated by put())
         sess.states["sensor.crop_steering_vwc_zone_2"]["state"] = "49"
         assert controller.ha_get("sensor.crop_steering_vwc_zone_2")[0] == "49"
-        assert len(sess.gets) == 5
+        assert len(sess.gets) == 6
 
 
 def test_pass_cache_bypasses_for_auth_probe(monkeypatch):
