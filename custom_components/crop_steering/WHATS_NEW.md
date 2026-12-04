@@ -19,6 +19,14 @@ for the people who build the system:
 `tests/test_whats_new.py` checks the shape and the plain words, and that the newest section is the
 version being released.
 
+## 3.22.0 - 2026-12-04
+
+- The dashboard is redesigned with cleaner workspaces, tabs, a sidebar room switcher, and a mobile-first layout that matches your Home Assistant theme.
+- Morning ramp settings now include minimum shots, moisture rise thresholds, and extra ramp shots for finer rockwool and soilless steering.
+- Safety, dosing, and permission safeguards are stronger across both the integration and the controller.
+- Controller passes run faster while keeping live readbacks during watering and dosing.
+- Bug fixes and improvements.
+
 ## 3.21.0 - 2026-11-28
 
 - You can steer a whole room on its average reading instead of each zone's own probe. It is off until you turn it on.
