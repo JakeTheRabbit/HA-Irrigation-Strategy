@@ -83,7 +83,10 @@ configuration:
       A list of entities that stop shots while they are on. An example is a helper that a
       dosing or tank-fill automation sets to on. While one of them is on, no shot starts,
       and a shot in progress stops and counts only the water that it gave. An entity that
-      is missing or that the controller cannot read also stops new shots. Empty (the
+      is missing or that the controller cannot read also stops new shots. A bare entity
+      holds every room. To hold one room only, write room=entity, for example
+      f1=input_boolean.f1_tank_dosing: it then holds that room and any room on the same pump or
+      mainline. A room name that the controller does not know holds every room. Empty (the
       default): no entity holds the shots. CAUTION: Do not add an entity that stays on or
       unavailable. The room then gets no shots, and the substrate can become too dry.
   substrate_l:
