@@ -57,6 +57,7 @@ RESERVED = {
     "CS-313": ("feat/actuator-domains", "an actuator the controller cannot switch"),
     "CS-318": ("feat/parity-system", "reserved by the parity plan, not used yet"),
     "CS-319": ("feat/parity-system", "reserved by the parity plan, not used yet"),
+    "CS-320": ("fix/sump-stuck-on", "the sump pump does not stop"),
     "CS-315": ("feat/p2-safety-ops", "rescue shots that do not raise the moisture"),
     "CS-316": ("feat/p2-safety-ops", "a waste valve that is not closed for a shot"),
     "CS-317": ("feat/p2-safety-ops", "a pump that runs with every valve shut"),
@@ -310,9 +311,9 @@ def test_the_guard_catches_a_second_definition_and_an_unreserved_code():
         )
         == {}
     )
-    assert _unreserved(["CS-105", "CS-320", "CS-609", "CS-901", "CS-207"]) == {
+    assert _unreserved(["CS-105", "CS-321", "CS-609", "CS-901", "CS-207"]) == {
         "CS-105",
-        "CS-320",
+        "CS-321",
     }
 
 

@@ -419,7 +419,8 @@ class MonitorsAlertsMixin:
         """CS-311 (docs/error-codes.json): the sump pump this room's tables drain to (option sump_power_sensor) has
         drawn no power for sump_silent_h while the room is on: no reading above the room's Sump Pump Run Threshold
         (SUMP_RUN_W when it has none, or it can't be read). Read from Home Assistant's history every SUMP_CHECK_MIN
-        (a run lasts about a minute); no evidence either way says nothing. The card goes at its next run."""
+        (a run lasts about a minute); no evidence either way says nothing. The card goes at its next run.
+        CS-320, from the same read: the pump is on now and has not stopped for SUMP_STUCK_MIN."""
         entity = self.sump_sensors.get(room.slug) or self.sump_sensors.get("*")
         checked = getattr(room, "_sump_checked", None)
         if not entity or (checked is not None and now - checked < timedelta(minutes=_C.SUMP_CHECK_MIN)):
@@ -430,13 +431,11 @@ class MonitorsAlertsMixin:
         if rows is None:
             return
         run_w = self._num(f"number.crop_steering_{room.prefix}sump_power_threshold_w", _C.SUMP_RUN_W)
+        self._sump_stuck_on(room, entity, rows, run_w)
         ran = any(watts > run_w for watts, _changed in rows)
         key = f"sump_{room.slug}"
         if ran:
-            if key in self._alerted:
-                _C.ha_call("persistent_notification", "dismiss", notification_id=f"f2_{key}")
-                self._alerted.pop(key, None)
-                self._alert_codes.pop(key, None)
+            self._drop_sump_card(key)
             return
         self._alert(
             key,
@@ -447,6 +446,35 @@ class MonitorsAlertsMixin:
             "the tables, and the slabs stand in it. CS-310 follows when the VWC of a zone increases with no water. "
             "Check the sump pump now: its power, its float switch and that it pumps the water out. If the reading "
             f"is unavailable, check its power plug.\n\nSensor: {entity}",
+            room=room,
+            entity_id=entity,
+        )
+
+    def _drop_sump_card(self, key):
+        if key in self._alerted:
+            _C.ha_call("persistent_notification", "dismiss", notification_id=f"f2_{key}")
+            self._alerted.pop(key, None)
+            self._alert_codes.pop(key, None)
+
+    def _sump_stuck_on(self, room, entity, rows, run_w):
+        """CS-320: the sump pump is on now and has not stopped for SUMP_STUCK_MIN. A plug that is unavailable now is
+        no evidence, so a card already up stays."""
+        watts = self._device(entity, "power")[0]
+        if watts is None:
+            return
+        key, now_s = f"sump_on_{room.slug}", _C.datetime.now(timezone.utc).timestamp()
+        runs = runoff_balance.spans([(w, _epoch(t)) for w, t in rows], lambda w: w > run_w, now_s)
+        if watts <= run_w or not runs or runs[-1][1] < now_s or now_s - runs[-1][0] < _C.SUMP_STUCK_MIN * 60:
+            self._drop_sump_card(key)
+            return
+        self._alert(
+            key,
+            "CS-320",
+            "the sump pump does not stop",
+            f"The sump pump of this room has been on for at least {(now_s - runs[-1][0]) / 60:.0f} min. A normal run "
+            "takes a few minutes. The float is probably stuck, or the pump runs but moves no water. A pump that runs "
+            "dry can burn out, and then the runoff cannot go out. Check the water level in the sump, the float switch "
+            f"and the pump now. The runoff estimate is not valid until it stops.\n\nSensor: {entity}",
             room=room,
             entity_id=entity,
         )
@@ -498,11 +526,14 @@ class MonitorsAlertsMixin:
             room._runoff_fit = fitted = (now_s, fit)
         volume, source = self._sump_volume(room, st)
         held = ["the sump pump has not run (CS-311)"] if f"sump_{room.slug}" in self._alerted else []
+        today_s = self._lights_on_s(room, self._grow_day_start(room, now))
+        if runoff_balance.stuck_between(st, today_s, now_s):
+            held.append("the sump pump did not stop for a time today (CS-320)")
         if getattr(room, "_backed_up", None):
             held.append("a table is backing up (CS-310)")
         state, attrs = runoff_balance.estimate(
             st, units, volume=volume, volume_source=source, f=fitted[1], now_s=now_s,
-            today_start_s=self._lights_on_s(room, self._grow_day_start(room, now)), unresolvable="; ".join(held) or None)
+            today_start_s=today_s, unresolvable="; ".join(held) or None)
         shared = sorted(r.slug for r in self.rooms if r is not room and
                         (self.sump_sensors.get(r.slug) or self.sump_sensors.get("*")) == entity)
         if shared:

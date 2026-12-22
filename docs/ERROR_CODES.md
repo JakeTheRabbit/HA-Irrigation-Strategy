@@ -72,6 +72,7 @@ controller still reports a setup change (CS-201) and a hardware hold (CS-301, CS
 | [CS-317](#cs-317) | Pump runs with every valve shut | Warning | Notification |
 | [CS-318](#cs-318) | Less water than expected | Warning | Notification |
 | [CS-319](#cs-319) | Water flowing with no zone on | Warning | Notification |
+| [CS-320](#cs-320) | Sump pump does not stop | Warning | Notification |
 | [CS-401](#cs-401) | Setting outside controller range | Warning | Notification |
 | [CS-402](#cs-402) | Missing settings | Critical | Notification |
 | [CS-403](#cs-403) | Lights hours from the integration | Information | Notification |
@@ -992,6 +993,33 @@ controller still reports a setup change (CS-201) and a hardware hold (CS-301, CS
 - CAUTION: Check the valves and the lines after the meter now. Water that flows with no zone on can flood a table or the room.
 - Close the valve that is open, or repair the leak.
 - If the water was given by hand, no action is needed.
+
+<a id="cs-320"></a>
+
+### CS-320: Sump pump does not stop
+
+*Warning · Notification*
+
+**What it means.** The power reading of the sump pump (sump_power_sensor) has been above the Sump Pump Run Threshold for 30 min without a stop. A normal run takes a few minutes. The pump cannot empty the sump, or its float does not switch it off.
+
+**Effect on water.** The alert does not change the water. The controller does not switch the pump off. The runoff estimate shows unresolvable for that grow-day, and the day is not used to calculate the litres per run. The alert clears when the pump stops.
+
+**Probable causes**
+
+- The float switch of the sump is stuck or caught.
+- The pump runs but moves no water: it is blocked, or air is in it.
+- The outlet hose of the pump is blocked, or the water flows back into the sump.
+- More water flows into the sump than the pump can remove, for example from a valve that is stuck open.
+
+**What to do**
+
+- WARNING: Isolate the electrical power to the sump pump before you touch it. Water near mains power can cause an electric shock.
+- CAUTION: Do not let the pump run dry. It can burn out, and then the runoff flows back into the tables.
+- Check the water level in the sump.
+- If the sump is empty, release the float switch and make sure that the pump stops.
+- If the sump is full, clean the pump and its outlet hose.
+- Look for a zone valve or a fill valve that is stuck open.
+- Make sure that the power plug is on again when you finish.
 
 ## Settings (CS-4xx)
 
