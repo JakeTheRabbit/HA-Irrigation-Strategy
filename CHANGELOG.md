@@ -11,6 +11,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.22.1] - 2026-12-22
+
+3.22.1 — an alert for a sump pump that does not stop, and sump runs counted once.
+
+Pair: **controller 3.22.1**. **C3: controller.** #289, #292.
+
+### 🌱 In plain English
+
+- **An alert when the sump pump does not stop.** Until now the controller only said when the sump pump had not run, so a pump held on by a stuck float looked healthy. If it stays on for 30 minutes without a stop, you now get a CS-320 alert. The controller does not switch the pump off.
+- **Sump runs are counted correctly.** A run was counted again each time the controller looked while the pump was on, so the runoff estimate used far too many runs. Saved runs are put right after the update.
+
+### 🔧 Technical notes
+
+- `runoff_balance.merge` joins overlapping spans (sump runs and AC/dehumidifier run time). `load` repairs saved spans and recounts each saved grow-day whose runs are all still kept.
+- A run over `MAX_RUN_S` (30 min) is left out of the fit, the closure volume and CS-314, and the estimate is `unresolvable` for that grow-day. `days` records gain `stuck`.
+- CS-320 (`_sump_stuck_on`, `SUMP_STUCK_MIN`) uses the history CS-311 reads, at least 1 h of it. A plug unavailable for over 5 min (`MAX_DROPOUT_S`) ends a run; a shorter dropout does not. A plug unavailable now neither raises nor clears the alert.
+- #292 (tests only): `habluetooth` pinned to the version Home Assistant 2026.9.3 uses.
+
 ## [3.22.0] - 2026-12-04
 
 3.22.0 — redesigned Home Assistant V2 dashboard, P1 micro-pulse ramp controls, and comprehensive safety, security, and runtime performance hardening.
