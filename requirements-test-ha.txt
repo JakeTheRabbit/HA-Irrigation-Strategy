@@ -3,3 +3,7 @@
 # job in .github/workflows/ci-validate.yml installs this file and checks that version; move them
 # together (docs/TESTING.md).
 pytest-homeassistant-custom-component==0.13.366
+# The plugin patches a function in habluetooth but does not pin it, and habluetooth 10.0.1 does not
+# have that function, so every test failed at setup. This is the version Home Assistant 2026.9.3 itself pins
+# (its package_constraints.txt): move it together with the plugin above.
+habluetooth==6.26.11
