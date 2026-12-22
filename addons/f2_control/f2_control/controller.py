@@ -1454,11 +1454,12 @@ class Controller(
             }[taken])
         return value, taken
 
-    def _device_history(self, entity, quantity, since):
+    def _device_history(self, entity, quantity, since, gaps=False):
         """Every reading `entity` has had since `since`, through the device-unit table, as [(value, last_changed)],
         or None when there is no evidence: Home Assistant can't say, or a reading had to be set aside for its
         unit. History rows carry no unit (ha_history asks for none), so each is read in the unit the entity
-        reports now, or last reported this run while it is unavailable."""
+        reports now, or last reported this run while it is unavailable. `gaps`: a state that is no number (the
+        device was unavailable) is kept as (None, last_changed) instead of left out."""
         rows = ha_history(entity, since)
         if rows is None:
             return None
@@ -1468,6 +1469,8 @@ class Controller(
             try:
                 number = float(state)
             except (TypeError, ValueError):
+                if gaps:
+                    out.append((None, changed))
                 continue
             value = self._canonical(entity, quantity, number, unit)[0]
             if value is None:

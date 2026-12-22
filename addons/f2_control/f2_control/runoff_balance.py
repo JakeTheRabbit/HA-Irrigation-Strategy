@@ -273,14 +273,19 @@ def fed_between(st, a, b):
 
 
 def day_tick(st, day, start_s, substrate_l):
-    """At each pass: the open grow-day, and the one before closed when `day` is new. -> the closed day or None."""
+    """At each pass: the open grow-day, and the one before closed when `day` is new. -> the closed day or None.
+    A run still on when its day closed can turn out not to stop, so the closed days are looked at again."""
+    for d in st["days"]:
+        if _pair([d.get("start"), d.get("end")]) and stuck_between(st, d["start"], d["end"]):
+            d["stuck"] = True
     cur = st["day"]
     closed = None
     if cur is not None and cur["date"] != day:
         end = start_s
         closed = {"date": cur["date"], "start": cur["start"], "end": end,
                   "runs": runs_between(st, cur["start"], end), "fed_l": fed_between(st, cur["start"], end),
-                  "stuck": stuck_between(st, cur["start"], end), "substrate_start_l": cur.get("substrate_l"), "substrate_end_l": substrate_l}
+                  "stuck": stuck_between(st, cur["start"], end),
+                  "substrate_start_l": cur.get("substrate_l"), "substrate_end_l": substrate_l}
         s0 = closed["substrate_start_l"]
         closed["delta_substrate_l"] = (substrate_l - s0) if s0 is not None and substrate_l is not None else None
         st["days"] = ([d for d in st["days"] if d["date"] != closed["date"]] + [closed])[-KEEP_DAYS:]

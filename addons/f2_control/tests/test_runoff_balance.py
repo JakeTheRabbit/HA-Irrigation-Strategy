@@ -144,6 +144,19 @@ def test_a_pump_that_did_not_stop_is_not_a_pit():
     assert rb.closure_volume(st) == pytest.approx(20.0)  # the stuck day gives no volume
 
 
+def test_a_run_that_turns_out_stuck_after_its_day_closed_marks_that_day():
+    st = rb.fresh()
+    end = T0 + 86400
+    rb.day_tick(st, "2026-10-01", T0, 50.0)
+    st["runs"] = [[end - 1200, end]]  # on for 20 min at lights-on
+    assert rb.day_tick(st, "2026-10-02", end, 50.0)["stuck"] is False
+    st["runs"] = rb.merge(st["runs"], [[end - 600, end + 1200]])
+    assert rb.day_tick(st, "2026-10-02", end, 50.0) is None and st["days"][0]["stuck"] is True
+    st["runs"] = []  # no longer kept: the day stays marked
+    rb.day_tick(st, "2026-10-02", end, 50.0)
+    assert st["days"][0]["stuck"] is True
+
+
 def test_an_old_or_damaged_record_loads_fresh():
     assert rb.load(None) == rb.fresh()
     assert rb.load({"runs": "x", "on": {"a": [[1, 2], "bad"]}, "cursor": True})["on"] == {"a": [[1, 2]]}

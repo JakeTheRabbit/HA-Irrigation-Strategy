@@ -426,13 +426,20 @@ class MonitorsAlertsMixin:
         if not entity or (checked is not None and now - checked < timedelta(minutes=_C.SUMP_CHECK_MIN)):
             return
         room._sump_checked = now
-        rows = self._device_history(
-            entity, "power", _C.datetime.now(timezone.utc) - timedelta(hours=self.sump_silent_h))
+        hours = max(self.sump_silent_h, 2 * _C.SUMP_STUCK_MIN / 60)  # enough for CS-320 under a short silent time
+        utc = _C.datetime.now(timezone.utc)
+        rows = self._device_history(entity, "power", utc - timedelta(hours=hours), gaps=True)
         if rows is None:
             return
         run_w = self._num(f"number.crop_steering_{room.prefix}sump_power_threshold_w", _C.SUMP_RUN_W)
-        self._sump_stuck_on(room, entity, rows, run_w)
-        ran = any(watts > run_w for watts, _changed in rows)
+        now_s = utc.timestamp()
+        runs = runoff_balance.spans(  # the plug unavailable ends a run: nothing says the pump stayed on
+            [(w, _epoch(t)) for w, t in rows], lambda w: w is not None and w > run_w, now_s)
+        self._sump_stuck_on(room, entity, runs, run_w, now_s)
+        if hours > self.sump_silent_h:
+            ran = any(end > now_s - self.sump_silent_h * 3600 for _start, end in runs)
+        else:
+            ran = any(watts is not None and watts > run_w for watts, _changed in rows)
         key = f"sump_{room.slug}"
         if ran:
             self._drop_sump_card(key)
@@ -456,14 +463,13 @@ class MonitorsAlertsMixin:
             self._alerted.pop(key, None)
             self._alert_codes.pop(key, None)
 
-    def _sump_stuck_on(self, room, entity, rows, run_w):
+    def _sump_stuck_on(self, room, entity, runs, run_w, now_s):
         """CS-320: the sump pump is on now and has not stopped for SUMP_STUCK_MIN. A plug that is unavailable now is
         no evidence, so a card already up stays."""
         watts = self._device(entity, "power")[0]
         if watts is None:
             return
-        key, now_s = f"sump_on_{room.slug}", _C.datetime.now(timezone.utc).timestamp()
-        runs = runoff_balance.spans([(w, _epoch(t)) for w, t in rows], lambda w: w > run_w, now_s)
+        key = f"sump_on_{room.slug}"
         if watts <= run_w or not runs or runs[-1][1] < now_s or now_s - runs[-1][0] < _C.SUMP_STUCK_MIN * 60:
             self._drop_sump_card(key)
             return
