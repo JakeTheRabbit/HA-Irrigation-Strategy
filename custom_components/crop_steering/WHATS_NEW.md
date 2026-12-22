@@ -19,6 +19,11 @@ for the people who build the system:
 `tests/test_whats_new.py` checks the shape and the plain words, and that the newest section is the
 version being released.
 
+## 3.22.1 - 2026-12-22
+
+- You now get an alert when the sump pump stays on and does not stop.
+- The runoff estimate counts each sump pump run once, so it is no longer thrown off by a pump that stays on.
+
 ## 3.22.0 - 2026-12-04
 
 - The dashboard is redesigned with cleaner workspaces, tabs, a sidebar room switcher, and a mobile-first layout that matches your Home Assistant theme.
