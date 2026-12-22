@@ -417,8 +417,8 @@ class MonitorsAlertsMixin:
 
     def _watch_sump(self, room, now):
         """CS-311 (docs/error-codes.json): the sump pump this room's tables drain to (option sump_power_sensor) has
-        drawn no power for sump_silent_h while the room is on: no reading above the room's Sump Pump Run Threshold
-        (SUMP_RUN_W when it has none, or it can't be read). Read from Home Assistant's history every SUMP_CHECK_MIN
+        drawn no power for sump_silent_h (the room's own hours in sump_silent_hours_by_room, if any) while the room is
+        on: no reading above the room's Sump Pump Run Threshold (SUMP_RUN_W when it has none, or it can't be read). Read from Home Assistant's history every SUMP_CHECK_MIN
         (a run lasts about a minute); no evidence either way says nothing. The card goes at its next run.
         CS-320, from the same read: the pump is on now and has not stopped for SUMP_STUCK_MIN."""
         entity = self.sump_sensors.get(room.slug) or self.sump_sensors.get("*")
@@ -426,7 +426,8 @@ class MonitorsAlertsMixin:
         if not entity or (checked is not None and now - checked < timedelta(minutes=_C.SUMP_CHECK_MIN)):
             return
         room._sump_checked = now
-        hours = max(self.sump_silent_h, 2 * _C.SUMP_STUCK_MIN / 60)  # enough for CS-320 under a short silent time
+        silent_h = self.sump_silent_rooms.get(room.slug, self.sump_silent_h)
+        hours = max(silent_h, 2 * _C.SUMP_STUCK_MIN / 60)  # enough for CS-320 under a short silent time
         utc = _C.datetime.now(timezone.utc)
         rows = self._device_history(entity, "power", utc - timedelta(hours=hours), gaps=True)
         if rows is None:
@@ -436,8 +437,8 @@ class MonitorsAlertsMixin:
         runs = runoff_balance.spans(runoff_balance.bridge([(w, _epoch(t)) for w, t in rows]),
                                     lambda w: w is not None and w > run_w, now_s)
         self._sump_stuck_on(room, entity, runs, run_w, now_s)
-        if hours > self.sump_silent_h:
-            ran = any(end > now_s - self.sump_silent_h * 3600 for _start, end in runs)
+        if hours > silent_h:
+            ran = any(end > now_s - silent_h * 3600 for _start, end in runs)
         else:
             ran = any(watts is not None and watts > run_w for watts, _changed in rows)
         key = f"sump_{room.slug}"
@@ -448,7 +449,7 @@ class MonitorsAlertsMixin:
             key,
             "CS-311",
             "the sump pump has not run",
-            f"The sump pump of this room used no power for {self.sump_silent_h:g} h. Usually it runs each hour "
+            f"The sump pump of this room used no power for {silent_h:g} h. Usually it runs each hour "
             "or two while the room gets water. The runoff cannot go out. The sump fills, the water goes back into "
             "the tables, and the slabs stand in it. CS-310 follows when the VWC of a zone increases with no water. "
             "Check the sump pump now: its power, its float switch and that it pumps the water out. If the reading "

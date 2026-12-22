@@ -220,3 +220,22 @@ async def test_a_sump_pump_that_does_not_stop_is_said_on_an_upgraded_room(
         if (dom, svc) == ("persistent_notification", "create") and d["notification_id"].startswith("f2_sump")
     ]
     assert len(cards) == int(stuck) and all(t.endswith("the sump pump does not stop (CS-320)") for t in cards)
+
+
+@pytest.mark.parametrize("name", [UPSTREAM_2_25_1, JEV_3_11_1])
+@pytest.mark.parametrize("by_room,hours", [(None, 3), ("another=14", 3), ("default=14", 14)])
+async def test_an_upgraded_room_keeps_its_silent_time_until_it_is_given_its_own(
+    hass, controller_for, monkeypatch, name, by_room, hours
+):
+    """The options an old install saved have no sump_silent_hours_by_room."""
+    seed = fixture(name)
+    await _upgrade(hass, name, registry_ids=seed.get("registry"))
+    hass.states.async_set(SUMP, "0", {"unit_of_measurement": "W"})
+    options = {**(seed.get("addon_options") or {}), "sump_power_sensor": SUMP}
+    if by_room is not None:
+        options["sump_silent_hours_by_room"] = by_room
+    c, fake, _clock = controller_for(options)
+    monkeypatch.setattr(controller, "ha_history", lambda entity, since, timeout=12: [("0", "a")])
+    c._watch_sump(c.rooms[0], datetime.now())
+    [said] = [d["message"] for dom, svc, d in fake.calls if svc == "create" and d["notification_id"].startswith("f2_sump")]
+    assert f"used no power for {hours} h" in said

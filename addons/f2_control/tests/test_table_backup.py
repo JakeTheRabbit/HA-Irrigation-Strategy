@@ -217,6 +217,25 @@ def test_a_short_silent_time_still_sees_a_pump_that_does_not_stop(rig, monkeypat
     assert cards_for([("405", 60)], "405") == ["sump_on_default"]
     assert cards_for([("405", 60), ("0", 20)], "0") == ["sump_default"]  # its last run ended before the 15 min
     assert cards_for([("0", 60), ("405", 14), ("0", 12)], "0") == []
+def test_a_room_can_have_its_own_silent_time(rig, monkeypatch):  # noqa: F811
+    """A room whose sump only runs after water stands still all night: one time for all rooms was a false alarm there."""
+    c, fake, room = rig
+    c.sump_sensors = {"*": SUMP}
+    asked = sump_history(monkeypatch, [[("0", "a")]])
+    now = Clock.instant = Clock(2026, 9, 23, 14, 0)
+    for rooms, hours in (({}, 3), ({"another": 14.0}, 3), ({"default": 14.0}, 14)):
+        c.sump_silent_rooms = rooms
+        room._sump_checked = None
+        c._alerted.pop("sump_default", None)
+        c._watch_sump(room, now)
+        assert asked[-1] == (SUMP, Clock.now(controller.timezone.utc) - timedelta(hours=hours))
+        assert f"used no power for {hours} h" in sump_cards(fake)[-1]["message"]
+
+
+def test_the_silent_time_option_takes_room_pairs_and_leaves_out_what_is_not_hours():
+    assert controller.room_hours(None) == controller.room_hours("") == {}  # an install from before the option
+    assert controller.room_hours("default=3, veg=14.5") == {"default": 3.0, "veg": 14.5}
+    assert controller.room_hours("14, veg=, a=x, b=0, c=-2, d=nan, e=inf") == {}
 
 
 def test_no_evidence_says_nothing_and_an_unset_sensor_is_never_read(rig, monkeypatch):  # noqa: F811
