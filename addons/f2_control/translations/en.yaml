@@ -330,6 +330,13 @@ configuration:
       CS-311 (default 3). Set it longer than the longest normal gap between two runs of the
       sump pump. CAUTION: Do not set this time much longer than the normal gap. A full sump
       can flow back into the tables and flood the substrate.
+  sump_silent_hours_by_room:
+    name: Sump pump silent time for each room
+    description: >-
+      A different silent time for one or more rooms, as room=hours pairs, for example
+      veg=14 or default=3, veg=14. Use it for a room whose sump pump runs only after
+      water, so it stands still through the night. A room that is not in the list uses the
+      time above. Blank: all rooms use the time above.
   pump_power_sensor:
     name: Feed pump power sensor
     description: >-
