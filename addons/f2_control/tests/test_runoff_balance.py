@@ -144,6 +144,18 @@ def test_a_pump_that_did_not_stop_is_not_a_pit():
     assert rb.closure_volume(st) == pytest.approx(20.0)  # the stuck day gives no volume
 
 
+def test_a_short_dropout_keeps_the_run_whole_and_a_long_one_ends_it():
+    def runs(*rows):
+        return rb.spans(rb.bridge(list(rows)), lambda w: w is not None and w > 20, 9000.0)
+
+    assert runs((400.0, 0.0), (None, 60.0), (None, 90.0), (400.0, 150.0), (0.0, 180.0)) == [[0.0, 180.0]]
+    # On, unavailable for 58 min, then off: two minutes were seen, not an hour's run.
+    assert runs((400.0, 0.0), (None, 120.0), (0.0, 3600.0)) == [[0.0, 120.0]]
+    assert runs((400.0, 0.0), (None, 120.0), (400.0, 3600.0), (0.0, 3700.0)) == [[0.0, 120.0], [3600.0, 3700.0]]
+    assert runs((400.0, 0.0), (None, 120.0)) == [[0.0, 120.0]]  # still unavailable
+    assert runs((400.0, 0.0), (0.0, None), (0.0, 90.0)) == [[0.0, 90.0]]  # a row with no time says nothing
+
+
 def test_a_run_that_turns_out_stuck_after_its_day_closed_marks_that_day():
     st = rb.fresh()
     end = T0 + 86400

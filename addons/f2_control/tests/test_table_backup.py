@@ -196,6 +196,7 @@ def test_a_sump_pump_that_does_not_stop_is_said_until_it_stops(rig, monkeypatch)
     # Unavailable between two runs: nothing says the pump stayed on, so the 30 min start again.
     assert said([("405", at(180)), ("unavailable", at(178)), ("405", at(1))], "405") is False
     assert said([("405", at(180)), ("unavailable", at(178)), ("405", at(31))], "405") is True
+    assert said([("0", at(180)), ("405", at(40)), ("unavailable", at(10)), ("405", at(8))], "405") is True  # a blip
 
 
 def test_a_short_silent_time_still_sees_a_pump_that_does_not_stop(rig, monkeypatch):  # noqa: F811

@@ -29,6 +29,7 @@ KEEP_DAYS = 14
 KEEP_S = KEEP_DAYS * 86400
 MAX_GAP_H = 6.0  # an interval longer than this is a missed cycle or a stopped pump, not one pit
 MAX_RUN_S = 1800.0  # a run longer than this is a pump that does not stop (CS-320), not one pit
+MAX_DROPOUT_S = 300.0  # a plug unavailable for no longer than this did not end the run it was in
 MIN_INTERVALS = 24  # intervals before a fit is reported
 MIN_CLOSURE_DAYS = 3  # complete grow-days before the closure calibrates the pit volume
 CLOSURE_ALERT_PCT = 30.0  # a grow-day whose sump litres miss fed minus the substrate change by more: CS-314
@@ -99,6 +100,19 @@ def spans(rows, on, end_s):
     if start is not None:
         out.append([start, end_s])
     return out
+
+
+def bridge(rows):
+    """History rows [(value, changed_epoch)], a value None while the plug was unavailable, without the dropouts of up
+    to MAX_DROPOUT_S. A longer one stays and ends the run: nobody knows what the pump did then."""
+    out, back = [], None  # back: when the next reading came
+    for value, t in reversed(rows):
+        if value is None and t is not None and back is not None and back - t <= MAX_DROPOUT_S:
+            continue
+        if value is not None and t is not None:
+            back = t
+        out.append((value, t))
+    return out[::-1]
 
 
 def merge(old, new):

@@ -433,8 +433,8 @@ class MonitorsAlertsMixin:
             return
         run_w = self._num(f"number.crop_steering_{room.prefix}sump_power_threshold_w", _C.SUMP_RUN_W)
         now_s = utc.timestamp()
-        runs = runoff_balance.spans(  # the plug unavailable ends a run: nothing says the pump stayed on
-            [(w, _epoch(t)) for w, t in rows], lambda w: w is not None and w > run_w, now_s)
+        runs = runoff_balance.spans(runoff_balance.bridge([(w, _epoch(t)) for w, t in rows]),
+                                    lambda w: w is not None and w > run_w, now_s)
         self._sump_stuck_on(room, entity, runs, run_w, now_s)
         if hours > self.sump_silent_h:
             ran = any(end > now_s - self.sump_silent_h * 3600 for _start, end in runs)
@@ -510,10 +510,11 @@ class MonitorsAlertsMixin:
             since = _C.datetime.fromtimestamp(since_s, timezone.utc)
             run_w = self._num(f"number.crop_steering_{room.prefix}sump_power_threshold_w", _C.SUMP_RUN_W)
             hvac_w = self._num(f"number.crop_steering_{room.prefix}hvac_run_power_w", _C.HVAC_RUN_W)
-            rows = self._device_history(entity, "power", since)
+            rows = self._device_history(entity, "power", since, gaps=True)
             if rows is not None:
                 st["runs"] = runoff_balance.merge(st["runs"], runoff_balance.spans(
-                    [(w, _epoch(t)) for w, t in rows], lambda w: w > run_w, now_s))
+                    runoff_balance.bridge([(w, _epoch(t)) for w, t in rows]),
+                    lambda w: w is not None and w > run_w, now_s))
             for unit in units:
                 st["on"][unit] = runoff_balance.merge(st["on"].get(unit, []),
                                                       self._unit_spans(unit, since, hvac_w, now_s))
