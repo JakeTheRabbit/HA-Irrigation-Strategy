@@ -28,6 +28,7 @@ import math
 KEEP_DAYS = 14
 KEEP_S = KEEP_DAYS * 86400
 MAX_GAP_H = 6.0  # an interval longer than this is a missed cycle or a stopped pump, not one pit
+MAX_RUN_S = 1800.0  # a run longer than this is a pump that does not stop (CS-320), not one pit
 MIN_INTERVALS = 24  # intervals before a fit is reported
 MIN_CLOSURE_DAYS = 3  # complete grow-days before the closure calibrates the pit volume
 CLOSURE_ALERT_PCT = 30.0  # a grow-day whose sump litres miss fed minus the substrate change by more: CS-314
@@ -50,15 +51,20 @@ def load(saved):
     out = fresh()
     if not isinstance(saved, dict):
         return out
-    out["runs"] = [list(x) for x in saved.get("runs") or [] if _pair(x)][-MAX_ITEMS:]
+    out["runs"] = merge([], [x for x in saved.get("runs") or [] if _pair(x)])[-MAX_ITEMS:]
     out["shots"] = [list(x) for x in saved.get("shots") or [] if _pair(x)][-MAX_ITEMS:]
     on = saved.get("on")
     if isinstance(on, dict):
-        out["on"] = {str(k): [list(x) for x in v if _pair(x)][-MAX_ITEMS:] for k, v in on.items() if isinstance(v, list)}
+        out["on"] = {str(k): merge([], [x for x in v if _pair(x)])[-MAX_ITEMS:]
+                     for k, v in on.items() if isinstance(v, list)}
     cursor = saved.get("cursor")
     out["cursor"] = cursor if isinstance(cursor, (int, float)) and not isinstance(cursor, bool) else None
     out["days"] = [dict(d) for d in saved.get("days") or [] if isinstance(d, dict) and isinstance(d.get("date"), str)
                    ][-KEEP_DAYS:]
+    for d in out["days"]:  # an older file counted a run once for each read that saw it on
+        if out["runs"] and _pair([d.get("start"), d.get("end")]) and out["runs"][0][0] <= d["start"]:
+            d["runs"] = runs_between(out, d["start"], d["end"])
+            d["stuck"] = stuck_between(out, d["start"], d["end"])
     day = saved.get("day")
     if isinstance(day, dict) and isinstance(day.get("date"), str):
         out["day"] = dict(day)
@@ -96,11 +102,15 @@ def spans(rows, on, end_s):
 
 
 def merge(old, new):
-    """Spans from a new read added to those kept: one whose start is already kept replaces it (it ran on)."""
-    kept = {round(s[0]): s for s in old}
-    for s in new:
-        kept[round(s[0])] = s
-    return [kept[k] for k in sorted(kept)]
+    """Spans from a new read added to those kept, those that overlap joined into one. A read starts at its own `since`,
+    so a run still on then comes back with a later start than the one kept: it is the same run."""
+    out = []
+    for start, end in sorted([*old, *new]):
+        if out and start <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], end)
+        else:
+            out.append([start, end])
+    return out
 
 
 def add_shot(st, t_s, litres):
@@ -114,17 +124,17 @@ def _on_seconds(sp, a, b):
 
 
 def intervals(st, units, delay_s):
-    """One row per interval between two consecutive pump runs (start to start), no longer than MAX_GAP_H."""
+    """One row per interval between two consecutive pump runs (start to start), no longer than MAX_GAP_H. An interval
+    next to a run longer than MAX_RUN_S is left out: that run did not empty one pit."""
     rows = []
-    starts = [r[0] for r in st["runs"]]
     shots = sorted(st["shots"])
     times = [t + delay_s for t, _litres in shots]
     cum = [0.0]
     for _t, litres in shots:
         cum.append(cum[-1] + litres)
-    for a, b in zip(starts, starts[1:]):
+    for (a, a_end), (b, b_end) in zip(st["runs"], st["runs"][1:]):
         dt = b - a
-        if dt <= 0 or dt > MAX_GAP_H * 3600:
+        if dt <= 0 or dt > MAX_GAP_H * 3600 or max(a_end - a, b_end - b) > MAX_RUN_S:
             continue
         fed = cum[bisect.bisect_right(times, b)] - cum[bisect.bisect_right(times, a)]
         rows.append({"a": a, "b": b, "h": dt / 3600.0,
@@ -253,6 +263,11 @@ def runs_between(st, a, b):
     return sum(1 for s, _e in st["runs"] if a <= s < b)
 
 
+def stuck_between(st, a, b):
+    """Whether a run longer than MAX_RUN_S touches a to b: its runs then say nothing of the litres."""
+    return any(e - s > MAX_RUN_S and s < b and e > a for s, e in st["runs"])
+
+
 def fed_between(st, a, b):
     return sum(litres for t, litres in st["shots"] if a <= t < b)
 
@@ -265,7 +280,7 @@ def day_tick(st, day, start_s, substrate_l):
         end = start_s
         closed = {"date": cur["date"], "start": cur["start"], "end": end,
                   "runs": runs_between(st, cur["start"], end), "fed_l": fed_between(st, cur["start"], end),
-                  "substrate_start_l": cur.get("substrate_l"), "substrate_end_l": substrate_l}
+                  "stuck": stuck_between(st, cur["start"], end), "substrate_start_l": cur.get("substrate_l"), "substrate_end_l": substrate_l}
         s0 = closed["substrate_start_l"]
         closed["delta_substrate_l"] = (substrate_l - s0) if s0 is not None and substrate_l is not None else None
         st["days"] = ([d for d in st["days"] if d["date"] != closed["date"]] + [closed])[-KEEP_DAYS:]
@@ -282,9 +297,9 @@ def balance_litres(d):
 
 def closure_volume(st):
     """The pit volume the sealed-room closure gives: the median of (fed - substrate change) / runs over complete
-    days, or None with fewer than MIN_CLOSURE_DAYS."""
+    days without a stuck pump, or None with fewer than MIN_CLOSURE_DAYS."""
     vals = sorted(balance_litres(d) / d["runs"] for d in st["days"]
-                  if d.get("runs") and balance_litres(d) is not None and balance_litres(d) > 0)
+                  if d.get("runs") and not d.get("stuck") and balance_litres(d) is not None and balance_litres(d) > 0)
     if len(vals) < MIN_CLOSURE_DAYS:
         return None
     mid = len(vals) // 2
@@ -293,7 +308,7 @@ def closure_volume(st):
 
 def closure_error_pct(d, volume):
     want = balance_litres(d)
-    if not volume or want is None or want <= 0:
+    if not volume or want is None or want <= 0 or d.get("stuck"):
         return None
     return (d["runs"] * volume - want) / want * 100.0
 
