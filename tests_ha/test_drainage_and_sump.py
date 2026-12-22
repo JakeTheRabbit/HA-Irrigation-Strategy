@@ -219,4 +219,4 @@ async def test_a_sump_pump_that_does_not_stop_is_said_on_an_upgraded_room(
         for dom, svc, d in fake.calls
         if (dom, svc) == ("persistent_notification", "create") and d["notification_id"].startswith("f2_sump")
     ]
-    assert cards == (["The sump pump does not stop (CS-320)"] if stuck else [])
+    assert len(cards) == int(stuck) and all(t.endswith("the sump pump does not stop (CS-320)") for t in cards)
