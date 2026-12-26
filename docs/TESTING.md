@@ -172,7 +172,8 @@ that still installed there, and CI tested Home Assistant 2026.2.3 while producti
 Moving a leg:
 
 - **Production.** Pin the plugin release whose `homeassistant==` requirement is the new version (its
-  PyPI page lists it) in `requirements-test-ha.txt`, and set the leg's `homeassistant` to match
+  PyPI page lists it) in `requirements-test-ha.txt`, with the `habluetooth` version that Home
+  Assistant's own `package_constraints.txt` pins, and set the leg's `homeassistant` to match
   (and `python`, if the new Home Assistant needs a newer one). Keep that leg's name exactly as it
   is: branch protection looks for it by name.
 - **Oldest supported.** That version is a promise to users, and HACS reads the one in `hacs.json`

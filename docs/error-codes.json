@@ -760,6 +760,29 @@
       ]
     },
     {
+      "code": "CS-320",
+      "title": "Sump pump does not stop",
+      "source": "notification",
+      "severity": "warning",
+      "meaning": "The power reading of the sump pump (sump_power_sensor) has been above the Sump Pump Run Threshold for 30 min without a stop. A normal run takes a few minutes. The pump cannot empty the sump, or its float does not switch it off.",
+      "watering": "The alert does not change the water. The controller does not switch the pump off. The runoff estimate shows unresolvable for that grow-day, and the day is not used to calculate the litres per run. The alert clears when the pump stops.",
+      "causes": [
+        "The float switch of the sump is stuck or caught.",
+        "The pump runs but moves no water: it is blocked, or air is in it.",
+        "The outlet hose of the pump is blocked, or the water flows back into the sump.",
+        "More water flows into the sump than the pump can remove, for example from a valve that is stuck open."
+      ],
+      "fixes": [
+        "WARNING: Isolate the electrical power to the sump pump before you touch it. Water near mains power can cause an electric shock.",
+        "CAUTION: Do not let the pump run dry. It can burn out, and then the runoff flows back into the tables.",
+        "Check the water level in the sump.",
+        "If the sump is empty, release the float switch and make sure that the pump stops.",
+        "If the sump is full, clean the pump and its outlet hose.",
+        "Look for a zone valve or a fill valve that is stuck open.",
+        "Make sure that the power plug is on again when you finish."
+      ]
+    },
+    {
       "code": "CS-401",
       "title": "Setting outside controller range",
       "source": "notification",

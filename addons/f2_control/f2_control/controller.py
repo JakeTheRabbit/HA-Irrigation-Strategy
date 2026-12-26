@@ -910,6 +910,9 @@ VMAX_SERIES_MAX = 40
 # Pump Run Threshold, or SUMP_RUN_W where the integration has no such setting (compared in W, whatever unit the
 # plug reports: _device_history).
 SUMP_SILENT_H, SUMP_CHECK_MIN, SUMP_RUN_W = 3.0, 5.0, 20.0
+# CS-320: the same pump on for this long without a stop. A normal run on that room takes 2 to 4 minutes; in December
+# 2026 its pump stayed on for two weeks and nothing said so, as CS-311 only asks whether it ran.
+SUMP_STUCK_MIN = 30.0
 # CS-317: the pump (option pump_power_sensor) draws more than the room's Pump Dead-Head Power with every zone
 # valve of the room reading off for this long, outside a shot, a hold or a batch. It only tells.
 DEADHEAD_S, DEADHEAD_W = 60.0, 20.0
@@ -1452,11 +1455,12 @@ class Controller(
             }[taken])
         return value, taken
 
-    def _device_history(self, entity, quantity, since):
+    def _device_history(self, entity, quantity, since, gaps=False):
         """Every reading `entity` has had since `since`, through the device-unit table, as [(value, last_changed)],
         or None when there is no evidence: Home Assistant can't say, or a reading had to be set aside for its
         unit. History rows carry no unit (ha_history asks for none), so each is read in the unit the entity
-        reports now, or last reported this run while it is unavailable."""
+        reports now, or last reported this run while it is unavailable. `gaps`: a state that is no number (the
+        device was unavailable) is kept as (None, last_changed) instead of left out."""
         rows = ha_history(entity, since)
         if rows is None:
             return None
@@ -1466,6 +1470,8 @@ class Controller(
             try:
                 number = float(state)
             except (TypeError, ValueError):
+                if gaps:
+                    out.append((None, changed))
                 continue
             value = self._canonical(entity, quantity, number, unit)[0]
             if value is None:
@@ -3652,7 +3658,7 @@ class Controller(
             self._watch_idle(room, now, lights_on, pub)
         except Exception as e:
             log("idle watch error", room.slug, e)
-        try:  # CS-311 only ever tells, too
+        try:  # CS-311 and CS-320 only ever tell, too
             self._watch_sump(room, now)
         except Exception as e:
             log("sump watch error", room.slug, e)

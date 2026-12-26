@@ -197,3 +197,26 @@ async def test_the_sump_pump_runs_above_the_rooms_threshold(
         if (dom, svc) == ("persistent_notification", "create") and d["notification_id"].startswith("f2_sump")
     ]
     assert bool(cards) is stopped
+
+
+@pytest.mark.parametrize("name", [UPSTREAM_2_25_1, JEV_3_11_1])
+@pytest.mark.parametrize("minutes,now_w,stuck", [(4, "405", False), (45, "405", True), (45, "0", False)])
+async def test_a_sump_pump_that_does_not_stop_is_said_on_an_upgraded_room(
+    hass, controller_for, monkeypatch, name, minutes, now_w, stuck
+):
+    seed = fixture(name)
+    await _upgrade(hass, name, registry_ids=seed.get("registry"))
+    hass.states.async_set(SUMP, now_w, {"unit_of_measurement": "W"})
+    c, fake, _clock = controller_for({**(seed.get("addon_options") or {}), "sump_power_sensor": SUMP})
+    now = controller.datetime.now(controller.timezone.utc)
+    rows = [("0", (now - timedelta(hours=3)).isoformat()), ("405", (now - timedelta(minutes=minutes)).isoformat())]
+    if now_w == "0":
+        rows.append(("0", now.isoformat()))
+    monkeypatch.setattr(controller, "ha_history", lambda entity, since, timeout=12: rows)
+    c._watch_sump(c.rooms[0], datetime.now())
+    cards = [
+        d["title"]
+        for dom, svc, d in fake.calls
+        if (dom, svc) == ("persistent_notification", "create") and d["notification_id"].startswith("f2_sump")
+    ]
+    assert len(cards) == int(stuck) and all(t.endswith("the sump pump does not stop (CS-320)") for t in cards)

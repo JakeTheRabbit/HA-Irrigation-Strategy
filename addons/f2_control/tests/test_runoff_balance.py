@@ -106,6 +106,69 @@ def test_spans_and_merges_from_history():
     assert rb.merge([[20.0, 80.0], [100.0, 150.0]], [[100.0, 200.0]]) == [[20.0, 80.0], [100.0, 200.0]]
 
 
+def test_a_run_seen_by_many_reads_is_one_run():
+    """Each read starts 10 min before the last one ended, so a pump that is on comes back with a new start each time.
+    A 24 h run was counted 143 times."""
+    kept = []
+    for i in range(1, 144):
+        now = T0 + i * 600
+        kept = rb.merge(kept, [[max(T0, now - 1200), now]])
+    assert kept == [[T0, T0 + 143 * 600]]
+    assert rb.merge([[0.0, 100.0]], [[50.0, 90.0], [200.0, 260.0]]) == [[0.0, 100.0], [200.0, 260.0]]
+
+
+def test_a_saved_file_with_runs_counted_twice_is_put_right_on_load():
+    runs = [[T0 + 50, T0 + 60], [T0 + 1000, T0 + 1200], [T0 + 1100, T0 + 1180], [T0 + 5000, T0 + 5100]]
+    day = {"date": "2026-10-01", "start": T0 + 100, "end": T0 + 86400, "runs": 3, "fed_l": 40.0}
+    before = {"date": "2026-09-30", "start": T0 - 86400, "end": T0 + 100, "runs": 9, "fed_l": 40.0}
+    st = rb.load({"runs": runs, "on": {"a": [[0, 600], [300, 900]]}, "days": [before, day]})
+    assert len(st["runs"]) == 3 and st["on"] == {"a": [[0, 900]]}
+    assert st["days"][1]["runs"] == 2 and st["days"][1]["stuck"] is False
+    assert st["days"][0]["runs"] == 9  # its runs are no longer all kept: left as it was
+
+
+def test_a_pump_that_did_not_stop_is_not_a_pit():
+    st = _simulate()
+    clean = len(rb.intervals(st, [], 0))
+    st["runs"][50][1] = st["runs"][50][0] + rb.MAX_RUN_S + 1
+    st["runs"] = rb.merge([], st["runs"])
+    assert len(rb.intervals(st, [], 0)) < clean
+    assert all(b - a <= rb.MAX_GAP_H * 3600 for a, b in ((r["a"], r["b"]) for r in rb.intervals(st, [], 0)))
+    st = rb.fresh()
+    st["runs"] = [[T0 + 3600, T0 + 3600 + 7200]]
+    rb.day_tick(st, "2026-10-01", T0, 50.0)
+    rb.add_shot(st, T0 + 100, 30.0)
+    closed = rb.day_tick(st, "2026-10-02", T0 + 86400, 50.0)
+    assert closed["stuck"] is True and rb.closure_error_pct(closed, 10.0) is None
+    st["days"] = [{"date": str(i), "runs": 10, "fed_l": 200.0, "delta_substrate_l": 0.0} for i in range(3)] + [closed]
+    assert rb.closure_volume(st) == pytest.approx(20.0)  # the stuck day gives no volume
+
+
+def test_a_short_dropout_keeps_the_run_whole_and_a_long_one_ends_it():
+    def runs(*rows):
+        return rb.spans(rb.bridge(list(rows)), lambda w: w is not None and w > 20, 9000.0)
+
+    assert runs((400.0, 0.0), (None, 60.0), (None, 90.0), (400.0, 150.0), (0.0, 180.0)) == [[0.0, 180.0]]
+    # On, unavailable for 58 min, then off: two minutes were seen, not an hour's run.
+    assert runs((400.0, 0.0), (None, 120.0), (0.0, 3600.0)) == [[0.0, 120.0]]
+    assert runs((400.0, 0.0), (None, 120.0), (400.0, 3600.0), (0.0, 3700.0)) == [[0.0, 120.0], [3600.0, 3700.0]]
+    assert runs((400.0, 0.0), (None, 120.0)) == [[0.0, 120.0]]  # still unavailable
+    assert runs((400.0, 0.0), (0.0, None), (0.0, 90.0)) == [[0.0, 90.0]]  # a row with no time says nothing
+
+
+def test_a_run_that_turns_out_stuck_after_its_day_closed_marks_that_day():
+    st = rb.fresh()
+    end = T0 + 86400
+    rb.day_tick(st, "2026-10-01", T0, 50.0)
+    st["runs"] = [[end - 1200, end]]  # on for 20 min at lights-on
+    assert rb.day_tick(st, "2026-10-02", end, 50.0)["stuck"] is False
+    st["runs"] = rb.merge(st["runs"], [[end - 600, end + 1200]])
+    assert rb.day_tick(st, "2026-10-02", end, 50.0) is None and st["days"][0]["stuck"] is True
+    st["runs"] = []  # no longer kept: the day stays marked
+    rb.day_tick(st, "2026-10-02", end, 50.0)
+    assert st["days"][0]["stuck"] is True
+
+
 def test_an_old_or_damaged_record_loads_fresh():
     assert rb.load(None) == rb.fresh()
     assert rb.load({"runs": "x", "on": {"a": [[1, 2], "bad"]}, "cursor": True})["on"] == {"a": [[1, 2]]}

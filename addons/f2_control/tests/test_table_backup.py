@@ -165,6 +165,60 @@ def test_a_sump_pump_that_has_stood_still_for_three_hours_is_critical(rig, monke
     assert len(sump_cards(fake)) == 1 and "sump_default" not in c._alerted
 
 
+def test_a_sump_pump_that_does_not_stop_is_said_until_it_stops(rig, monkeypatch):  # noqa: F811
+    c, fake, room = rig
+    c.sump_sensors = {"*": SUMP}
+    now = Clock.instant = Clock(2026, 9, 23, 14, 0)
+    utc = Clock.now(controller.timezone.utc)
+
+    def at(minutes):
+        return (utc - timedelta(minutes=minutes)).isoformat()
+
+    def said(rows, state):
+        fake.set_state(SUMP, state, {"unit_of_measurement": "W"})
+        sump_history(monkeypatch, [rows])
+        room._sump_checked = None
+        c._watch_sump(room, now)
+        assert "sump_default" not in c._alerted  # it ran, so never CS-311
+        return "sump_on_default" in c._alerted
+
+    assert said([("0", at(180)), ("405", at(4))], "405") is False  # a normal run
+    assert said([("0", at(180)), ("405", at(29))], "405") is False
+    assert said([("405", at(180)), ("0", at(60)), ("405", at(2))], "405") is False  # it stopped in between
+    assert said([("0", at(180)), ("405", at(31)), ("398", at(10))], "398") is True
+    [card] = [d for dom, svc, d in fake.calls if svc == "create" and d["notification_id"] == "f2_sump_on_default"]
+    assert card["title"] == "The sump pump does not stop (CS-320)" and "at least 31 min" in card["message"]
+    assert said([("405", at(180)), ("unavailable", at(5))], "unavailable") is True  # no evidence: the card stays
+    assert said([("405", at(180)), ("0", at(1))], "0") is False
+    assert ("persistent_notification", "dismiss", "f2_sump_on_default") in [
+        (dom, svc, d.get("notification_id")) for dom, svc, d in fake.calls]
+    assert said([("0", at(180)), ("405", at(100))], "unavailable") is False  # the plug dropped out during a run
+    # Unavailable between two runs: nothing says the pump stayed on, so the 30 min start again.
+    assert said([("405", at(180)), ("unavailable", at(178)), ("405", at(1))], "405") is False
+    assert said([("405", at(180)), ("unavailable", at(178)), ("405", at(31))], "405") is True
+    assert said([("0", at(180)), ("405", at(40)), ("unavailable", at(10)), ("405", at(8))], "405") is True  # a blip
+
+
+def test_a_short_silent_time_still_sees_a_pump_that_does_not_stop(rig, monkeypatch):  # noqa: F811
+    c, fake, room = rig
+    c.sump_sensors, c.sump_silent_h = {"*": SUMP}, 0.25
+    now = Clock.instant = Clock(2026, 9, 23, 14, 0)
+    utc = Clock.now(controller.timezone.utc)
+
+    def cards_for(rows, state):
+        fake.set_state(SUMP, state, {"unit_of_measurement": "W"})
+        asked = sump_history(monkeypatch, [[(w, (utc - timedelta(minutes=m)).isoformat()) for w, m in rows]])
+        room._sump_checked = None
+        c._alerted.clear()
+        c._watch_sump(room, now)
+        assert asked == [(SUMP, utc - timedelta(hours=1))]
+        return sorted(k for k in c._alerted if k.startswith("sump"))
+
+    assert cards_for([("405", 60)], "405") == ["sump_on_default"]
+    assert cards_for([("405", 60), ("0", 20)], "0") == ["sump_default"]  # its last run ended before the 15 min
+    assert cards_for([("0", 60), ("405", 14), ("0", 12)], "0") == []
+
+
 def test_no_evidence_says_nothing_and_an_unset_sensor_is_never_read(rig, monkeypatch):  # noqa: F811
     c, fake, room = rig
     asked = sump_history(monkeypatch, [None])
