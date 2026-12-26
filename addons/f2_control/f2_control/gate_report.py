@@ -74,7 +74,7 @@ def report(c, room, zone, reason=None):
               "manual override" if c._on(f"switch.crop_steering_{room.prefix}zone_{zone}_manual_override", False)
               else None))
     held = None
-    for f in c.hold_entities:
+    for f in c.holds_for(room):
         state = m.ha_get(f)[0]
         if state is None and m.ha_get_status(f)[0] == 404:
             held = m.hold_missing(f)
@@ -85,7 +85,7 @@ def report(c, room, zone, reason=None):
         if held:
             break
     add(_gate("external_holds", "No external hold", held,
-              "" if c.hold_entities else "none configured"))
+              "" if c.holds_for(room) else "none configured"))
     add(_gate("waste", "Waste valve policy satisfied", _waste(room, m),
               "" if getattr(room, "waste", "") else "no waste valve mapped"))
     add(_gate("settings", "Settings loaded", c._settings_hold(room, zone)))

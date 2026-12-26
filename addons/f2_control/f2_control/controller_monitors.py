@@ -862,7 +862,7 @@ class MonitorsAlertsMixin:
                      else "on" if str(v).lower() in _C.ON_STATES else "off")
             name = (attrs or {}).get("friendly_name") or entity.split(".")[-1].replace("_", " ")
             return {"name": str(name)[:60], "state": state}
-        holds = [h for h in map(read, self.hold_entities[:10]) if h["state"] != "off"]
+        holds = [h for h in map(read, self.holds_for(room)[:10]) if h["state"] != "off"]
         zones = {z: {"block": str(d["block"])[:160] if d.get("block") else None,
                      "decision": str(d.get("reason") or "")[:120]}
                  for z, d in sorted((pub or {}).items())}
@@ -1176,7 +1176,7 @@ class MonitorsAlertsMixin:
         key = f"deadhead_{room.slug}"
         busy = (getattr(room, "shot_inflight", None) or self._dosing_hold(room)
                 or (self.dosing is not None and self.dosing.running())
-                or any(self._on(f, False) for f in self.hold_entities))
+                or any(self._on(f, False) for f in self.holds_for(room)))
         watts = self._device(entity, "power")[0]
         limit = self._num(f"number.crop_steering_{room.prefix}pump_deadhead_watts", _C.DEADHEAD_W)
         shut = all(_C.hw_get(v)[0] == "off" for v in room.hw.get("valves", {}).values())
@@ -1407,11 +1407,11 @@ class MonitorsAlertsMixin:
 
     def _check_holds(self):
         """Name every hold (hold_entities) that Home Assistant answers it does not have (404), from the start,
-        before anything is watered and whatever the kill switches say: each one holds every shot of every room
+        before anything is watered and whatever the kill switches say: each one holds every shot of the rooms it holds (holds_for)
         (_blocked). One CS-210 card names them all. run() calls this at start and then each loop until every
         hold answered and exists, and the card is down (one a previous run left goes too); never with no hold
         set up."""
-        answers = {entity: _C.ha_get_status(entity)[0] for entity in self.hold_entities}
+        answers = {entity: _C.ha_get_status(entity)[0] for entity in self.hold_ids()}
         missing = [entity for entity, status in answers.items() if status == 404]
         if missing:
             one = len(missing) == 1
@@ -1420,7 +1420,7 @@ class MonitorsAlertsMixin:
                 "CS-210",
                 f"{'hold entity' if one else f'{len(missing)} hold entities'} not in Home Assistant, no shots",
                 f"The app's hold entities option names {'an entity' if one else 'entities'} that Home Assistant "
-                f"does not have. A hold that does not exist stops every shot in every room, as a hold that is on "
+                f"does not have. A hold that does not exist stops every shot in the rooms it holds, as a hold that is on "
                 f"does. For {'it' if one else 'each one'}: remove it from the app's hold entities, or create it "
                 "in Home Assistant. This card goes once each one exists. If you remove them from the option "
                 "instead, dismiss this card."

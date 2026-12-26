@@ -964,7 +964,8 @@ class Controller(
         self.instance_name = o.get("instance_name", "Crop Steering")
         # External operator holds (tank dosing / manual fill / flush). Facility-specific, so
         # they are an OPTION with an empty default — an install without them never holds on
-        # them. Configure your own input_boolean/switch ids to enable.
+        # them. Configure your own input_boolean/switch ids to enable; `room=entity` holds one room
+        # and the rooms on its pump or mainline (holds_for).
         self.hold_entities = [e for e in (o.get("hold_entities") or []) if e]
         self._holds_card = None  # CS-210's card (_check_holds): True up, False down, None maybe (a previous run's)
         self.feed_grace_min = float(o.get("feed_grace_min", 30))
