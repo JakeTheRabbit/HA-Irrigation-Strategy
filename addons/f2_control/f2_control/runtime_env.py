@@ -526,7 +526,7 @@ OPTION_TYPES = {
     "hardware": "dict",
 }
 SECRET_KEYS = frozenset(k for k, t in OPTION_TYPES.items() if t.rstrip("?") == "password")
-ENTITY_ID = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
+HOLD_ENTRY = re.compile(r"^(?:[a-z0-9_]+ *= *)?[a-z0-9_]+\.[a-z0-9_]+$")
 _TRUE, _FALSE = ("true", "1", "yes", "on"), ("false", "0", "no", "off")
 _JSON_TYPE = {bool: "true or false", int: "a number", float: "a number", str: "a string", list: "a list",
               dict: "an object", type(None): "null"}
@@ -562,7 +562,8 @@ def _expected(kind):
 
 
 def _not_entity_ids(items):
-    bad = [i for i in items if i and not ENTITY_ID.match(i)]
+    """Why an entry is neither an entity id nor `room=entity id` (hold_entities, Actuators._hold_split), or None."""
+    bad = [i for i in items if i and not HOLD_ENTRY.match(i)]
     return f"{bad[0]!r} is not an entity id" if bad else None
 
 
