@@ -1296,7 +1296,7 @@ function Legend({
         <>
           <i className="key-fc" aria-hidden="true" />
           <i className="key-runoff" data-steering={kind} aria-hidden="true" />
-          FC · runoff
+          Field capacity · runoff band
         </>,
       ),
     ],

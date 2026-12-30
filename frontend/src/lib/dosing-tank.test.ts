@@ -45,6 +45,10 @@ describe("Equipment › Feed & dosing: the mix check in place", () => {
     expect(plumbing).toContain('data-mode="hold-to-confirm"');
     expect(plumbing).toContain("Top up and re-check");
     expect(plumbing).toContain("Feed EC probe calibrated 9 days ago");
+    // What the failure costs is said once, in the summary at the top, not again in the card.
+    expect(html.split("Automatic batches blocked until a batch made by hand passes").length).toBe(2);
+    expect(plumbing).not.toContain("The shots continue");
+    expect(plumbing).toContain("is held.");
     expect(plumbing).toContain('href="#/equipment/feed-calibration"');
     // No way to release a held feed: no service does it.
     expect(html).not.toContain("Use once anyway");

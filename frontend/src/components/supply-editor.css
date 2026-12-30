@@ -214,9 +214,9 @@
 /* The share bars' 100% line, said once beside the note. */
 .supply-share-key {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  white-space: nowrap;
 }
 .supply-share-key > i {
   width: 2px;

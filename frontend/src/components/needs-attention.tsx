@@ -28,7 +28,8 @@ export function NeedsAttention({
     faults ? `${faults} ${faults === 1 ? "fault" : "faults"}` : null,
     warnings ? `${warnings} ${warnings === 1 ? "warning" : "warnings"}` : null,
   ].filter(Boolean);
-  const alertText = alerts ? `${alerts} open ${alerts === 1 ? "alert" : "alerts"}` : "No open alerts";
+  // Named as the inbox: beside "1 fault · 4 warnings", a bare "No open alerts" read as a contradiction.
+  const alertText = `Alert inbox: ${alerts ? `${alerts} open` : "none open"}`;
   const shown = all ? items : items.slice(0, 1);
   const more = items.length > 1;
   const Icon = faults ? CircleAlert : TriangleAlert;

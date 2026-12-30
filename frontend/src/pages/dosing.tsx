@@ -592,9 +592,9 @@ export function MixCheckCard({
               : "The controller could not judge the tank.",
         ]
           .filter(Boolean)
-          .join(" ")}{" "}
-        The shots continue. The controller refuses a batch an automation asks for until a batch made
-        by hand passes this check.
+          .join(" ")}
+        {/* What the failure costs (batches blocked, shots continue) is said once, in the summary at
+            the top of the page, which shows whenever this card does. */}
       </p>
       <HoldButton
         mode="hold-to-confirm"

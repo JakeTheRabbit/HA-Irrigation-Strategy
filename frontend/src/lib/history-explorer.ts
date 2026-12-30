@@ -939,7 +939,8 @@ export interface ExplorerSeries {
   kind: SensorKind;
 }
 /** Zones keep one colour on every chart; Feed, Tank and the room have their own. */
-const GROUP_COLORS: Record<string, string> = { feed: "#3a9aa5", tank: "#3f7fbf", room: "#c0763a" };
+// Feed and tank stay clear of the zone colours (Zone 1 blue, Zone 3 teal) they used to echo; the tank is a neutral slate.
+const GROUP_COLORS: Record<string, string> = { feed: "#6b8e23", tank: "#64748b", room: "#c0763a" };
 const OTHER: Record<string, { group: "feed" | "tank" | "room"; chip: string }> = {
   "Feed EC": { group: "feed", chip: "EC" },
   "Feed pH": { group: "feed", chip: "pH" },
