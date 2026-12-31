@@ -349,7 +349,7 @@ class ActuatorShotMixin:
                 if line_in_use:
                     return close, order[i:], [], "another valve on this line is open"
             if ent == rec.get("pump"):
-                hold = self._hold_on(part)
+                hold = self._hold_on(room, part)
                 if hold is None:
                     return close, [], order[i:], ""
                 if hold:
@@ -357,13 +357,51 @@ class ActuatorShotMixin:
             close.append(ent)
         return close, [], [], ""
 
-    def _hold_on(self, deadline=None):
-        """A hold (hold_entities) is on. Inside the stop's `deadline` (a _Stop), None when one was not read
-        in time or not answered and none read is on: it may be on."""
+    @staticmethod
+    def _hold_split(entry):
+        """(room slug, entity) of one hold_entities entry: `room=entity` holds that room, a bare entity every
+        room ("*")."""
+        name, sep, entity = str(entry).strip().partition("=")
+        return (name.strip(), entity.strip()) if sep else ("*", name)
+
+    def hold_ids(self):
+        """Every hold entity, without its room: what Home Assistant is asked whether it has (_check_holds)."""
+        out = []
+        for entry in self.hold_entities:
+            entity = self._hold_split(entry)[1]
+            if entity and entity not in out:
+                out.append(entity)
+        return out
+
+    def holds_for(self, room):
+        """The holds (hold_entities) that stop this room's shots: one set for every room, one set for this room,
+        and one set for a room that shares this room's pump or mainline (one feed path stops together). One that
+        names a room this controller does not have holds every room, so a typo in a room's name stops shots
+        rather than letting them through."""
+        hw = getattr(room, "hw", None) or {}
+        line = {hw.get("pump"), hw.get("mainline")} - {None, ""}
+        rooms = list(getattr(self, "rooms", None) or [])
+        known = {getattr(r, "slug", None) for r in rooms}
+        mine = {getattr(room, "slug", None)}
+        for r in rooms:
+            other = getattr(r, "hw", None) or {}
+            if line & ({other.get("pump"), other.get("mainline")} - {None, ""}):
+                mine.add(getattr(r, "slug", None))
+        out = []
+        for entry in self.hold_entities:
+            slug, entity = self._hold_split(entry)
+            if entity and (slug == "*" or slug in mine or slug not in known) and entity not in out:
+                out.append(entity)
+        return out
+
+    def _hold_on(self, room, deadline=None):
+        """A hold of this room (holds_for) is on. Inside the stop's `deadline` (a _Stop), None when one was not
+        read in time or not answered and none read is on: it may be on."""
+        holds = self.holds_for(room)
         if deadline is None:
-            return any(self._on(f, False) for f in self.hold_entities)
+            return any(self._on(f, False) for f in holds)
         unread = False
-        for entity in self.hold_entities:
+        for entity in holds:
             v = _C._read(entity, deadline)[0]
             if v is None:
                 unread = True
@@ -495,7 +533,7 @@ class ActuatorShotMixin:
                           if other is room or line & {other.hw.get("mainline"), other.hw.get("pump")}
                           for valve in other.hw.get("valves", {}).values() if valve and valve != rec.get("valve")]
                 state, attrs = "open", {
-                    **rec, **shot, "holds": list(self.hold_entities), "line_valves": sorted(set(others)),
+                    **rec, **shot, "holds": self.holds_for(room), "line_valves": sorted(set(others)),
                     "controller_instance": self.instance_id}
             room._inflight_said = "owed"  # not known until Home Assistant answers: an "idle" is owed
             status = _C.ha_set(f"sensor.crop_steering_{room.prefix}shot_in_flight", state,
@@ -583,7 +621,7 @@ class ActuatorShotMixin:
             if state == stop_state:
                 return ("abort", entity)
         waste = (room.waste,) if holds and self._waste_rule(room) != "Off" else ()
-        for entity in [e for e in (*(self.hold_entities if holds else ()), *waste) if e]:
+        for entity in [e for e in (*(self.holds_for(room) if holds else ()), *waste) if e]:
             remaining = step if until is None else until - _C.time.monotonic()
             if remaining <= 0:
                 return None
@@ -620,7 +658,7 @@ class ActuatorShotMixin:
             stop = self._operator_stop(room, zone, step, deadline)
             if stop:
                 return _C.time.monotonic() - started, stop
-            for entity in [e for e in (*self.hold_entities, *waste, valve) if e]:
+            for entity in [e for e in (*self.holds_for(room), *waste, valve) if e]:
                 remaining = deadline - _C.time.monotonic()
                 if remaining <= 0:
                     break
@@ -693,7 +731,7 @@ class ActuatorShotMixin:
         close = [e for e in (valve, mainline) if e and (e == unconfirmed or reads[e][0] != "off")]
         left = []
         if pump and (pump == unconfirmed or reads[pump][0] != "off"):
-            (left if any(self._on(f, False) for f in self.hold_entities) else close).append(pump)
+            (left if any(self._on(f, False) for f in self.holds_for(room)) else close).append(pump)
         failures = self._switch_off_failures(close) if close else []
         if failures:
             if _C._GATE.state != "all":
@@ -1569,7 +1607,7 @@ class ActuatorShotMixin:
         if blind and pending not in close:
             # Never a pump a hold owns now (dosing, a fill, a flush, circulation), as in _close_cut_short; and
             # when the hold could not be read in time, whose pump it is cannot be told: it is left recorded.
-            hold = self._hold_on(stop and stop.keeping(len(close) + 1)) if pending == rec.get("pump") else False
+            hold = self._hold_on(room, stop and stop.keeping(len(close) + 1)) if pending == rec.get("pump") else False
             if hold is False:
                 close = [e for e in order if e in close or e == pending]  # the valve first, then up the line
                 left = [e for e in left if e != pending]

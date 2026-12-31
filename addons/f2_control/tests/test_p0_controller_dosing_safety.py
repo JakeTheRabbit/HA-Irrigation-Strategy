@@ -58,7 +58,7 @@ def test_inflight_plan_matches_recorded_opened_at_under_large_clock_skew():
     c = controller.Controller.__new__(controller.Controller)
     c.hold_entities = []
     c._line_in_use = lambda room, rec, part=None: False
-    c._hold_on = lambda part=None: False
+    c._hold_on = lambda room, part=None: False
 
     # Controller clock is 25 seconds AHEAD of HA clock (>5s skew) AND open sequence took 75s (>60s)
     started = datetime(2026, 12, 1, 12, 0, 25, tzinfo=timezone.utc)

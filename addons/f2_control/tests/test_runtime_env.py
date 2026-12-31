@@ -738,3 +738,13 @@ def test_a_containers_file_drops_unknown_keys_and_null_optionals_and_none_is_zer
 def test_the_hold_entities_env_form_is_checked_in_a_container_too(tmp_path):
     with pytest.raises(runtime_env.OptionsError, match="F2_OPT_HOLD_ENTITIES: 'input_boolean.flush input_boolean.fill'"):
         _options(tmp_path, None, {"F2_OPT_HOLD_ENTITIES": "input_boolean.flush input_boolean.fill"}, container=True)
+
+
+def test_a_container_takes_a_hold_for_one_room_from_its_file_and_its_environment(tmp_path):
+    """`room=entity` (Actuators._hold_split) loads in both forms; one with no entity after the = still stops it."""
+    holds = ["f1=input_boolean.flush", "default = input_boolean.fill", "input_boolean.every_room"]
+    assert _options(tmp_path, {"hold_entities": holds}, container=True)[0]["hold_entities"] == holds
+    assert _options(tmp_path, None, {"F2_OPT_HOLD_ENTITIES": ", ".join(holds)}, container=True)[0]["hold_entities"] == holds
+    for bad in ("f1=", "=input_boolean.flush", "f1=f2=input_boolean.flush"):
+        with pytest.raises(runtime_env.OptionsError, match="is not an entity id"):
+            _options(tmp_path, {"hold_entities": [bad]}, container=True)

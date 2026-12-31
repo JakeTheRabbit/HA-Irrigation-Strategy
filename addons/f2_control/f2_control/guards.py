@@ -172,7 +172,7 @@ def _external_holds(c, room, zone, ctx):
     # running still ends only on a definite ON (_wait_shot). One Home Assistant answers it does
     # not have (404, a typo or a deleted helper) says so: no wait makes that one readable.
     m = _m(c)
-    for f in c.hold_entities:
+    for f in c.holds_for(room):
         state = m.ha_get(f)[0]
         if state is None and m.ha_get_status(f)[0] == 404:
             return m.hold_missing(f)
