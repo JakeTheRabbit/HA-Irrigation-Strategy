@@ -1033,7 +1033,7 @@ function MobileZoneCard({
       data-mode={z.mode}
       data-attention={level ?? (troubled ? "warning" : undefined)}
       onClick={(event) => {
-        if ((event.target as HTMLElement | null)?.closest("button, a, details")) return;
+        if ((event.target as HTMLElement | null)?.closest("button, a, details, .zone-trend-plot")) return;
         open();
       }}
     >

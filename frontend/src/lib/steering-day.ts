@@ -47,6 +47,11 @@ const lightsDay = (controller: Controller, prefix: string, now: number) => {
   return growDay(on, off, now, controller.timeZone);
 };
 
+/** The grow-days before `day` that reach into the window from `start`, newest first: one, or two for
+ * the hour after the clocks go forward, as the day before is then an hour short of 24. */
+export const daysInto = (start: number, day: GrowDay, hours: Parameters<typeof earlierDays>[2], timeZone: string) =>
+  earlierDays(day, 2, hours, timeZone).filter((before) => before.end > start);
+
 const idsOf = (room: Room, zones: Zone[], states: Controller["states"]) =>
   zones.flatMap((zone) => [
     ...(zone.vwc.entityId ? [zone.vwc.entityId] : []),
@@ -66,9 +71,8 @@ export function useSteeringDays(
   const plan = rooms.flatMap(({ room, zones }) => {
     const day = lightsDay(controller, room.prefix, now);
     if (!day) return [];
-    // The grow-day before this one: the window runs back into it.
-    const [before] = earlierDays(day, 1, () => lightsHours(controller, room.prefix), controller.timeZone);
     const span = { start: now - 24 * H, end: now };
+    const before = daysInto(span.start, day, () => lightsHours(controller, room.prefix), controller.timeZone);
     return [{ room, zones, day, before, span, ids: idsOf(room, zones, controller.states) }];
   });
   const key = plan.map((p) => [p.room.id, p.day.start, ...p.ids].join(" ")).join("|");
@@ -102,7 +106,7 @@ export function useSteeringDays(
         // One read per grow-day, joined: each starts at its own lights-on.
         return joinRows(
           await Promise.all([
-            p.before ? loadPast(p.ids, p.before) : ({} as TimelineRows),
+            ...p.before.map((day) => loadPast(p.ids, day)).reverse(),
             load(p.ids, p.day).catch(() => ({}) as TimelineRows),
           ]),
         );
@@ -145,7 +149,7 @@ export function useSteeringDays(
         : null;
       return [
         p.room.id,
-        { span: p.span, day: p.day, nights: nights(p.span, [p.day, ...(p.before ? [p.before] : [])]), zones },
+        { span: p.span, day: p.day, nights: nights(p.span, [p.day, ...p.before]), zones },
       ];
     }),
   );

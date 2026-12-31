@@ -526,8 +526,12 @@ try {
     assert.equal(await rows.nth(1).locator(".m-zone-warn").count(), 0);
     // The AI assistant's changes are not repeated here, nor the zones as a table.
     assert.equal(await page.locator("[data-jev-today], [data-today-table]").count(), 0);
-    // Clicking a card opens its zone.
-    await rows.nth(1).click();
+    // Clicking a card's graph reads it and stays here; anywhere else on the card opens its zone.
+    const plot = rows.nth(1).locator(".zone-trend-plot");
+    await plot.click();
+    await expectVisible(plot.locator(".trend-readout"));
+    assert.match(page.url(), /#\/today/);
+    await rows.nth(1).locator(".m-zone-metrics").click();
     await expectVisible(page.getByRole("heading", { name: "Zone 2", exact: true }));
     assert.equal(new URL(page.url()).hash, "#/zone/2");
     // The strip opens the full timeline.
