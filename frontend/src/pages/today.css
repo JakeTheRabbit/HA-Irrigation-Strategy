@@ -1224,6 +1224,7 @@
 }
 .m-zone-card {
   display: grid;
+  align-content: start;
   gap: 12px;
   padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);

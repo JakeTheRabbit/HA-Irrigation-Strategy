@@ -7,7 +7,7 @@ import { Empty, number, ReviewDialog, time as clock, type Page } from "@/compone
 import { useBrain } from "@/lib/brain";
 import { CameraCard, ClimatePanel, HardwarePanel, RootZonePanel } from "@/components/zone-extras";
 import { UiTip } from "@/components/info-tip";
-import { ZoneDay, type ZoneCompare } from "@/components/day-timeline";
+import { hourLabel, PLOT_LEFT, PLOT_RIGHT, ZoneDay, type ZoneCompare } from "@/components/day-timeline";
 import { ChartKey, NOW_KEY, type KeyItem } from "@/components/chart-key";
 import { QuickEditSheet } from "@/components/quick-edit-sheet";
 import { NeedsIntegration } from "@/components/needs-integration";
@@ -16,7 +16,7 @@ import { Pill } from "@/components/mini-visuals";
 import { PlantStressCard, ZoneGates, ZoneShots } from "@/components/sensing";
 import { addDays, midnight } from "@/lib/comparison";
 import type { RunsDocument } from "@/lib/comparison-types";
-import { rangeText, steeringOf } from "@/lib/day-chart";
+import { hourTicks, rangeText, steeringOf } from "@/lib/day-chart";
 import { growDay, type DayTrace, type GrowDay } from "@/lib/day-timeline";
 import { formatEc, formatState, formatVolume, getDisplayUnits, readingDigits } from "@/lib/display-units";
 import { ZONE_MODE } from "@/lib/facility-view";
@@ -46,6 +46,7 @@ import { jevChip, TARGET_GROUPS } from "@/lib/targets";
 import { ecType, fusionMethod, PROBE_TONE, zoneProbes } from "@/lib/probes";
 import { zoneOnPage } from "@/lib/routes";
 import { clock as wallClock } from "@/lib/time";
+import { EC_SCALE, trendScale } from "@/lib/zone-trend";
 import { roomView } from "@/lib/today-room";
 import type { Controller, Zone } from "@/lib/types";
 import { offerUndo } from "@/lib/undo";
@@ -338,7 +339,6 @@ export function ZonePage({
                 day={day}
                 now={now}
                 band={ecGauge?.band ?? null}
-                timeZone={timeZone}
                 loading={series === null}
               />
             ),
@@ -481,14 +481,12 @@ function PoreEcChart({
   day,
   now,
   band,
-  timeZone,
   loading,
 }: {
   points: { t: number; v: number }[];
   day: GrowDay | null;
   now: number;
   band: [number, number] | null;
-  timeZone: string;
   loading: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -501,17 +499,18 @@ function PoreEcChart({
     return () => observer.disconnect();
   }, []);
   const today = day ? points.filter((point) => point.t >= day.start && point.t <= now) : [];
-  const values = [...today.map((point) => point.v), ...(band ?? [])];
-  const low = values.length ? Math.floor(Math.min(...values) - 0.5) : 0;
-  const high = values.length ? Math.ceil(Math.max(...values) + 0.5) : 1;
-  const L = 34,
-    R = 8,
+  const scale = trendScale(today.map((point) => point.v), [band], EC_SCALE);
+  // The same margins and hours as the moisture chart above, so the two read as one.
+  const L = PLOT_LEFT,
+    R = PLOT_RIGHT,
     T = 8,
-    H = width && width < 420 ? 120 : 140;
+    H = width && width < 420 ? 130 : 160;
   const plot = Math.max(10, width - L - R);
   const x = (time: number) => (day ? L + ((time - day.start) / (day.end - day.start)) * plot : L);
-  const y = (value: number) => T + H - ((value - low) / (high - low || 1)) * H;
-  const ticks = day ? [0, 6, 12, 18, 24].map((hour) => day.start + hour * 3_600_000) : [];
+  // A target wider than the scale runs off its edge.
+  const y = (value: number) =>
+    T + H - ((Math.max(scale.min, Math.min(scale.max, value)) - scale.min) / (scale.max - scale.min)) * H;
+  const ticks = day ? hourTicks(day.start, day.end, plot, width < 420 ? 50 : 58) : [];
   const ecNum = (value: number, digits = 1) => formatEc(value, digits).replace(/ (?:mS\/cm|ppm)$/, "");
   const ecUnit = formatEc(1, 0).replace(/^[\d.,]+\s*/, "");
   const target = band ? `${ecNum(band[0], 1)}–${ecNum(band[1], 1)} ${ecUnit}` : null;
@@ -576,14 +575,23 @@ function PoreEcChart({
                     y={y(band[1])}
                     height={Math.max(0, y(band[0]) - y(band[1]))}
                   />
-                  <line className="zone-ec-band-edge" x1={L} x2={L + plot} y1={y(band[1])} y2={y(band[1])} />
-                  <line className="zone-ec-band-edge" x1={L} x2={L + plot} y1={y(band[0])} y2={y(band[0])} />
+                  {band
+                    .filter((edge) => edge >= scale.min && edge <= scale.max)
+                    .map((edge) => (
+                      <line key={edge} className="zone-ec-band-edge" x1={L} x2={L + plot} y1={y(edge)} y2={y(edge)} />
+                    ))}
+                  <text className="zone-ec-band-label" x={L + plot - 6} y={y(band[1]) + 15} textAnchor="end">
+                    Target {ecNum(band[0], 1)}–{ecNum(band[1], 1)}
+                  </text>
                 </>
               )}
-              {[low, (low + high) / 2, high].map((value) => (
-                <text key={value} className="zone-ec-axis" x={L - 6} y={y(value) + 4} textAnchor="end">
-                  {ecNum(value, 1)}
-                </text>
+              {scale.ticks.map((value) => (
+                <g key={value}>
+                  <line className="zone-ec-grid" x1={L} x2={L + plot} y1={y(value)} y2={y(value)} />
+                  <text className="zone-ec-axis" x={L - 6} y={y(value) + 4} textAnchor="end">
+                    {ecNum(value, 1)}
+                  </text>
+                </g>
               ))}
               {ticks.map((time, index) => (
                 <text
@@ -591,9 +599,9 @@ function PoreEcChart({
                   className="zone-ec-axis"
                   x={x(time)}
                   y={T + H + 16}
-                  textAnchor={index === 0 ? "start" : index === ticks.length - 1 ? "end" : "middle"}
+                  textAnchor={index === 0 ? "start" : "middle"}
                 >
-                  {wallClock(time, timeZone)}
+                  {hourLabel(time)}
                 </text>
               ))}
               <path

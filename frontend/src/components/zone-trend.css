@@ -1,0 +1,188 @@
+/* A zone's last 24 hours: phases, moisture, shots and pore EC on one clock. Text stays in the text
+ * colours; only the marks carry a series' colour. */
+.zone-trend {
+  min-width: 0;
+}
+.zone-trend-plot {
+  position: relative;
+  min-width: 0;
+  border-radius: 6px;
+  outline-offset: 2px;
+  /* A finger scrolls the page up and down, and reads the chart sideways. */
+  touch-action: pan-y;
+}
+.zone-trend-plot svg {
+  display: block;
+  overflow: visible;
+}
+.zone-trend text {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.trend-phase rect {
+  fill: var(--phase-p0);
+}
+.trend-phase[data-phase="P1"] rect {
+  fill: var(--phase-p1);
+}
+.trend-phase[data-phase="P2"] rect {
+  fill: var(--phase-p2);
+}
+.trend-phase[data-phase="P3"] rect {
+  fill: var(--phase-p3);
+}
+.trend-phase text {
+  fill: #ffffff;
+  font-weight: 600;
+}
+.trend-night rect {
+  fill: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.trend-night text,
+.trend-axis,
+.trend-target-label {
+  fill: var(--muted-foreground);
+}
+.trend-title {
+  fill: var(--foreground);
+  font-weight: 600;
+}
+.trend-axis-now {
+  fill: var(--foreground);
+  font-weight: 600;
+}
+.trend-grid {
+  stroke: var(--border);
+}
+.trend-base {
+  stroke: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+}
+.trend-target rect {
+  fill: var(--band-vwc);
+}
+.trend-target line {
+  stroke: var(--band-vwc-edge);
+  stroke-dasharray: 4 3;
+}
+.trend-target[data-series="ec"] rect {
+  fill: var(--band-ec);
+}
+.trend-target[data-series="ec"] line {
+  stroke: var(--band-ec-edge);
+}
+.trend-line {
+  fill: none;
+  stroke: var(--series-vwc);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.trend-line[data-series="ec"] {
+  stroke: var(--series-ec);
+}
+.trend-shot {
+  fill: var(--series-vwc);
+}
+.trend-shot[data-open] {
+  fill: none;
+  stroke: var(--series-vwc);
+  stroke-width: 1.5;
+}
+.trend-extreme circle {
+  fill: var(--surface);
+  stroke: var(--series-vwc);
+  stroke-width: 2;
+}
+.trend-extreme text {
+  fill: var(--foreground);
+  font-weight: 600;
+  /* Readable where it crosses the line or the band. */
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.trend-now,
+.trend-cursor circle {
+  fill: var(--series-vwc);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.trend-now[data-series="ec"],
+.trend-cursor circle[data-series="ec"] {
+  fill: var(--series-ec);
+}
+.trend-cursor line {
+  stroke: var(--foreground);
+  stroke-opacity: 0.6;
+}
+
+.trend-readout {
+  position: absolute;
+  top: 28px;
+  z-index: 2;
+  margin-left: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--popover);
+  box-shadow: var(--card-shadow);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.trend-readout[data-flip] {
+  margin-left: -12px;
+  transform: translateX(-100%);
+}
+.trend-readout dl {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+}
+.trend-readout dl div {
+  display: grid;
+  grid-template-columns: 10px 52px auto;
+  align-items: center;
+  gap: 6px;
+}
+.trend-readout dl div::before {
+  content: "";
+  width: 10px;
+  height: 2px;
+  background: var(--series-vwc);
+}
+.trend-readout dl div[data-series="ec"]::before {
+  background: var(--series-ec);
+}
+.trend-readout dl div[data-series="shot"]::before {
+  width: 4px;
+  height: 10px;
+  justify-self: center;
+  border-radius: 1px;
+}
+.trend-readout dt {
+  color: var(--muted-foreground);
+}
+.trend-readout dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What a reading means, beside its number. */
+.trend-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.trend-verdict[data-tone="off"] {
+  color: var(--warning);
+  font-weight: 600;
+}
+.trend-verdict[data-tone="ok"] svg {
+  color: var(--success);
+}

@@ -86,6 +86,7 @@ import { tableShotLog } from "@/lib/zone-shot-log";
 import type { GrowDay } from "@/lib/grows";
 import type { Controller, States, Zone } from "@/lib/types";
 import { errorText } from "@/lib/utils";
+import { roundTicks } from "@/lib/zone-trend";
 import { useNarrow } from "@/lib/use-narrow";
 import "./history-explorer.css";
 
@@ -1903,8 +1904,8 @@ function ExplorerChart({
     ...(axis.end > data.end ? [{ mark: "band" as const, color: "var(--muted-foreground)", label: "Future", detail: "hatched, not yet recorded" }] : []),
     ...(nowShown ? [NOW_KEY] : []),
   ];
-  // Four labelled levels, the range's ends and two between.
-  const ticks = [0, 1, 2, 3].map((k) => low + pad + ((high - low - 2 * pad) * k) / 3);
+  // Round levels inside the range.
+  const ticks = roundTicks(low, high);
   return (
     <div className="explorer-row explorer-chart" data-chart={title}>
       <div className="explorer-legend">
@@ -1933,8 +1934,8 @@ function ExplorerChart({
         {ticks.map((v, i) => (
           <span
             key={i}
-            className={`explorer-y${i === 0 ? " explorer-y-low" : i === ticks.length - 1 ? " explorer-y-high" : ""}`}
-            style={i > 0 && i < ticks.length - 1 ? { top: `${y(v) - 9}px` } : undefined}
+            className="explorer-y"
+            style={{ top: `${y(v) - 9}px` }}
           >
             {shownValue(series[0], v).replace(/\s+[A-Za-z/]{3,}$/, "")}
           </span>
@@ -2054,7 +2055,7 @@ function ExplorerChart({
           });
         })()}
         {last && nowShown && (
-          <span className="explorer-now-label" style={{ left: `${pctOf(axis, now)}%` }}>
+          <span className="explorer-now-label" data-flip={pctOf(axis, now) > 80 || undefined} style={{ left: `${pctOf(axis, now)}%` }}>
             Now {clock(now, timeZone)}
           </span>
         )}

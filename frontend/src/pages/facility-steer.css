@@ -1,5 +1,5 @@
-/* All rooms as steering lanes: the room's head, its rail and one row per zone on the rail's axis
- * (who | moisture today | numbers), then what supplies it. */
+/* All rooms: the room's head, then each zone's numbers beside its last 24 hours, then what supplies
+ * the room. */
 .facility-room {
   display: block;
   padding: var(--space-4) var(--space-5) var(--space-3);
@@ -30,32 +30,50 @@
   font-weight: 500;
 }
 
-.steer-grid {
-  display: grid;
-  grid-template-columns: 190px minmax(0, 1fr) 330px;
-  column-gap: var(--space-5);
+.steer-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
 }
-.steer-rail {
-  grid-column: 2;
-  padding-bottom: var(--space-1);
+.steer-title h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
 }
+.steer-unfold {
+  justify-self: start;
+}
+.steer-unfold[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.steer-unfold + .steer-title {
+  margin-top: var(--space-4);
+}
+
+/* A zone: its name over the full width, then its numbers beside its graphs. */
 .steer-zone {
-  display: contents;
-}
-.steer-zone > * {
-  padding: var(--space-3) 0;
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  grid-template-areas:
+    "who who"
+    "now chart"
+    ". metrics"
+    ". notes";
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-4) 0;
   border-top: 1px solid var(--border);
-  min-width: 0;
 }
 .steer-who {
-  grid-column: 1;
+  grid-area: who;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-3);
 }
 .steer-who h3 {
   margin: 0;
-  font-size: var(--text-md);
+  font-size: var(--text-lg);
   font-weight: 600;
 }
 .steer-who h3 a {
@@ -78,85 +96,103 @@
   color: var(--muted-foreground);
   font-size: var(--text-sm);
 }
-.steer-reading {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 4px 0 0;
-}
-.steer-value {
-  font-size: 2rem;
-  line-height: 1;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-}
-.steer-unit {
-  color: var(--muted-foreground);
-  font-size: var(--text-sm);
-}
-.steer-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  margin: 4px 0 0;
-  font-size: var(--text-xs);
-}
-.steer-state {
-  padding: 1px 8px;
-  border-radius: 6px;
-  font-weight: 500;
-  color: var(--foreground);
-  background: color-mix(in srgb, var(--warning-mark) 18%, transparent);
-}
-.steer-state[data-state="ramp"] {
-  background: color-mix(in srgb, var(--series-vwc, var(--primary)) 18%, transparent);
-}
-.steer-state[data-state="free"] {
-  background: color-mix(in srgb, var(--muted-foreground) 16%, transparent);
-}
-.steer-chips .facility-mode {
+.steer-who .facility-mode {
   color: var(--muted-foreground);
 }
 .steer-zone[data-mode="watering"] .facility-mode {
   color: var(--foreground);
   font-weight: 500;
 }
-/* Paused / watering-off / offline rows: quiet muted stripe and softer curve, zero noisy hatch. */
-.steer-zone[data-mode="paused"] .steer-who,
-.steer-zone[data-mode="room-off"] .steer-who,
-.steer-zone[data-mode="watering-off"] .steer-who,
-.steer-zone[data-mode="offline"] .steer-who {
-  padding-left: 10px;
-  border-left: 3px solid color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+.steer-now {
+  grid-area: now;
+  position: relative;
 }
-.steer-zone[data-mode="paused"] .vwc-lane,
-.steer-zone[data-mode="room-off"] .vwc-lane,
-.steer-zone[data-mode="watering-off"] .vwc-lane,
-.steer-zone[data-mode="offline"] .vwc-lane,
-.steer-zone[data-mode="paused"] .ec-lane,
-.steer-zone[data-mode="room-off"] .ec-lane,
-.steer-zone[data-mode="watering-off"] .ec-lane,
-.steer-zone[data-mode="offline"] .ec-lane {
-  opacity: 0.68;
+/* The second number starts level with the pore EC graph. */
+.steer-now > .steer-reading:nth-child(2) {
+  position: absolute;
+  top: calc(var(--ec-top) - 6px);
 }
-.steer-metric-track {
-  max-width: 140px;
+.steer-reading {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+.steer-reading-label {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+.steer-value {
+  font-size: 2.25rem;
+  line-height: 1.05;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.steer-value small {
+  margin-left: 2px;
+  color: var(--muted-foreground);
+  font-size: 1.1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.steer-reading:nth-child(2) .steer-value {
+  font-size: 1.75rem;
+}
+.steer-chart {
+  grid-area: chart;
+  min-width: 0;
+}
+/* A zone that is not being steered steps back. */
+.steer-zone[data-mode="paused"] .steer-chart,
+.steer-zone[data-mode="room-off"] .steer-chart,
+.steer-zone[data-mode="watering-off"] .steer-chart,
+.steer-zone[data-mode="offline"] .steer-chart {
+  opacity: 0.72;
 }
 
-.steer-lane {
-  grid-column: 2;
-  display: grid;
-  gap: var(--space-2);
-}
-.steer-notes {
-  display: grid;
-  gap: 2px;
+.steer-metrics {
+  grid-area: metrics;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-6);
   margin: 0;
-  padding: 0;
+  /* In line with the plot, past the scale. */
+  padding-left: 40px;
+  font-size: var(--text-sm);
+}
+.steer-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.steer-metric dt {
+  color: var(--muted-foreground);
+}
+.steer-metric dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.steer-metric-value {
+  font-weight: 600;
+}
+.steer-metric-state,
+.steer-metric-target {
+  color: var(--muted-foreground);
+}
+.steer-metric[data-off] .steer-metric-value,
+.steer-metric[data-off] .steer-metric-state {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.steer-notes {
+  grid-area: notes;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 40px;
   list-style: none;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--muted-foreground);
 }
 .steer-notes li {
@@ -166,7 +202,7 @@
 }
 .steer-notes svg {
   flex: none;
-  margin-top: 2px;
+  margin-top: 4px;
 }
 /* The zone's own problem reads louder than the notes after it. */
 .steer-notes li[data-facility-problem] {
@@ -178,49 +214,6 @@
 }
 .steer-notes li[data-level="critical"] svg {
   color: var(--destructive);
-}
-
-.steer-metrics {
-  grid-column: 3;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2) var(--space-4);
-  align-content: center;
-  margin: 0;
-}
-.steer-metric {
-  display: grid;
-  gap: 0;
-}
-.steer-metric dt {
-  color: var(--muted-foreground);
-  font-size: var(--text-xs);
-}
-.steer-metric dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-.steer-metric-value {
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-.steer-metric small {
-  margin-left: 2px;
-  color: var(--muted-foreground);
-  font-size: var(--text-xs);
-}
-.steer-metric-state {
-  margin-left: 4px;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--warning);
-}
-.steer-metric[data-off] .steer-metric-value {
-  color: var(--warning);
-}
-.steer-metric-target {
-  color: var(--muted-foreground);
-  font-size: var(--text-xs);
 }
 
 .steer-supply {
@@ -237,17 +230,6 @@
   flex: 1 1 320px;
 }
 
-@media (max-width: 1100px) {
-  .steer-grid {
-    grid-template-columns: 170px minmax(0, 1fr);
-  }
-  .steer-metrics {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-top: 0;
-    padding-top: 0;
-  }
-}
 @media (max-width: 720px) {
   .facility-room {
     padding: var(--space-3);
@@ -263,38 +245,30 @@
   .facility-phone-feed {
     min-height: 48px;
   }
-  .steer-grid {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-auto-flow: row dense;
+  .steer-unfold {
+    min-height: 44px;
   }
-  .steer-rail {
-    grid-column: 1 / -1;
+  .steer-zone {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "who" "now" "chart" "metrics" "notes";
   }
-  .steer-zone > * {
-    border-top: 0;
-    padding: 0;
+  .steer-now {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
   }
-  .steer-who {
-    grid-column: 1;
-    border-top: 1px solid var(--border);
-    padding-top: var(--space-3);
+  .steer-now > .steer-reading:nth-child(2) {
+    position: static;
   }
-  .steer-value {
-    font-size: 1.75rem;
+  .steer-value,
+  .steer-reading:nth-child(2) .steer-value {
+    font-size: 2rem;
+  }
+  .steer-metrics,
+  .steer-notes {
+    padding-left: 0;
   }
   .steer-metrics {
-    grid-column: 2;
-    grid-template-columns: repeat(2, auto);
-    gap: 2px var(--space-3);
-    border-top: 1px solid var(--border);
-    padding-top: var(--space-3);
-    text-align: right;
-  }
-  .steer-metric:nth-child(n + 3) {
-    display: none;
-  }
-  .steer-lane {
-    grid-column: 1 / -1;
-    padding: var(--space-2) 0 var(--space-3);
+    display: grid;
   }
 }

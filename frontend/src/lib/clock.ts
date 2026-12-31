@@ -21,6 +21,9 @@ export function setClockTimeZone(timeZone: string | undefined) {
   }
 }
 
+/** Home Assistant's time zone, or the browser's until it is known. */
+export const clockTimeZone = () => homeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 /** A date and/or time with `options`, on Home Assistant's clock. */
 export function formatDateTime(
   time: number | string | Date,

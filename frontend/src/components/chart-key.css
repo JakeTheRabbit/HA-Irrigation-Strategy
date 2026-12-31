@@ -92,6 +92,7 @@
   display: inline-flex;
   /* Its own width: a grid or column parent would stretch it into an empty bar. */
   width: fit-content;
+  align-self: start;
   align-items: center;
   gap: 5px;
   min-height: 28px;
