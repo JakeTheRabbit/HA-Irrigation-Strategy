@@ -485,9 +485,10 @@ function ZoneRow({
         )}
         {(z.problem || z.queued || z.lastShotText || others.length > 0 || troubled.length > 0) && (
           <ul className="steer-notes">
+            {/* Each text sits in one span: the row is a flex box and would split a code link from it. */}
             {z.problem && (
               <li data-level={z.problemIsAlert ? "critical" : "warning"} data-facility-problem>
-                <TriangleAlert size={13} aria-hidden="true" /> <AlertCodeText text={z.problem} />
+                <TriangleAlert size={13} aria-hidden="true" /> <span><AlertCodeText text={z.problem} /></span>
               </li>
             )}
             {z.queued && (
@@ -498,7 +499,7 @@ function ZoneRow({
             {z.lastShotText && <li data-facility-flow>{z.lastShotText}</li>}
             {others.map((reason) => (
               <li key={reason.rule} data-level={reason.level}>
-                <TriangleAlert size={13} aria-hidden="true" /> <AlertCodeText text={reason.text} />
+                <TriangleAlert size={13} aria-hidden="true" /> <span><AlertCodeText text={reason.text} /></span>
               </li>
             ))}
             {troubled.map((s) => (
@@ -508,8 +509,9 @@ function ZoneRow({
                   s.health === "no-reading" || s.health === "out-of-range" ? "critical" : "warning"
                 }
               >
-                <TriangleAlert size={13} aria-hidden="true" /> {sensorName(s, context)} sensor:{" "}
-                <AlertCodeText text={s.text} />
+                <TriangleAlert size={13} aria-hidden="true" /> <span>
+                  {sensorName(s, context)} sensor: <AlertCodeText text={s.text} />
+                </span>
               </li>
             ))}
           </ul>
