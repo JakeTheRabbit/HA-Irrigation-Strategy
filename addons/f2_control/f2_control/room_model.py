@@ -91,6 +91,20 @@ def room_option(value):
     return out
 
 
+def room_hours(value):
+    """An option of `room=hours` pairs, comma separated -> {room: hours}. A pair that is not a room and a number of
+    hours above zero is left out, so that room keeps the time every room has."""
+    out = {}
+    for room, text in room_option(value).items():
+        try:
+            hours = float(text)
+        except ValueError:
+            continue
+        if room != "*" and math.isfinite(hours) and hours > 0:
+            out[room] = hours
+    return out
+
+
 def _profile(room):
     """The room's substrate profile (defaults.SUBSTRATE_PROFILES): generic unless the room chose another."""
     return SUBSTRATE_PROFILES.get(getattr(room, "substrate", "generic"), SUBSTRATE_PROFILES["generic"])

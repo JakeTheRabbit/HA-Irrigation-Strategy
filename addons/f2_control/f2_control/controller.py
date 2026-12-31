@@ -77,6 +77,7 @@ from room_model import (  # noqa: F401 - re-exported for backward compatibility
     next_text,
     plumbing_hold,
     room_gate,
+    room_hours,
     room_option,
     shot_actor,
     shot_priority,
@@ -973,6 +974,7 @@ class Controller(
         # `room=sensor` pairs, and how long it may stand still while the room is on. Unset = not watched.
         self.sump_sensors = room_option(o.get("sump_power_sensor"))
         self.sump_silent_h = float(o.get("sump_silent_hours") or SUMP_SILENT_H)
+        self.sump_silent_rooms = room_hours(o.get("sump_silent_hours_by_room"))  # `room=hours`: instead, there
         # Optional (CS-317): the power sensor of a room's feed pump, like the sump's. Unset = not watched.
         self.pump_power = room_option(o.get("pump_power_sensor"))
         # The AI assistant: a brain judges the engine's decisions inside a code envelope (docs/AI_ASSISTANT.md). None = rules;

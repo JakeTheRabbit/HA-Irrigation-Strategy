@@ -255,7 +255,7 @@ Kill switch and room/zone switches (fail closed when unreadable); fused probes (
 
 ## 10. Controller options
 
-`config.yaml` options: `num_zones`, `lights_on_hour`, `lights_off_hour`, `enable_flag`, `notify_service`, `notify_min`, `instance_name`, `feed_ec_sensor`, `feed_ph_sensor`, `sump_power_sensor`, `sump_silent_hours`, `pump_power_sensor`, `hold_entities`, `substrate_l`, `flow_lps`, `loop_seconds`, `rediscover_seconds`, `brain_provider`, `stage_arc`, `anthropic_*`, `brain_dry_run`, `ai_*`, plus legacy `cf_*`, `typesafe_api_key`, `jev_*`. Read but not in the schema: `feed_grace_min`, `blind_fallback_min` (CTL-014). Environment: `F2_RUNTIME`, `SUPERVISOR_TOKEN`, `HA_URL`, `HA_TOKEN`, `HA_TOKEN_FILE`, `F2_STOP_BUDGET_S`, `F2_DATA_DIR`, `F2_STATE_PATH`, `F2_OPTIONS_PATH`, `TZ`, `F2_OPT_*`, `ANTHROPIC_API_KEY`, `F2_SERVE_UI`.
+`config.yaml` options: `num_zones`, `lights_on_hour`, `lights_off_hour`, `enable_flag`, `notify_service`, `notify_min`, `instance_name`, `feed_ec_sensor`, `feed_ph_sensor`, `sump_power_sensor`, `sump_silent_hours`, `sump_silent_hours_by_room`, `pump_power_sensor`, `hold_entities`, `substrate_l`, `flow_lps`, `loop_seconds`, `rediscover_seconds`, `brain_provider`, `stage_arc`, `anthropic_*`, `brain_dry_run`, `ai_*`, plus legacy `cf_*`, `typesafe_api_key`, `jev_*`. Read but not in the schema: `feed_grace_min`, `blind_fallback_min` (CTL-014). Environment: `F2_RUNTIME`, `SUPERVISOR_TOKEN`, `HA_URL`, `HA_TOKEN`, `HA_TOKEN_FILE`, `F2_STOP_BUDGET_S`, `F2_DATA_DIR`, `F2_STATE_PATH`, `F2_OPTIONS_PATH`, `TZ`, `F2_OPT_*`, `ANTHROPIC_API_KEY`, `F2_SERVE_UI`.
 
 ## 11. MCP server
 

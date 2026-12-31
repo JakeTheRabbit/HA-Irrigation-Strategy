@@ -44,6 +44,7 @@ options:
   feed_ph_sensor: ""
   sump_power_sensor: ""
   sump_silent_hours: 3
+  sump_silent_hours_by_room: ""
   pump_power_sensor: ""
   hold_entities: []
   substrate_l: 5
@@ -78,6 +79,7 @@ schema:
   feed_ph_sensor: str?
   sump_power_sensor: str?
   sump_silent_hours: float?
+  sump_silent_hours_by_room: str?
   pump_power_sensor: str?
   hold_entities:
     - str
