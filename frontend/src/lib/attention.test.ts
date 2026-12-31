@@ -95,6 +95,12 @@ describe("water per plant against the room", () => {
         .size,
     ).toBe(0);
   });
+  it("does not warn that a zone which is not watering (scheduling paused) got no water", () => {
+    const zones = [zone(1), zone(2), zone(3, { mlPerPlant: 0 })];
+    expect(run(zones).get(3)?.[0].text).toBe("No water today");
+    const paused = [zone(1), zone(2), zone(3, { mlPerPlant: 0, watering: false })];
+    expect(run(paused).has(3)).toBe(false);
+  });
   it("finds the reference the rules name", () => {
     const zones = [1, 2, 3].map((id) => zone(id, { mlPerPlant: id * 100 }));
     expect(roomReference(zones, 1)).toEqual({ ml: 200, name: null });

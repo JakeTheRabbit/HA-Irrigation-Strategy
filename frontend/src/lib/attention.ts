@@ -182,8 +182,9 @@ export function zoneAttention(input: AttentionInput): Map<number, AttentionReaso
         `Pore EC ${format.number(zone.ec)}, ${zone.ec < poreEc[0] ? "under" : "over"} the stage’s ${format.number(poreEc[0])}–${format.number(poreEc[1])}`,
       );
 
+    // A zone that is not watering (room, watering or zone off) gets less water by design, not a warning.
     const reference = roomReference(zones, zone.id);
-    if (reference && zone.mlPerPlant !== null && reference.ml >= WATER_MIN_ML) {
+    if (zone.watering && reference && zone.mlPerPlant !== null && reference.ml >= WATER_MIN_ML) {
       const share = zone.mlPerPlant / reference.ml;
       if (share > WATER_HIGH || share < WATER_LOW)
         add(

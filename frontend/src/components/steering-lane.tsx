@@ -95,7 +95,8 @@ export function DayRail({
     span.end,
   ].filter(
     (t, i, all) =>
-      (!nowIn || Math.abs(t - now) > (span.end - span.start) * 0.05) &&
+      // An hour tick this near now would print over the "Now" label (15:00 against 15:50 on a 16 h day).
+      (!nowIn || Math.abs(t - now) > (span.end - span.start) * 0.09) &&
       // An hour tick too near an edge label would print over it.
       (i === 0 || i === all.length - 1 || Math.min(t - span.start, span.end - t) > (span.end - span.start) * 0.09),
   );

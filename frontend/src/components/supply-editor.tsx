@@ -556,9 +556,11 @@ export function SupplyEditor({ controller, onDirtyChange }: { controller: Contro
               </div>
             )}
             <p className="small muted">
-              Zones in the same exclusive group never water at the same time, e.g. two zones on one submain.{" "}
+              Zones in the same exclusive group never water at the same time, e.g. two zones on one submain.
+            </p>
+            <p className="small muted">
               <span className="supply-share-key">
-                <i aria-hidden /> 100% pump
+                Share bars run to 150% of the pump; <i aria-hidden /> marks 100%.
               </span>
             </p>
           </section>
