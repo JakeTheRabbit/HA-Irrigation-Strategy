@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { PhaseBand, Reading, Shot, Span } from "@/lib/day-timeline";
 import { clock, hourTicks } from "@/lib/time";
 import { NOW_KEY, type KeyItem } from "./chart-key";
@@ -151,7 +150,6 @@ export function VwcLane({
   lightsOff,
   now,
   abnormal = false,
-  flag,
   height,
 }: {
   span: Span;
@@ -164,7 +162,6 @@ export function VwcLane({
   lightsOff: number;
   now: number;
   abnormal?: boolean;
-  flag?: { level: "warning" | "critical"; text: ReactNode } | null;
   height?: number;
 }) {
   const [lo, hi] = domain;
@@ -211,20 +208,6 @@ export function VwcLane({
         )}
         {readings === null && <span className="lane-loading">Loading today's readings…</span>}
         {nowIn && <span className="lane-now" style={{ left: pct(span, now) }} />}
-        {flag && (
-          <span
-            className="lane-flag"
-            data-level={flag.level}
-            // After now while there is room; late in the day it ends at now instead.
-            style={
-              nowIn && at(span, now) > 55
-                ? { right: `calc(${(100 - at(span, now)).toFixed(2)}% + 8px)` }
-                : { left: `calc(${pct(span, nowIn ? now : span.start)} + 8px)` }
-            }
-          >
-            {flag.text}
-          </span>
-        )}
       </div>
       <div className="vwc-lane-shots" role="img" aria-label={`${shots.length} shot${shots.length === 1 ? "" : "s"} so far`}>
         {shots.map((s) => (
@@ -317,7 +300,6 @@ export interface LaneMarks {
   ec: boolean;
   ecBand: boolean;
   shots: boolean;
-  flag?: "warning" | "critical" | null;
 }
 
 /** What a zone's VwcLane and EcLane draw from the same props (readings null while loading). */
@@ -328,12 +310,11 @@ export function laneMarks(
   shots: Shot[],
   vwcBand: boolean,
   ecBand: boolean,
-  flag: LaneMarks["flag"] = null,
 ): LaneMarks {
   const inSpan = (readings: Reading[]) => readings.some((r) => r.time >= span.start && r.time <= span.end);
   // EcLane is left out when it has no readings in the span; while loading it shows its band alone.
   const ecShown = ec === null || inSpan(ec);
-  return { vwc: !!vwc && inSpan(vwc), vwcBand, ec: !!ec && inSpan(ec), ecBand: ecBand && ecShown, shots: shots.length > 0, flag };
+  return { vwc: !!vwc && inSpan(vwc), vwcBand, ec: !!ec && inSpan(ec), ecBand: ecBand && ecShown, shots: shots.length > 0 };
 }
 
 /** The key for a DayRail and the VwcLane/EcLane rows under it: only what they draw. */
@@ -366,8 +347,6 @@ export function laneKeyItems({
   if (any("vwc") || any("ec"))
     items.push({ mark: "point", color: "var(--series-vwc, var(--primary))", label: "Latest reading", detail: "amber when out of target" });
   if (any("shots")) items.push({ mark: "tick", color: "var(--series-vwc, var(--primary))", label: "Shot", detail: "outlined while running" });
-  if (lanes.some((lane) => lane.flag === "warning")) items.push({ mark: "band", color: "var(--warning-mark)", label: "Problem" });
-  if (lanes.some((lane) => lane.flag === "critical")) items.push({ mark: "band", color: "var(--destructive)", label: "Open alert" });
   if (now > span.start && now < span.end) items.push(NOW_KEY);
   return items;
 }

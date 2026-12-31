@@ -168,6 +168,11 @@
   flex: none;
   margin-top: 2px;
 }
+/* The zone's own problem reads louder than the notes after it. */
+.steer-notes li[data-facility-problem] {
+  color: var(--foreground);
+  font-weight: 600;
+}
 .steer-notes li[data-level="warning"] svg {
   color: var(--warning-mark);
 }
