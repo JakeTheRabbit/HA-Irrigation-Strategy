@@ -113,7 +113,7 @@
 
 /* Pore EC through the day: unified green target band and series stroke matching EcLane & Explorer. */
 .zone-ec-plot {
-  padding: 0 16px 12px;
+  padding: 0 20px 12px;
 }
 .zone-ec-band {
   fill: var(--band-ec);
@@ -122,6 +122,18 @@
   stroke: var(--band-ec-edge);
   stroke-width: 1;
   stroke-dasharray: 3 3;
+}
+.zone-ec-band-label {
+  fill: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.zone-ec-grid {
+  stroke: color-mix(in srgb, var(--border) 85%, transparent);
 }
 .zone-ec-dark {
   fill: color-mix(in srgb, var(--foreground) 6%, transparent);

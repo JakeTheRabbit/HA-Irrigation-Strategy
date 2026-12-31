@@ -612,7 +612,10 @@ export function explorerSpan(
   const { now, timeZone } = context;
   if (choice.range === "today") {
     const start = startOfDay(now, timeZone);
-    return { data: { start, end: now }, axis: { start, end: startOfDay(start + 36 * HOUR, timeZone) } };
+    // The day so far fills the charts, with an hour ahead for what is planned next; before 06:00
+    // the axis keeps six hours, so a few minutes of readings are not stretched across it.
+    const end = Math.min(startOfDay(start + 36 * HOUR, timeZone), Math.max(now + HOUR, start + 6 * HOUR));
+    return { data: { start, end: now }, axis: { start, end } };
   }
   const preset: Preset = choice.range;
   const data = resolveRange(

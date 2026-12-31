@@ -49,6 +49,9 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px 16px;
 }
+.hmi-gauges > :only-child {
+  grid-column: 1 / -1;
+}
 .hmi-gauge {
   min-width: 0;
 }

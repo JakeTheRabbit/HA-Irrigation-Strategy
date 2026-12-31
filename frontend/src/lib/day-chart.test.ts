@@ -248,9 +248,9 @@ describe("the clock and the lines", () => {
 });
 
 describe("the chart's choices remembered in a browser", () => {
-  it("defaults: yesterday, every layer, readings under the chart", () => {
+  it("defaults: yesterday, every layer but pore EC (it has its own chart), readings under the chart", () => {
     for (const stored of [null, "", "not json", "null", "42", '"text"', "[]"])
-      expect(parseChartPrefs(stored)).toEqual({ compare: "yesterday", hidden: [], readout: "below" });
+      expect(parseChartPrefs(stored)).toEqual({ compare: "yesterday", hidden: ["ec"], readout: "below" });
   });
   it("keeps what was chosen, drops what it does not know", () => {
     expect(
@@ -261,14 +261,17 @@ describe("the chart's choices remembered in a browser", () => {
     // An older browser stored the comparison alone.
     expect(parseChartPrefs(JSON.stringify({ compare: "none" }))).toEqual({
       compare: "none",
-      hidden: [],
+      hidden: ["ec"],
       readout: "below",
     });
     expect(parseChartPrefs(JSON.stringify({ hidden: "ec", readout: "sideways" }))).toEqual({
       compare: "yesterday",
-      hidden: [],
+      hidden: ["ec"],
       readout: "below",
     });
+  });
+  it("keeps pore EC on the moisture chart for a browser that switched it on", () => {
+    expect(parseChartPrefs(JSON.stringify({ hidden: [] })).hidden).toEqual([]);
   });
   it("every key entry is a layer that can be switched off, in the key's order", () => {
     expect(parseChartPrefs(JSON.stringify({ hidden: [...CHART_LAYERS].reverse() })).hidden).toEqual([

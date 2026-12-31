@@ -1,20 +1,10 @@
-import type { ReactNode } from "react";
-import { ArrowRight, Clock, Pause, TriangleAlert } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { ArrowRight, Check, ChevronDown, Clock, Pause, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty, number, time as clock } from "@/components/dashboard";
 import { FeedTankDrawing } from "@/components/zone-slab";
 import { AlertCodeText } from "@/components/alert-code-text";
-import {
-  DayRail,
-  EcLane,
-  ecDomain,
-  laneKeyItems,
-  laneMarks,
-  TargetTrack,
-  VwcLane,
-  vwcDomain,
-  type SteeringTone,
-} from "@/components/steering-lane";
+import { roomScales, TREND, trendKeyItems, TurnDetails, ZoneTrend } from "@/components/zone-trend";
 import { ChartKey } from "@/components/chart-key";
 import { StockBottle } from "@/components/stock-bottle";
 import { NeedsAttention } from "@/components/needs-attention";
@@ -36,7 +26,9 @@ import type { AttentionLevel } from "@/lib/attention";
 import type { Controller } from "@/lib/types";
 import type { Page } from "@/lib/routes";
 import { useNarrow } from "@/lib/use-narrow";
-import { roomPhases, useSteeringDays, type RoomDay } from "@/lib/steering-day";
+import { useSteeringDays, type RoomDay } from "@/lib/steering-day";
+import { clock as wallClock } from "@/lib/time";
+import { drybackState, ecVerdict, vwcVerdict, withoutPlace, type Verdict } from "@/lib/zone-trend";
 import "./all-zones.css";
 import "./facility-steer.css";
 import "@/components/zone-slab.css";
@@ -72,9 +64,9 @@ const mixText = (mix: NonNullable<FacilityRoom["mixFailed"]>) =>
 const outside = (value: number | null, band: [number, number] | null | undefined) =>
   value !== null && band ? (value < band[0] ? "Low" : value > band[1] ? "High" : null) : null;
 
-/** The facility as rooms on their own clocks: each room's photoperiod and phases as a rail, each
- * zone's moisture today under it on the same axis, its numbers beside it. A problem shows where it
- * is: on the zone's curve, the room or the tank, never in a separate list. */
+/** The facility as rooms: each zone's moisture and pore EC now, in words against its target, beside
+ * its last 24 hours. A problem shows where it is: on the zone, the room or the tank, never in a
+ * separate list. A room not in use is folded to its heading. */
 export function AllZones({ controller, open }: { controller: Controller; open: Open }) {
   const fmt = (value: string | number) =>
     new Date(value).toLocaleTimeString([], {
@@ -156,27 +148,29 @@ function RoomCard({
   const problem = status.tone === "stopped" || status.tone === "off" || stale;
   const drink = drinkLine(r.waterL, r.litresPerPlant);
   const now = Date.now();
-  // One VWC scale and one pore EC scale for the room's lanes, so its zones compare by eye.
-  const domain = vwcDomain(
-    r.zones.flatMap((z) => [
-      z.zone.vwc.value,
-      ...(z.timer ? [] : [z.rewater, z.target]),
-      ...(day?.zones?.get(z.zone.id)?.vwc.map((point) => point.value) ?? []),
-    ]),
+  // An empty room folds away, unless a valve is open in it.
+  const unused = !view.roomActive && !r.zones.some((z) => z.zone.valveOn === true);
+  const [unfolded, setUnfolded] = useState(false);
+  const shown = !unused || unfolded;
+  // The moment being read on one of the room's charts: every zone shows it.
+  const [at, setAt] = useState<number | null>(null);
+  // One VWC scale and one pore EC scale for the room, so its zones compare by eye.
+  const scales = useMemo(
+    () =>
+      roomScales(
+        day,
+        r.zones.map((z) => ({ id: z.zone.id, vwc: z.zone.vwc.value, ec: z.zone.ec.value, band: zoneBand(z) })),
+        r.stage?.poreEc ?? null,
+      ),
+    [day, r],
   );
-  const ecDom = ecDomain([
-    ...(r.stage?.poreEc ?? []),
-    ...r.zones.flatMap((z) => [
-      z.zone.ec.value,
-      ...(day?.zones?.get(z.zone.id)?.ec.map((point) => point.value) ?? []),
-    ]),
-  ]);
-  const phases = day ? roomPhases(day.zones, day.day, now) : [];
+  const lightsOn = day ? now < day.day.lightsOff : null;
   return (
     <section
       className="facility-room panel"
       data-facility-room={room.id}
-      data-problem={problem || undefined}
+      data-problem={(problem && !unused) || undefined}
+      data-unused={unused || undefined}
       aria-labelledby={`facility-${room.id}`}
     >
       <header className="steer-room-head">
@@ -218,6 +212,14 @@ function RoomCard({
               </dd>
             </div>
           )}
+          {day && (
+            <div>
+              <dt>Lights {lightsOn ? "on" : "off"}</dt>
+              <dd>
+                {lightsOn ? "off" : "on"} at {wallClock(lightsOn ? day.day.lightsOff : day.day.end, timeZone)}
+              </dd>
+            </div>
+          )}
           {air?.value != null && (
             <div>
               <dt>Air</dt>
@@ -240,78 +242,75 @@ function RoomCard({
           )}
         </dl>
         <NeedsAttention
-          items={roomAttention(r)}
+          items={roomAttention(r).map((item) => {
+            // "Zone 1: F1 · Zone 1: this zone…" names its place once.
+            const zone = r.zones.find((z) => z.zone.id === item.zone)?.zone.name;
+            if (!zone || !item.text.startsWith(`${zone}: `)) return item;
+            return { ...item, text: `${zone}: ${withoutPlace(item.text.slice(zone.length + 2), [room.name, zone])}` };
+          })}
           alerts={r.alertCount}
           open={(item) => open(room.id, item.page, item.zone)}
         />
         {problem && !stale && (
-          <p className="facility-flag" data-level="critical" role="status">
+          <p className="facility-flag" data-level={unused ? "note" : "critical"} role="status">
             <TriangleAlert size={15} aria-hidden="true" /> {status.text}:{" "}
             <AlertCodeText text={status.detail} />
           </p>
         )}
       </header>
-      <div className="steer-grid">
-        {day && (
-          <div className="steer-lane steer-rail">
-            <ChartKey
-              className="steer-key"
-              label={`${room.name} lanes key`}
-              items={laneKeyItems({
-                span: day.span,
-                now,
-                lightsOn: day.day.start,
-                lightsOff: day.day.lightsOff,
-                phases: phases.length > 0,
-                lanes: r.zones.map((z) => {
-                  const lane = day.zones?.get(z.zone.id);
-                  const loading = day.zones ? [] : null;
-                  return laneMarks(
-                    day.span,
-                    lane ? lane.vwc : loading,
-                    lane ? lane.ec : loading,
-                    lane?.shots ?? [],
-                    !z.timer && z.rewater !== null && z.target !== null,
-                    !!r.stage?.poreEc,
-                  );
-                }),
-              })}
-            />
-            <DayRail
-              span={day.span}
-              lightsOn={day.day.start}
-              lightsOff={day.day.lightsOff}
-              phases={phases}
-              now={now}
-              timeZone={timeZone}
-            />
+      {unused && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="steer-unfold"
+          aria-expanded={unfolded}
+          onClick={() => setUnfolded(!unfolded)}
+        >
+          {unfolded ? "Hide" : "Show"} its {r.zones.length} {r.zones.length === 1 ? "zone" : "zones"} and tank
+          <ChevronDown size={14} aria-hidden="true" />
+        </Button>
+      )}
+      {shown && (
+        <>
+          {day && (
+            <div className="steer-title">
+              <h3>Last 24 hours</h3>
+              <ChartKey className="steer-key" label={`${room.name} chart key`} items={trendKeyItems(day)} />
+            </div>
+          )}
+          <div className="steer-zones">
+            {r.zones.map((z) => (
+              <ZoneRow
+                key={z.zone.id}
+                r={r}
+                z={z}
+                stale={stale}
+                open={open}
+                day={day}
+                scales={scales}
+                timeZone={timeZone}
+                at={at}
+                onAt={setAt}
+              />
+            ))}
           </div>
-        )}
-        {r.zones.map((z) => (
-          <ZoneRow
-            key={z.zone.id}
-            r={r}
-            z={z}
-            stale={stale}
-            open={open}
-            day={day}
-            domain={domain}
-            ecDom={ecDom}
-            now={now}
-          />
-        ))}
-      </div>
-      {phone ? (
-        <PhoneFeed r={r} open={open} />
-      ) : (
-        <div className="steer-supply">
-          <TankCard r={r} open={open} />
-          {r.stock.length > 0 && <StockRow r={r} open={open} />}
-        </div>
+          {phone ? (
+            <PhoneFeed r={r} open={open} />
+          ) : (
+            <div className="steer-supply">
+              <TankCard r={r} open={open} />
+              {r.stock.length > 0 && <StockRow r={r} open={open} />}
+            </div>
+          )}
+        </>
       )}
     </section>
   );
 }
+
+/** The zone's moisture target, re-water point to peak; a timer zone is not steered and has none. */
+const zoneBand = (z: FacilityZone): [number, number] | null =>
+  !z.timer && z.rewater !== null && z.target !== null ? [z.rewater, z.target] : null;
 
 function DrinkText({ drink }: { drink: NonNullable<ReturnType<typeof drinkLine>> }) {
   return drink.perPlant !== null ? (
@@ -360,26 +359,28 @@ function sensorName(sensor: ZoneSensor, context: string[]) {
   return name ? name.charAt(0).toUpperCase() + name.slice(1) : "Sensor";
 }
 
-/** One zone on the room's clock: who it is and its VWC, today's moisture under the room's rail,
- * and its dryback, pore EC, water and root beside it. Its trouble sits on its curve. */
+/** One zone: its moisture and pore EC now, each level with its own graph of the last 24 hours and
+ * in words against its target, then its dryback, water and root zone, and its trouble. */
 function ZoneRow({
   r,
   z,
   stale,
   open,
   day,
-  domain,
-  ecDom,
-  now,
+  scales,
+  timeZone,
+  at,
+  onAt,
 }: {
   r: FacilityRoom;
   z: FacilityZone;
   stale: boolean;
   open: Open;
   day: RoomDay | undefined;
-  domain: [number, number];
-  ecDom: [number, number];
-  now: number;
+  scales: ReturnType<typeof roomScales>;
+  timeZone: string;
+  at: number | null;
+  onAt: (time: number | null) => void;
 }) {
   const { zone } = z;
   const mode = stale && z.mode !== "room-off" ? "offline" : z.mode;
@@ -389,19 +390,17 @@ function ZoneRow({
   );
   // A timer zone is not steered: no phase and no band.
   const phase = !z.timer && /^P[0-3]$/.test(zone.phase) ? zone.phase : null;
-  const band: [number, number] | null =
-    !z.timer && z.rewater !== null && z.target !== null ? [z.rewater, z.target] : null;
-  const vwc = zone.vwc.value;
-  // A reading says its state only when it is not plainly in range: held to the band in P2 only.
-  const state = z.timer
-    ? "Not held, timer"
-    : phase === "P1" && band && vwc !== null && vwc < band[0]
-      ? "Ramping"
-      : phase === "P2"
-        ? outside(vwc, band)
-        : null;
+  const band = zoneBand(z);
   const poreEc = r.stage?.poreEc ?? null;
+  // Nothing is held to a target in a room that is off.
+  const held = mode !== "room-off";
+  const vwcSays = held ? vwcVerdict(zone.vwc.value, band, { phase, timer: z.timer }, (v) => number(v, 1)) : null;
+  const ecSays = held ? ecVerdict(zone.ec.value, poreEc, ec) : null;
+  const drybackBand = r.stage?.drybackPoints ?? null;
+  const dryback = held ? drybackState(z.drybackPoints, drybackBand, phase) : null;
+  const root = held ? outside(z.rootTemp, ROOT_BAND) : null;
   const context = [r.room.name, zone.name];
+  const problem = z.problem && withoutPlace(z.problem, context);
   // A sensor the zone's open alert already names ("Back sensor silent 3 h…") is said once, there.
   const troubled = z.sensors.filter(
     (s) =>
@@ -410,12 +409,11 @@ function ZoneRow({
       !z.problem?.toLowerCase().startsWith(`${sensorName(s, context).toLowerCase()} sensor`),
   );
   // Pore EC out of band shows on its number, a probe's trouble on its sensor line, the problem
-  // first under the lanes, never over the curve.
+  // first under the chart, never over the curve.
   const others = z.attention.filter(
     (reason) => reason.rule !== "pore-ec" && reason.rule !== "probe" && reason.text !== z.problem,
   );
-  const lane = day?.zones?.get(zone.id);
-  const drybackBand = r.stage?.drybackPoints ?? null;
+  const lane = day?.zones?.get(zone.id) ?? null;
   return (
     <div
       className="steer-zone"
@@ -432,130 +430,115 @@ function ZoneRow({
           </ZoneLink>
         </h3>
         {zone.cultivar && <span className="steer-cultivar">{zone.cultivar}</span>}
-        <p className="steer-reading">
-          <span className="steer-value">{vwc === null ? "—" : number(vwc, 0)}</span>
-          <span className="steer-unit">% VWC</span>
-        </p>
-        <p className="steer-chips">
-          {state && (
-            <span
-              className="steer-state"
-              data-state={state === "Ramping" ? "ramp" : state.startsWith("Not") ? "free" : "off"}
-            >
-              {state}
-            </span>
-          )}
-          <span className="facility-mode" data-mode={mode}>
-            {mode === "paused" && <Pause size={12} aria-hidden="true" />}
-            {mode === "paused"
-              ? "Scheduling paused"
-              : phase && mode !== "watering"
-                ? `${phase}, ${ZONE_MODE[mode].toLowerCase()}`
-                : ZONE_MODE[mode]}
-          </span>
-        </p>
+        <span className="facility-mode" data-mode={mode}>
+          {mode === "paused" && <Pause size={12} aria-hidden="true" />}
+          {mode === "paused"
+            ? "Scheduling paused"
+            : phase && mode !== "watering"
+              ? `${phase}, ${ZONE_MODE[mode].toLowerCase()}`
+              : ZONE_MODE[mode]}
+        </span>
       </div>
-      <div className="steer-lane">
-        {day && (
-          <>
-            <VwcLane
-              span={day.span}
-              readings={lane ? lane.vwc : day.zones ? [] : null}
-              shots={lane?.shots ?? []}
-              band={band}
-              bandText={band ? `VWC ${number(band[0], 0)}–${number(band[1], 0)}%` : null}
-              domain={domain}
-              lightsOn={day.day.start}
-              lightsOff={day.day.lightsOff}
-              now={now}
-              abnormal={state === "Low" || state === "High"}
-            />
-            <EcLane
-              span={day.span}
-              readings={lane ? lane.ec : day.zones ? [] : null}
-              band={poreEc}
-              bandText={poreEc ? `EC ${ec(poreEc[0])}–${ec(poreEc[1])}` : null}
-              domain={ecDom}
-              lightsOn={day.day.start}
-              lightsOff={day.day.lightsOff}
-              now={now}
-              abnormal={outside(zone.ec.value, poreEc) !== null}
-            />
-          </>
+      <div className="steer-now" style={{ ["--ec-top" as string]: `${EC_LEVEL}px` }}>
+        <Reading label="VWC now" value={zone.vwc.value === null ? "—" : number(zone.vwc.value, 1)} unit="%" says={vwcSays} />
+        <Reading label="Pore EC now" value={zone.ec.value === null ? "—" : ec(zone.ec.value)} unit="" says={ecSays} />
+      </div>
+      <div className="steer-chart">
+        {day ? (
+          <ZoneTrend
+            name={zone.name}
+            day={day}
+            zone={lane ?? (day.zones ? NO_READINGS : null)}
+            band={band}
+            poreEc={poreEc}
+            scales={scales}
+            timeZone={timeZone}
+            at={at}
+            onAt={onAt}
+            ecText={ec}
+          />
+        ) : (
+          <p className="muted small">Set this room's lights hours to draw its last 24 hours.</p>
         )}
-        {(z.problem || z.queued || z.lastShotText || others.length > 0 || troubled.length > 0) && (
-          <ul className="steer-notes">
-            {/* Each text sits in one span: the row is a flex box and would split a code link from it. */}
-            {z.problem && (
-              <li data-level={z.problemIsAlert ? "critical" : "warning"} data-facility-problem>
-                <TriangleAlert size={13} aria-hidden="true" /> <span><AlertCodeText text={z.problem} /></span>
-              </li>
-            )}
-            {z.queued && (
-              <li data-facility-queued>
-                <Clock size={13} aria-hidden="true" /> {queuedText(z.queued.place)}
-              </li>
-            )}
-            {z.lastShotText && <li data-facility-flow>{z.lastShotText}</li>}
-            {others.map((reason) => (
-              <li key={reason.rule} data-level={reason.level}>
-                <TriangleAlert size={13} aria-hidden="true" /> <span><AlertCodeText text={reason.text} /></span>
-              </li>
-            ))}
-            {troubled.map((s) => (
-              <li
-                key={s.key}
-                data-level={
-                  s.health === "no-reading" || s.health === "out-of-range" ? "critical" : "warning"
-                }
-              >
-                <TriangleAlert size={13} aria-hidden="true" /> <span>
-                  {sensorName(s, context)} sensor: <AlertCodeText text={s.text} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        {day && lane && <TurnDetails name={zone.name} day={day} zone={lane} timeZone={timeZone} ecText={ec} />}
       </div>
       <dl className="steer-metrics">
         <Metric
-          label="Dryback"
-          value={z.drybackPoints === null ? "—" : number(z.drybackPoints, 0)}
-          unit="pt"
-          state={outside(z.drybackPoints, drybackBand)}
-          target={drybackBand ? `target ${number(drybackBand[0], 0)}–${number(drybackBand[1], 0)}` : null}
-          valueNum={z.drybackPoints}
-          band={drybackBand}
-          tone="vwc"
-        />
-        <Metric
-          label="Pore EC"
-          value={zone.ec.value === null ? "—" : ec(zone.ec.value)}
-          unit=""
-          state={outside(zone.ec.value, poreEc)}
-          target={poreEc ? `target ${ec(poreEc[0])}–${ec(poreEc[1])}` : null}
-          valueNum={zone.ec.value}
-          band={poreEc}
-          tone="ec"
+          // The controller steers every zone on one figure then, so it is not this zone's own.
+          label={r.roomAverage ? "Room dryback" : "Dryback"}
+          value={z.drybackPoints === null ? "—" : `${number(z.drybackPoints, 1)} pts`}
+          state={dryback}
+          detail={drybackBand ? `target ${number(drybackBand[0], 0)}–${number(drybackBand[1], 0)}` : null}
         />
         <Metric
           label="Water today"
-          value={z.mlPerPlant === null ? "—" : perPlant(z.mlPerPlant)}
-          unit="/plant"
-          target={`${zone.shots.value === null ? "—" : Math.round(zone.shots.value)} shots${
+          value={z.mlPerPlant === null ? "—" : `${perPlant(z.mlPerPlant)}/plant`}
+          detail={`${zone.shots.value === null ? "—" : Math.round(zone.shots.value)} shots${
             z.waterL !== null ? `, ${formatVolume(z.waterL, 1)}` : ""
           }`}
         />
         <Metric
-          label="Root"
+          label="Root zone"
           value={z.rootTemp === null ? "—" : formatTemp(z.rootTemp, 1)}
-          unit=""
-          state={outside(z.rootTemp, ROOT_BAND)}
-          valueNum={z.rootTemp}
-          band={ROOT_BAND}
-          tone="neutral"
+          state={root}
+          detail={`usual ${formatTemp(ROOT_BAND[0], 0).replace(/\s*°[CF]$/, "")}–${formatTemp(ROOT_BAND[1], 0)}`}
         />
       </dl>
+      {(problem || z.queued || z.lastShotText || others.length > 0 || troubled.length > 0) && (
+        <ul className="steer-notes">
+          {/* Each text sits in one span: the row is a flex box and would split a code link from it. */}
+          {problem && (
+            <li data-level={z.problemIsAlert ? "critical" : "warning"} data-facility-problem>
+              <TriangleAlert size={13} aria-hidden="true" /> <span><AlertCodeText text={problem} /></span>
+            </li>
+          )}
+          {z.queued && (
+            <li data-facility-queued>
+              <Clock size={13} aria-hidden="true" /> {queuedText(z.queued.place)}
+            </li>
+          )}
+          {z.lastShotText && <li data-facility-flow>{z.lastShotText}</li>}
+          {others.map((reason) => (
+            <li key={reason.rule} data-level={reason.level}>
+              <TriangleAlert size={13} aria-hidden="true" /> <span><AlertCodeText text={withoutPlace(reason.text, context)} /></span>
+            </li>
+          ))}
+          {troubled.map((s) => (
+            <li
+              key={s.key}
+              data-level={s.health === "no-reading" || s.health === "out-of-range" ? "critical" : "warning"}
+            >
+              <TriangleAlert size={13} aria-hidden="true" /> <span>
+                {sensorName(s, context)} sensor: <AlertCodeText text={s.text} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const NO_READINGS = { vwc: [], ec: [], shots: [], phases: [] };
+/** Where the pore EC graph starts in the chart: its number starts there too. */
+const EC_LEVEL = TREND.ribbon + 8 + TREND.vwc + 4 + TREND.shots + TREND.gap;
+
+/** A reading now, large, and what it means under it. */
+function Reading({ label, value, unit, says }: { label: string; value: string; unit: string; says: Verdict | null }) {
+  return (
+    <div className="steer-reading">
+      <span className="steer-reading-label">{label}</span>
+      <span className="steer-value">
+        {value}
+        {unit && value !== "—" && <small>{unit}</small>}
+      </span>
+      {says && (
+        <span className="trend-verdict" data-tone={says.tone}>
+          {says.tone === "off" && <TriangleAlert size={14} aria-hidden="true" />}
+          {says.tone === "ok" && <Check size={14} aria-hidden="true" />}
+          {says.text}
+        </span>
+      )}
     </div>
   );
 }
@@ -563,36 +546,23 @@ function ZoneRow({
 function Metric({
   label,
   value,
-  unit,
   state,
-  target,
-  valueNum,
-  band,
-  tone = "neutral",
+  detail,
 }: {
   label: string;
   value: string;
-  unit: string;
   state?: string | null;
-  target?: string | null;
-  valueNum?: number | null;
-  band?: readonly [number, number] | null;
-  tone?: SteeringTone;
+  detail?: string | null;
 }) {
+  const off = state === "High" || state === "Low";
   return (
-    <div className="steer-metric" data-off={state ? "" : undefined}>
+    <div className="steer-metric" data-off={off || undefined}>
       <dt>{label}</dt>
       <dd>
         <span className="steer-metric-value">{value}</span>
-        {unit && <small>{unit}</small>}
         {state && <span className="steer-metric-state"> {state}</span>}
+        {detail && <span className="steer-metric-target"> · {detail}</span>}
       </dd>
-      {band && (
-        <dd className="steer-metric-track">
-          <TargetTrack value={valueNum ?? null} band={band} tone={tone} abnormal={!!state} />
-        </dd>
-      )}
-      {target && <dd className="steer-metric-target">{target}</dd>}
     </div>
   );
 }

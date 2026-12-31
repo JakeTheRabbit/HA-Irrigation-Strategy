@@ -319,7 +319,8 @@ export interface ChartPrefs {
   readout: Readout;
 }
 /** The chart's choices as remembered in a browser, from what was stored (anything unreadable or
- * unknown falls back to the defaults: compare with yesterday, every layer shown, readings below). */
+ * unknown falls back to the defaults: compare with yesterday, every layer but pore EC shown, readings
+ * below). Pore EC has its own chart on the same page: over the moisture it needs a second scale. */
 export function parseChartPrefs(stored: string | null): ChartPrefs {
   let saved: Record<string, unknown> = {};
   try {
@@ -332,7 +333,7 @@ export function parseChartPrefs(stored: string | null): ChartPrefs {
     compare: saved.compare === "typical" || saved.compare === "none" ? saved.compare : "yesterday",
     hidden: Array.isArray(saved.hidden)
       ? CHART_LAYERS.filter((layer) => (saved.hidden as unknown[]).includes(layer))
-      : [],
+      : ["ec"],
     readout: saved.readout === "over" ? "over" : "below",
   };
 }

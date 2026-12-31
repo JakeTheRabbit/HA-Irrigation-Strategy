@@ -108,7 +108,7 @@
 .explorer-ranges button + button {
   border-left: 1px solid var(--border);
 }
-.explorer-ranges button[aria-pressed="true"] {
+.explorer-ranges button[aria-checked="true"] {
   background: color-mix(in srgb, var(--primary) 16%, var(--surface));
   color: color-mix(in srgb, var(--primary) 70%, var(--foreground));
 }
@@ -434,12 +434,6 @@
   font-size: var(--text-xs);
   pointer-events: none;
 }
-.explorer-y-high {
-  top: 4px;
-}
-.explorer-y-low {
-  bottom: 4px;
-}
 .explorer-marker-label,
 .explorer-note-mark,
 .explorer-now-label,
@@ -538,6 +532,14 @@
   margin-left: 6px;
   color: var(--primary);
   font-weight: 600;
+}
+/* Near the right edge the label sits before the line, on a ground of its own. */
+.explorer-now-label[data-flip] {
+  margin-left: -6px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  transform: translateX(-100%);
 }
 .explorer-pill {
   bottom: 6px;

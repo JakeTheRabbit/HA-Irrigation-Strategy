@@ -173,6 +173,33 @@
 .day-timeline .ref-label.rescue {
   fill: var(--gd-red);
 }
+.zone-turns {
+  margin: 12px 20px 16px;
+}
+.zone-turns h3 {
+  margin: 0 0 4px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+/* A value named on the measured line. */
+.day-timeline .line-value circle {
+  fill: var(--surface);
+  stroke: var(--primary);
+  stroke-width: 2;
+}
+.day-timeline .line-value[data-latest] circle {
+  fill: var(--primary);
+  stroke: var(--surface);
+}
+.day-timeline .line-value text {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  fill: var(--foreground);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
 .day-timeline .runoff-zone {
   fill: var(--gd-veg);
   fill-opacity: 0.16;
@@ -539,4 +566,5 @@
   flex-wrap: wrap;
   gap: 6px;
   margin: 8px 0 0;
+  padding: 0 16px 14px;
 }

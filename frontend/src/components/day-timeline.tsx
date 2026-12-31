@@ -13,7 +13,7 @@ import { UiTip } from "@/components/info-tip";
 import { ChartKey, NOW_KEY, type KeyItem } from "@/components/chart-key";
 import { gauge, probeGaps, vwcGauge, type ProbeGap } from "@/lib/hmi";
 import { GaugeRow, QualityChip, StatusLine } from "@/components/hmi";
-import { dailyLimit, Empty, number, time as clock } from "@/components/dashboard";
+import { dailyLimit, Empty, number } from "@/components/dashboard";
 import { ageText, ageTone, readHeartbeat } from "@/lib/controller-health";
 import {
   CHART_LAYERS,
@@ -74,6 +74,7 @@ import {
   type TypicalPoint,
 } from "@/lib/day-timeline";
 import { budgetShare } from "@/lib/dryback";
+import { formatEc } from "@/lib/display-units";
 import { jevAnswer, jevResult, readJev, type JevEntry } from "@/lib/jev";
 import { descriptor, numeric } from "@/lib/model";
 import {
@@ -98,7 +99,11 @@ import { errorText } from "@/lib/utils";
 import { dailyWater, estimateRuntime, flowInputs, waterParameters } from "@/lib/water-delivery";
 import { plantAmount, useWaterView, zonePlants } from "@/lib/water-view";
 import { ecTargetBand, poreEcNeutral } from "@/lib/ec-band";
-import { formatDateTime } from "@/lib/clock";
+import { clockTimeZone } from "@/lib/clock";
+import { clock as wallClock } from "@/lib/time";
+import { turns, VWC_TURN } from "@/lib/zone-trend";
+import { steersOnRoomAverage } from "@/lib/facility-view";
+import { TurnList, TurnMarks } from "./zone-trend";
 import "./day-timeline.css";
 
 /** Each phase as the zone views name it, and as its chart column says it where there is room. */
@@ -120,7 +125,13 @@ const NO_ESTIMATE: Partial<Record<NextShot["basis"], string>> = {
   "no-reading": "no live VWC reading",
   unknown: "not enough to go on",
 };
-const LAYERS_KEY = "crop-steering-timeline-layers";
+/** A time of day by the display's 12 or 24-hour setting, as the rest of the zone page writes it. */
+const clock = (time: number | string | null) => {
+  const at = time === null ? NaN : new Date(time).getTime();
+  return Number.isFinite(at) ? wallClock(at, clockTimeZone()) : "Not reported";
+};
+// "-2": pore EC moved to its own chart, so an earlier browser's "every layer on" no longer applies.
+const LAYERS_KEY = "crop-steering-timeline-layers-2";
 /** The chart's choices remembered in this browser: what today is compared with, the layers
  * switched off, and where its readings show. */
 function storedChart(): ChartPrefs {
@@ -160,6 +171,8 @@ interface Lane {
   gaps: ProbeGap[];
   /** Today's pore EC, in ten-minute medians. */
   ec: Reading[];
+  /** The same as recorded, as its own chart draws it. */
+  ecRead: Reading[];
   changes: Change[];
   /** The room's own setpoint changes today, listed with the zone's events. */
   roomChanges: Change[];
@@ -457,7 +470,18 @@ export function ZoneDay({
           Loading today’s recorded history…
         </div>
       ) : (
-        <DayChart lane={lane} day={day} now={now} compare={compare} />
+        <>
+          <DayChart lane={lane} day={day} now={now} compare={compare} />
+          <div className="zone-turns">
+            <h3>Peaks and lows today</h3>
+            <TurnList
+              zone={{ vwc: lane.points, ec: lane.ecRead, shots: lane.shots }}
+              dark={[{ start: day.lightsOff, end: day.end }]}
+              timeZone={controller.timeZone}
+              ecText={(value) => formatEc(value, 1).replace(/ (?:mS\/cm|ppm)$/, "")}
+            />
+          </div>
+        </>
       )}
       {lane &&
         day &&
@@ -605,7 +629,8 @@ function buildLane(
   const { clean: points, gaps } = probeGaps(
     ids?.vwc ? readings(rows[ids.vwc], day.start, now) : [],
   );
-  const ec = smoothRecorded(ids?.ec ? readings(rows[ids.ec], day.start, now) : []);
+  const ecRead = ids?.ec ? readings(rows[ids.ec], day.start, now) : [];
+  const ec = smoothRecorded(ecRead);
   const water = waterParameters(controller, zone.id);
   // The phase now is the band that reaches now: none while the sensor is unreadable.
   const last = bands.at(-1);
@@ -760,6 +785,7 @@ function buildLane(
     points,
     gaps,
     ec,
+    ecRead,
     changes: changes.filter((change) => change.zoneId === zone.id),
     roomChanges: changes.filter((change) => change.zoneId === undefined),
     phase,
@@ -855,6 +881,7 @@ function ZoneNumbers({
   const prefix = controller.room.room.prefix;
   const live = publishedDryback(controller.states, prefix, zone.id);
   const vmax = publishedVmax(controller.states, prefix, zone.id);
+  const shared = steersOnRoomAverage(controller.states, prefix);
   const rate = live.rate;
   // The four key values against their targets; water and shots are the facts under them.
   const targets = buildSetpointPreview(controller.room, controller.states, zone.id, {}).saved
@@ -874,7 +901,7 @@ function ZoneNumbers({
     {
       id: "peak",
       model: gauge({
-        label: "Peak today",
+        label: shared ? "Room peak today" : "Peak today",
         value: live.peak,
         quality: live.reason ?? undefined,
         target: targets.p1_target_vwc ?? null,
@@ -886,7 +913,9 @@ function ZoneNumbers({
     {
       id: "dryback",
       model: gauge({
-        label: dryback?.night === "tonight" ? "Dryback tonight" : "Last night’s dryback",
+        label: shared
+          ? dryback?.night === "tonight" ? "Room dryback tonight" : "Room dryback last night"
+          : dryback?.night === "tonight" ? "Dryback tonight" : "Last night’s dryback",
         value: dryback?.value.percent ?? null,
         quality: dryback?.value.reason ?? undefined,
         target: targets.dryback_target ?? null,
@@ -1401,6 +1430,9 @@ interface Tip {
 
 /** The chart: light band, the AI assistant's decisions, phase columns, field capacity with the runoff zone, the
  * maintenance band, the rescue floor, VWC with its shots, and pore EC on the right. */
+/** The plot's margins, shared with the pore EC chart under it so the two line up. */
+export const PLOT_LEFT = 42;
+export const PLOT_RIGHT = 14;
 function Chart({
   lane,
   day,
@@ -1429,10 +1461,10 @@ function Chart({
   const narrow = width < 420;
   const jevLane = lane.jevOn;
   // Left: VWC. Right: pore EC. Top: the light band, then the AI assistant's lane. Bottom: phases, then the clock.
-  const L = 38,
-    R = 34,
+  const L = PLOT_LEFT,
+    R = show("ec") && lane.ec.length > 0 ? 34 : PLOT_RIGHT,
     TOP = jevLane ? 27 : 15,
-    H = narrow ? 170 : 250;
+    H = narrow ? 200 : 300;
   const plotW = Math.max(100, width - L - R);
   const bottom = TOP + H;
   const height = bottom + 39;
@@ -1518,6 +1550,10 @@ function Chart({
   );
   const JEV_Y = 17.5;
   const ticks = hourTicks(day.start, day.end, plotW, narrow ? 50 : 58);
+  // Every peak and low, and the reading now: named on the line, so none has to be measured off the scale.
+  const turned = turns(points, VWC_TURN);
+  const latest = points.at(-1) ?? null;
+  const heldBand = band.filter((segment) => !segment.stopped && x(segment.end) - x(segment.start) > 90).at(-1);
   const fcNow = fc.at(-1)?.value ?? null;
   const rescueNow = rescue.at(-1) ?? null;
   // A phase badge under each column, a narrow phase's pushed beside it rather than dropped; its name
@@ -1799,14 +1835,18 @@ function Chart({
         )}
         {show("vwc") && <path d={linePath(points, x, y)} className="vwc-line" data-layer="vwc" />}
       </g>
-      {/* The estimate named where it starts, over its first crest so it clears the measured line. */}
+      {/* The estimate named over its crest, or past the latest reading's value where that would cover it. */}
       {show("vwc") &&
         projection &&
         projection.points.length > 1 &&
         (() => {
           const crest = projection.points.reduce((top, point) => (point.value > top.value ? point : top));
+          const clear = nowX + 60;
+          const time = Math.max(crest.time, day.start + ((clear - L) / plotW) * (day.end - day.start));
+          const value = valueAtTime(projection.points, time, Infinity);
+          if (value === null || x(time) > L + plotW - 60) return null;
           return (
-            <text x={x(crest.time)} y={y(crest.value) - 8} className="ref-label projection-label">
+            <text x={x(time)} y={y(value) - 8} className="ref-label projection-label">
               Projected
             </text>
           );
@@ -1827,6 +1867,17 @@ function Chart({
           textAnchor="end"
         >
           FC {number(fcNow)}%{onAxis(fcNow) ? "" : fcNow > vwcAxis.max ? " ↑" : " ↓"}
+        </text>
+      )}
+      {show("band") && heldBand && onAxis(heldBand.high) && (
+        // At its later, lower corner: the ramp climbs through the other end.
+        <text
+          x={x(heldBand.end) - 6}
+          y={(onAxis(heldBand.low) ? y(heldBand.low) : bottom) - 5}
+          className="ref-label"
+          textAnchor="end"
+        >
+          Target {number(heldBand.low, 0)}–{number(heldBand.high, 0)}%
         </text>
       )}
       {show("band") && stoppedAt && onAxis(stoppedAt.low) && (
@@ -1907,9 +1958,24 @@ function Chart({
       <line x1={nowX} x2={nowX} y1={0} y2={bottom} className="now-line" />
       <path d={`M${nowX - 4} 9L${nowX + 4} 9L${nowX} 14Z`} className="now-mark" />
       {nowX < L + plotW - 30 && (
-        <text x={nowX + 5} y={TOP + 12} className="now-label">
+        <text x={nowX + 5} y={bottom - 8} className="now-label">
           Now
         </text>
+      )}
+      {show("vwc") && (
+        <TurnMarks list={turned} series="vwc" x={x} y={y} left={L} right={L + plotW} text={(value) => value.toFixed(1)} dots={false} />
+      )}
+      {show("vwc") && latest && (
+        <g className="line-value" data-latest>
+          <circle cx={x(latest.time)} cy={y(latest.value)} r={4.5} />
+          <text
+            x={x(latest.time) + (nowX < L + plotW - 60 ? 9 : -9)}
+            y={y(latest.value) + 4}
+            textAnchor={nowX < L + plotW - 60 ? "start" : "end"}
+          >
+            {number(latest.value, 1)}%
+          </text>
+        </g>
       )}
       {badges.map(({ column, cx, word }, index) => (
         <g key={index} className="phase-badge" data-future={column.future || undefined}>
@@ -1956,7 +2022,7 @@ function columnText(column: Column, lane: Lane, day: GrowDay, now: number): stri
 
 /** A clock hour short enough for an axis: "4 PM", "16". */
 // Always a clock time ("10:00"), never a bare hour that could read as a value.
-const hourLabel = (time: number) => formatDateTime(time, { hour: "numeric", minute: "2-digit" });
+export const hourLabel = clock;
 const diamond = (cx: number, cy: number) =>
   `M${cx} ${cy - 5}L${cx + 5} ${cy}L${cx} ${cy + 5}L${cx - 5} ${cy}Z`;
 /** The recorded VWC as one path, broken where readings stop for more than 20 minutes. */

@@ -526,8 +526,12 @@ try {
     assert.equal(await rows.nth(1).locator(".m-zone-warn").count(), 0);
     // The AI assistant's changes are not repeated here, nor the zones as a table.
     assert.equal(await page.locator("[data-jev-today], [data-today-table]").count(), 0);
-    // Clicking a card opens its zone.
-    await rows.nth(1).click();
+    // Clicking a card's graph reads it and stays here; anywhere else on the card opens its zone.
+    const plot = rows.nth(1).locator(".zone-trend-plot");
+    await plot.click();
+    await expectVisible(plot.locator(".trend-readout"));
+    assert.match(page.url(), /#\/today/);
+    await rows.nth(1).locator(".m-zone-metrics").click();
     await expectVisible(page.getByRole("heading", { name: "Zone 2", exact: true }));
     assert.equal(new URL(page.url()).hash, "#/zone/2");
     // The strip opens the full timeline.
@@ -615,8 +619,11 @@ try {
       const layer = (name) => day.locator(`[data-layer="${name}"]`);
       // The earlier days load after today's: yesterday's line is the last to arrive.
       await expectVisible(layer("yesterday"));
-      for (const name of ["vwc", "ec", "fc", "runoff", "maintenance", "projected", "shots", "jev"])
+      for (const name of ["vwc", "fc", "runoff", "maintenance", "projected", "shots", "jev"])
         assert.equal(await layer(name).count(), 1, `the ${name} layer is drawn`);
+      // Pore EC has its own chart under this one: over the moisture it is a choice, off at first.
+      assert.equal(await layer("ec").count(), 0, "pore EC is not drawn over the moisture until asked for");
+      await expectVisible(day.locator('[data-zone-ec-chart] [data-series="pore-ec"]'));
       // Today: a status line and four gauges, each against its target (VWC now, the peak, the
       // overnight dryback, pore EC against the stage's band); then water and each plant's share,
       // and shots.
@@ -655,7 +662,12 @@ try {
         "P3",
       ]);
       const key = day.getByRole("list", { name: "Chart key" });
-      // Every layer drawn has its key entry in view; with every layer on there is no "More layers".
+      // Every layer drawn has its key entry in view; pore EC waits behind "More layers". Switched
+      // on, nothing is left there.
+      assert.equal(await key.locator('[data-layer-toggle][aria-pressed="false"]').count(), 1);
+      await key.getByText("More layers (1 off)", { exact: true }).click();
+      await key.locator('[data-layer-toggle="ec"]').click();
+      await expectVisible(layer("ec"));
       assert.equal(await key.locator(".grow-legend-more").count(), 0, "every layer is on, so none waits behind More layers");
       assert.equal(await key.locator('[data-layer-toggle][aria-pressed="false"]').count(), 0);
       // Pointing at a shot says what it was, under the chart rather than over it, and a bar up the
