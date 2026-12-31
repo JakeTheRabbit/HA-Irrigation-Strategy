@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Empty, number, time as clock } from "@/components/dashboard";
 import { FeedTankDrawing } from "@/components/zone-slab";
 import { AlertCodeText } from "@/components/alert-code-text";
-import { roomScales, TREND, trendKeyItems, ZoneTrend } from "@/components/zone-trend";
+import { roomScales, TREND, trendKeyItems, TurnDetails, ZoneTrend } from "@/components/zone-trend";
 import { ChartKey } from "@/components/chart-key";
 import { StockBottle } from "@/components/stock-bottle";
 import { NeedsAttention } from "@/components/needs-attention";
@@ -460,10 +460,12 @@ function ZoneRow({
         ) : (
           <p className="muted small">Set this room's lights hours to draw its last 24 hours.</p>
         )}
+        {day && lane && <TurnDetails name={zone.name} day={day} zone={lane} timeZone={timeZone} ecText={ec} />}
       </div>
       <dl className="steer-metrics">
         <Metric
-          label="Dryback"
+          // The controller steers every zone on one figure then, so it is not this zone's own.
+          label={r.roomAverage ? "Room dryback" : "Dryback"}
           value={z.drybackPoints === null ? "—" : `${number(z.drybackPoints, 1)} pts`}
           state={dryback}
           detail={drybackBand ? `target ${number(drybackBand[0], 0)}–${number(drybackBand[1], 0)}` : null}

@@ -1,4 +1,4 @@
-import type { Reading, Span } from "./day-timeline";
+import type { Reading, Shot, Span } from "./day-timeline";
 
 /** The maths of a zone's 24-hour trend chart: its scales, its day's high and low, and a reading in
  * words against its target. Pure, so it is tested without drawing. */
@@ -22,7 +22,7 @@ interface ScaleOptions {
   labels?: number;
 }
 export const VWC_SCALE: ScaleOptions = { pad: 2, minSpan: 12, reach: 6, labels: 0.15, steps: [5, 10, 20, 25], ceiling: 100 };
-export const EC_SCALE: ScaleOptions = { pad: 0.3, minSpan: 1.6, reach: 1, steps: [0.5, 1, 2, 5] };
+export const EC_SCALE: ScaleOptions = { pad: 0.3, minSpan: 1.6, reach: 1, labels: 0.18, steps: [0.5, 1, 2, 5] };
 
 /** A scale fitted to the readings, so their shape is readable. Of a target band it always takes in
  * the edge nearest the readings (how far off target they are), and the far edge only where that is
@@ -92,6 +92,82 @@ export function extremes(points: readonly Reading[]): { high: Reading; low: Read
     if (point.value < low.value) low = point;
   }
   return high.value > low.value ? { high, low } : null;
+}
+
+/** A place where a line turns: the top of a rise or the bottom of a fall. */
+export interface Turn extends Reading {
+  kind: "peak" | "low";
+  /** Up from the low before it, or down from the peak before it; null on the first. */
+  change: number | null;
+  /** The larger of the moves into and out of it: which turns to name first where few fit. */
+  size: number;
+}
+/** The smallest move that counts as a turn, not as a probe's noise: VWC points, pore EC mS/cm. */
+export const VWC_TURN = 1;
+export const EC_TURN = 0.3;
+
+/** Every peak and low of a line, in order: a turn counts once the line has moved `least` away from
+ * it. A flat bottom turns where it ends, as the next rise starts. */
+export function turns(points: readonly Reading[], least: number): Turn[] {
+  const found: (Reading & { kind: Turn["kind"] })[] = [];
+  let rising: boolean | null = null;
+  let high = points[0],
+    low = points[0];
+  for (const point of points) {
+    if (rising !== false && point.value > high.value) high = point;
+    if (rising !== true && point.value <= low.value) low = point;
+    if (rising !== true && point.value - low.value >= least) {
+      found.push({ ...low, kind: "low" });
+      rising = true;
+      high = point;
+    } else if (rising !== false && high.value - point.value >= least) {
+      found.push({ ...high, kind: "peak" });
+      rising = false;
+      low = point;
+    }
+  }
+  const last = points.at(-1);
+  return found.map((turn, i) => {
+    const change = i ? turn.value - found[i - 1].value : null;
+    const next = found[i + 1] ?? last!;
+    return { ...turn, change, size: Math.max(Math.abs(change ?? 0), Math.abs(next.value - turn.value)) };
+  });
+}
+
+const SHOT_LAG = 10 * 60_000;
+/** Why the line turned at `list[index]`: the shots that lifted it to a peak, or how long it dried to
+ * a low and whether that was mostly with the lights off. */
+export function turnCause(
+  list: readonly Turn[],
+  index: number,
+  shots: readonly Shot[],
+  dark: readonly Span[],
+): { shots: number } | { dried: number; overnight: boolean } | null {
+  const turn = list[index],
+    before = list[index - 1];
+  if (!before) return null;
+  if (turn.kind === "peak") {
+    // The low is read up to a few minutes after the valve opened.
+    const from = Math.max(before.time - SHOT_LAG, list[index - 2]?.time ?? -Infinity);
+    return { shots: shots.filter((shot) => shot.start > from && shot.start <= turn.time).length };
+  }
+  const dried = turn.time - before.time;
+  const unlit = dark.reduce(
+    (sum, night) => sum + Math.max(0, Math.min(night.end, turn.time) - Math.max(night.start, before.time)),
+    0,
+  );
+  return { dried, overnight: unlit > dried / 2 };
+}
+
+/** Which labels fit without covering each other, the highest `rank` first. */
+export function fitLabels<T extends { left: number; right: number; top: number; bottom: number; rank: number }>(
+  labels: readonly T[],
+): T[] {
+  const kept: T[] = [];
+  for (const label of [...labels].sort((a, b) => b.rank - a.rank))
+    if (!kept.some((k) => label.left < k.right && label.right > k.left && label.top < k.bottom && label.bottom > k.top))
+      kept.push(label);
+  return kept;
 }
 
 /** The hours the lights were off inside `span`, from each grow-day's lights-off to its end. */

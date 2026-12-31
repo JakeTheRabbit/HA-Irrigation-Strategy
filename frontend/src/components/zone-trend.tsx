@@ -6,11 +6,17 @@ import { clock, hourTicks } from "@/lib/time";
 import type { RoomDay, ZoneDay } from "@/lib/steering-day";
 import {
   EC_SCALE,
+  EC_TURN,
   extremes,
+  fitLabels,
   litHours,
   trendScale,
+  turnCause,
+  turns,
   VWC_SCALE,
+  VWC_TURN,
   type TrendScale,
+  type Turn,
 } from "@/lib/zone-trend";
 import type { KeyItem } from "./chart-key";
 import "./zone-trend.css";
@@ -21,7 +27,7 @@ const PHASE_NAME: Record<string, string> = { P0: "Dryback", P1: "Ramp", P2: "Mai
 const GAP = 40 * MINUTE;
 
 /** Heights in px, shared with the numbers beside the chart so each sits level with its own graph. */
-export const TREND = { ribbon: 18, vwc: 136, shots: 20, ec: 52, gap: 12, hours: 20 };
+export const TREND = { ribbon: 18, vwc: 164, shots: 20, ec: 84, gap: 12, hours: 20 };
 
 /** One scale per measure for all of a room's zones, so the zones compare by eye. */
 export function roomScales(
@@ -118,6 +124,8 @@ export function ZoneTrend({
   const phases = (zone?.phases ?? []).filter((p) => p.end > span.start);
   const lit = litHours(span, nights);
   const day24 = extremes(vwc);
+  const vwcTurns = useMemo(() => turns(vwc, VWC_TURN), [vwc]);
+  const ecTurns = useMemo(() => turns(ec, EC_TURN), [ec]);
   const longest = Math.max(1, ...shots.map((s) => s.end - s.start));
   const step = narrow ? 6 : 3;
   const hours = hourTicks(span.start, span.end, step, timeZone).filter(
@@ -130,11 +138,15 @@ export function ZoneTrend({
       .join("");
 
   const reading = at === null ? null : readAt(at, { vwc, ec, shots, phases });
+  const near = at === null ? null : nearest(vwcTurns, (t) => Math.abs(x(t.time) - x(at)), SNAP);
+  const turnHere = near ? vwcTurns.indexOf(near) : null;
   const point = (event: PointerEvent<HTMLDivElement>) => {
     const frame = event.currentTarget.getBoundingClientRect();
     const px = Math.max(L, Math.min(L + plot, event.clientX - frame.left));
     setMine(true);
-    onAt(span.start + ((px - L) / plot) * (span.end - span.start));
+    // On a peak or a low when it is this near, so its own value is read and not its slope's.
+    const turn = nearest([...vwcTurns, ...ecTurns], (t) => Math.abs(x(t.time) - px), SNAP);
+    onAt(turn?.time ?? span.start + ((px - L) / plot) * (span.end - span.start));
   };
   const leave = () => {
     setMine(false);
@@ -280,22 +292,8 @@ export function ZoneTrend({
             })}
             {vwc.length > 0 && <path className="trend-line" data-series="vwc" d={line(vwc, yVwc)} />}
             {ec.length > 0 && <path className="trend-line" data-series="ec" d={line(ec, yEc)} />}
-            {day24 &&
-              ([
-                ["High", day24.high, -8],
-                ["Low", day24.low, 17],
-              ] as const).map(([word, p, dy]) => {
-                const px = x(p.time);
-                const anchor = px > L + plot - 46 ? "end" : px < L + 46 ? "start" : "middle";
-                return (
-                  <g key={word} className="trend-extreme">
-                    <circle cx={px} cy={yVwc(p.value)} r={3} />
-                    <text x={px} y={Math.max(vwcTop + 10, Math.min(vwcEnd - 3, yVwc(p.value) + dy))} textAnchor={anchor}>
-                      {word} {pct(p.value)}
-                    </text>
-                  </g>
-                );
-              })}
+            <TurnMarks list={vwcTurns} series="vwc" x={x} y={yVwc} left={L} right={L + plot} text={(v) => v.toFixed(1)} />
+            <TurnMarks list={ecTurns} series="ec" x={x} y={yEc} left={L} right={L + plot} text={ecText} />
             {latest && <circle className="trend-now" data-series="vwc" cx={x(latest.time)} cy={yVwc(latest.value)} r={4.5} />}
             {latestEc && <circle className="trend-now" data-series="ec" cx={x(latestEc.time)} cy={yEc(latestEc.value)} r={4.5} />}
             {hours.map((t) => (
@@ -334,6 +332,9 @@ export function ZoneTrend({
             rows={[
               ["vwc", "VWC", reading.vwc === null ? "no reading" : pct(reading.vwc)],
               ["ec", "Pore EC", reading.ec === null ? "no reading" : ecText(reading.ec)],
+              ...(turnHere === null
+                ? []
+                : [["turn", vwcTurns[turnHere].kind === "peak" ? "Peak" : "Low", turnWords(vwcTurns, turnHere, shots, nights)] as [string, string, string]]),
               ...(reading.shot
                 ? [["shot", "Shot", `${clock(reading.shot.start, timeZone)}, ${duration(reading.shot.end - reading.shot.start)}`] as [string, string, string]]
                 : []),
@@ -342,6 +343,130 @@ export function ZoneTrend({
         )}
       </div>
     </div>
+  );
+}
+
+/** A turn this close to the pointer, in px, is the one meant. */
+const SNAP = 6;
+function nearest<T>(items: readonly T[], away: (item: T) => number, within: number): T | null {
+  let best: T | null = null;
+  for (const item of items) if (away(item) <= within && (!best || away(item) < away(best))) best = item;
+  return best;
+}
+
+const hoursMinutes = (ms: number) => {
+  const minutes = Math.round(ms / MINUTE);
+  return [Math.floor(minutes / 60) && `${Math.floor(minutes / 60)} h`, minutes % 60 && `${minutes % 60} min`].filter(Boolean).join(" ") || "0 min";
+};
+/** How far the line moved to this turn, and why. */
+function turnWords(list: Turn[], index: number, shots: Shot[], dark: Span[]) {
+  const { change } = list[index];
+  const cause = turnCause(list, index, shots, dark);
+  if (change === null || !cause) return "start of this graph";
+  if ("shots" in cause)
+    return `up ${change.toFixed(1)} ${cause.shots ? `after ${cause.shots} ${cause.shots === 1 ? "shot" : "shots"}` : "with no shot recorded"}`;
+  return `down ${(-change).toFixed(1)} over ${hoursMinutes(cause.dried)}${cause.overnight ? ", overnight" : ""}`;
+}
+
+/** The value of every peak above it and of every low below it. Where they would cover each other the
+ * highest, the lowest and then the bigger swings are named, and the rest keep their mark (the readout and the list give them all). */
+export function TurnMarks({
+  list,
+  series,
+  x,
+  y,
+  left,
+  right,
+  text,
+  dots = true,
+}: {
+  list: Turn[];
+  series: "vwc" | "ec";
+  x: (time: number) => number;
+  y: (value: number) => number;
+  left: number;
+  right: number;
+  text: (value: number) => string;
+  dots?: boolean;
+}) {
+  const ends = extremes(list);
+  const labels = fitLabels(
+    list.map((turn) => {
+      const words = text(turn.value);
+      const half = (words.length * 6.6) / 2;
+      const middle = Math.max(left + half, Math.min(right - half, x(turn.time)));
+      const base = y(turn.value) + (turn.kind === "peak" ? -7 : 17);
+      return { turn, words, middle, base, left: middle - half, right: middle + half, top: base - 10, bottom: base + 2, rank: turn === ends?.high || turn === ends?.low ? 1000 + turn.size : turn.size };
+    }),
+  );
+  return (
+    <g className="trend-turns" data-series={series}>
+      {dots && list.map((turn) => <circle key={turn.time} cx={x(turn.time)} cy={y(turn.value)} r={2.5} />)}
+      {labels.map(({ turn, words, middle, base }) => (
+        <text key={turn.time} data-turn={turn.kind} x={middle} y={base} textAnchor="middle">
+          {words}
+        </text>
+      ))}
+    </g>
+  );
+}
+
+/** Every peak and low of a zone's moisture, newest first: when, how much, what moved it there, and
+ * the pore EC at that moment. */
+export function TurnList({
+  zone,
+  dark,
+  timeZone,
+  ecText,
+}: {
+  zone: Pick<ZoneDay, "vwc" | "ec" | "shots">;
+  dark: Span[];
+  timeZone: string;
+  ecText: (value: number) => string;
+}) {
+  const list = turns(zone.vwc, VWC_TURN);
+  if (!list.length) return <p className="muted small">No peak or low yet: the moisture has not turned by a point.</p>;
+  return (
+    <table className="turn-list">
+      <thead>
+        <tr>
+          <th scope="col">Time</th>
+          <th scope="col">VWC</th>
+          <th scope="col">What happened</th>
+          <th scope="col">Pore EC</th>
+        </tr>
+      </thead>
+      <tbody>
+        {list
+          .map((turn, index) => {
+            const poreEc = valueAtTime(zone.ec, turn.time, GAP);
+            return (
+              <tr key={turn.time} data-turn={turn.kind}>
+                <td>{clock(turn.time, timeZone)}</td>
+                <td>
+                  <span>{turn.kind === "peak" ? "Peak" : "Low"}</span> <strong>{turn.value.toFixed(1)}%</strong>
+                </td>
+                <td>{turnWords(list, index, zone.shots, dark)}</td>
+                <td>{poreEc === null ? "—" : ecText(poreEc)}</td>
+              </tr>
+            );
+          })
+          .reverse()}
+      </tbody>
+    </table>
+  );
+}
+
+/** The list, folded under a room's chart. */
+export function TurnDetails({ name, day, zone, ...rest }: { name: string; day: RoomDay; zone: ZoneDay; timeZone: string; ecText: (value: number) => string }) {
+  const vwc = zone.vwc.filter((p) => p.time >= day.span.start && p.time <= day.span.end);
+  const count = turns(vwc, VWC_TURN).length;
+  if (!count) return null;
+  return (
+    <details className="turn-details">
+      <summary aria-label={`${name}: all ${count} peaks and lows`}>All {count} peaks and lows</summary>
+      <TurnList zone={{ ...zone, vwc }} dark={day.nights} {...rest} />
+    </details>
   );
 }
 

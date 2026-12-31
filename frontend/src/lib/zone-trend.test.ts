@@ -4,11 +4,14 @@ import {
   EC_SCALE,
   ecVerdict,
   extremes,
+  fitLabels,
   litHours,
   nights,
   offTarget,
   roundTicks,
   trendScale,
+  turnCause,
+  turns,
   VWC_SCALE,
   vwcVerdict,
   withoutPlace,
@@ -128,5 +131,45 @@ describe("an alert inside its own zone", () => {
     );
     expect(withoutPlace("Back sensor silent 3 h", ["Room B", "Zone 2"])).toBe("Back sensor silent 3 h");
     expect(withoutPlace("F1 pump did not start", ["F1", "Zone 1"])).toBe("F1 pump did not start");
+  });
+});
+
+describe("peaks and lows", () => {
+  const at = (minutes: number, value: number) => ({ time: minutes * 60_000, value });
+  // Dries overnight, is lifted by two shots, dries again, then one more shot.
+  const line = [at(0, 50), at(300, 40), at(600, 36), at(605, 36), at(612, 40), at(620, 39.7), at(630, 45), at(780, 41), at(785, 46), at(800, 44)];
+  const shot = (minutes: number) => ({ start: minutes * 60_000, end: (minutes + 3) * 60_000, open: false, phase: "P1", reason: null });
+  const list = turns(line, 1);
+
+  it("names every turn of a point or more, and no smaller wobble", () => {
+    expect(list.map((turn) => [turn.kind, turn.value])).toEqual([
+      ["peak", 50],
+      ["low", 36],
+      ["peak", 45],
+      ["low", 41],
+      ["peak", 46],
+    ]);
+    // A flat bottom turns where the rise starts.
+    expect(list[1].time).toBe(605 * 60_000);
+    expect(list.map((turn) => turn.change)).toEqual([null, -14, 9, -4, 5]);
+  });
+  it("has none on a flat or empty line", () => {
+    expect(turns([], 1)).toEqual([]);
+    expect(turns([at(0, 40), at(60, 40.4), at(120, 40)], 1)).toEqual([]);
+  });
+  it("says what moved the line: the shots, or the drying and whether it was overnight", () => {
+    const shots = [shot(606), shot(622), shot(781)];
+    const dark = [{ start: 60 * 60_000, end: 590 * 60_000 }];
+    expect(list.map((_, i) => turnCause(list, i, shots, dark))).toEqual([
+      null,
+      { dried: 605 * 60_000, overnight: true },
+      { shots: 2 },
+      { dried: 150 * 60_000, overnight: false },
+      { shots: 1 },
+    ]);
+  });
+  it("keeps the biggest swings' labels where they would cover each other", () => {
+    const label = (left: number, rank: number) => ({ left, right: left + 30, top: 0, bottom: 12, rank });
+    expect(fitLabels([label(0, 1), label(20, 5), label(60, 2)]).map((l) => l.left)).toEqual([20, 60]);
   });
 });

@@ -46,7 +46,8 @@ import { jevChip, TARGET_GROUPS } from "@/lib/targets";
 import { ecType, fusionMethod, PROBE_TONE, zoneProbes } from "@/lib/probes";
 import { zoneOnPage } from "@/lib/routes";
 import { clock as wallClock } from "@/lib/time";
-import { EC_SCALE, trendScale } from "@/lib/zone-trend";
+import { EC_SCALE, EC_TURN, trendScale, turns } from "@/lib/zone-trend";
+import { TurnMarks } from "@/components/zone-trend";
 import { roomView } from "@/lib/today-room";
 import type { Controller, Zone } from "@/lib/types";
 import { offerUndo } from "@/lib/undo";
@@ -610,6 +611,15 @@ function PoreEcChart({
                 d={today
                   .map((point, index) => `${index ? "L" : "M"}${x(point.t).toFixed(1)} ${y(point.v).toFixed(1)}`)
                   .join("")}
+              />
+              <TurnMarks
+                list={turns(today.map((point) => ({ time: point.t, value: point.v })), EC_TURN)}
+                series="ec"
+                x={x}
+                y={y}
+                left={L}
+                right={L + plot}
+                text={(value) => ecNum(value, 1)}
               />
               {nowIn && (
                 <>

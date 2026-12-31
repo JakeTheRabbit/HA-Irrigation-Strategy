@@ -74,6 +74,7 @@ import {
   type TypicalPoint,
 } from "@/lib/day-timeline";
 import { budgetShare } from "@/lib/dryback";
+import { formatEc } from "@/lib/display-units";
 import { jevAnswer, jevResult, readJev, type JevEntry } from "@/lib/jev";
 import { descriptor, numeric } from "@/lib/model";
 import {
@@ -100,7 +101,9 @@ import { plantAmount, useWaterView, zonePlants } from "@/lib/water-view";
 import { ecTargetBand, poreEcNeutral } from "@/lib/ec-band";
 import { clockTimeZone } from "@/lib/clock";
 import { clock as wallClock } from "@/lib/time";
-import { extremes } from "@/lib/zone-trend";
+import { turns, VWC_TURN } from "@/lib/zone-trend";
+import { steersOnRoomAverage } from "@/lib/facility-view";
+import { TurnList, TurnMarks } from "./zone-trend";
 import "./day-timeline.css";
 
 /** Each phase as the zone views name it, and as its chart column says it where there is room. */
@@ -168,6 +171,8 @@ interface Lane {
   gaps: ProbeGap[];
   /** Today's pore EC, in ten-minute medians. */
   ec: Reading[];
+  /** The same as recorded, as its own chart draws it. */
+  ecRead: Reading[];
   changes: Change[];
   /** The room's own setpoint changes today, listed with the zone's events. */
   roomChanges: Change[];
@@ -465,7 +470,18 @@ export function ZoneDay({
           Loading today’s recorded history…
         </div>
       ) : (
-        <DayChart lane={lane} day={day} now={now} compare={compare} />
+        <>
+          <DayChart lane={lane} day={day} now={now} compare={compare} />
+          <div className="zone-turns">
+            <h3>Peaks and lows today</h3>
+            <TurnList
+              zone={{ vwc: lane.points, ec: lane.ecRead, shots: lane.shots }}
+              dark={[{ start: day.lightsOff, end: day.end }]}
+              timeZone={controller.timeZone}
+              ecText={(value) => formatEc(value, 1).replace(/ (?:mS\/cm|ppm)$/, "")}
+            />
+          </div>
+        </>
       )}
       {lane &&
         day &&
@@ -613,7 +629,8 @@ function buildLane(
   const { clean: points, gaps } = probeGaps(
     ids?.vwc ? readings(rows[ids.vwc], day.start, now) : [],
   );
-  const ec = smoothRecorded(ids?.ec ? readings(rows[ids.ec], day.start, now) : []);
+  const ecRead = ids?.ec ? readings(rows[ids.ec], day.start, now) : [];
+  const ec = smoothRecorded(ecRead);
   const water = waterParameters(controller, zone.id);
   // The phase now is the band that reaches now: none while the sensor is unreadable.
   const last = bands.at(-1);
@@ -768,6 +785,7 @@ function buildLane(
     points,
     gaps,
     ec,
+    ecRead,
     changes: changes.filter((change) => change.zoneId === zone.id),
     roomChanges: changes.filter((change) => change.zoneId === undefined),
     phase,
@@ -863,6 +881,7 @@ function ZoneNumbers({
   const prefix = controller.room.room.prefix;
   const live = publishedDryback(controller.states, prefix, zone.id);
   const vmax = publishedVmax(controller.states, prefix, zone.id);
+  const shared = steersOnRoomAverage(controller.states, prefix);
   const rate = live.rate;
   // The four key values against their targets; water and shots are the facts under them.
   const targets = buildSetpointPreview(controller.room, controller.states, zone.id, {}).saved
@@ -882,7 +901,7 @@ function ZoneNumbers({
     {
       id: "peak",
       model: gauge({
-        label: "Peak today",
+        label: shared ? "Room peak today" : "Peak today",
         value: live.peak,
         quality: live.reason ?? undefined,
         target: targets.p1_target_vwc ?? null,
@@ -894,7 +913,9 @@ function ZoneNumbers({
     {
       id: "dryback",
       model: gauge({
-        label: dryback?.night === "tonight" ? "Dryback tonight" : "Last night’s dryback",
+        label: shared
+          ? dryback?.night === "tonight" ? "Room dryback tonight" : "Room dryback last night"
+          : dryback?.night === "tonight" ? "Dryback tonight" : "Last night’s dryback",
         value: dryback?.value.percent ?? null,
         quality: dryback?.value.reason ?? undefined,
         target: targets.dryback_target ?? null,
@@ -1529,8 +1550,8 @@ function Chart({
   );
   const JEV_Y = 17.5;
   const ticks = hourTicks(day.start, day.end, plotW, narrow ? 50 : 58);
-  // Today's highest reading, and the one now: named on the line, so neither has to be measured off the scale.
-  const peak = points.length > 1 ? extremes(points)?.high : null;
+  // Every peak and low, and the reading now: named on the line, so none has to be measured off the scale.
+  const turned = turns(points, VWC_TURN);
   const latest = points.at(-1) ?? null;
   const heldBand = band.filter((segment) => !segment.stopped && x(segment.end) - x(segment.start) > 90).at(-1);
   const fcNow = fc.at(-1)?.value ?? null;
@@ -1821,11 +1842,11 @@ function Chart({
         (() => {
           const crest = projection.points.reduce((top, point) => (point.value > top.value ? point : top));
           const clear = nowX + 60;
-          const at =
-            x(crest.time) < clear ? projection.points.find((point) => x(point.time) >= clear) : crest;
-          if (!at) return null;
+          const time = Math.max(crest.time, day.start + ((clear - L) / plotW) * (day.end - day.start));
+          const value = valueAtTime(projection.points, time, Infinity);
+          if (value === null || x(time) > L + plotW - 60) return null;
           return (
-            <text x={x(at.time)} y={y(at.value) - 8} className="ref-label projection-label">
+            <text x={x(time)} y={y(value) - 8} className="ref-label projection-label">
               Projected
             </text>
           );
@@ -1941,17 +1962,8 @@ function Chart({
           Now
         </text>
       )}
-      {show("vwc") && peak && latest && latest.time - peak.time > 30 * 60_000 && (
-        <g className="line-value">
-          <circle cx={x(peak.time)} cy={y(peak.value)} r={3.5} />
-          <text
-            x={Math.max(x(peak.time), L + 34)}
-            y={Math.max(TOP + 11, y(peak.value) - 9)}
-            textAnchor="middle"
-          >
-            High {number(peak.value, 1)}%
-          </text>
-        </g>
+      {show("vwc") && (
+        <TurnMarks list={turned} series="vwc" x={x} y={y} left={L} right={L + plotW} text={(value) => value.toFixed(1)} dots={false} />
       )}
       {show("vwc") && latest && (
         <g className="line-value" data-latest>

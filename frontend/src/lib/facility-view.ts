@@ -184,6 +184,11 @@ export interface FacilityRoom {
   roomAverage: { vwc: number | null } | null;
 }
 
+/** Every zone of the room steers on the room's mean moisture: the peak and dryback the controller
+ * publishes are then one figure for the room, not each zone's own. */
+export const steersOnRoomAverage = (states: States, prefix: string) =>
+  states[`switch.crop_steering_${prefix}steer_on_room_average`]?.state === "on";
+
 /** The mix check's failure, as Feed & dosing names it; null when it passed or a batch runs. */
 function mixFailed(status: DosingStatus | null): FacilityRoom["mixFailed"] {
   const mix = status?.mix;
@@ -419,7 +424,7 @@ export function facilityView(
       alertCount: alerts.filter((alert) => alert.roomId === room.id).length,
       mixFailed: mixFailed(readStatus(states[dosingStatusId(prefix)])),
       roomAverage:
-        states[`switch.crop_steering_${prefix}steer_on_room_average`]?.state === "on"
+        steersOnRoomAverage(states, prefix)
           ? { vwc: mean(zones.filter((z) => z.item.mode !== "paused").map((z) => z.item.zone.vwc.value)) }
           : null,
     };

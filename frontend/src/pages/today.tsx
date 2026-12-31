@@ -12,14 +12,14 @@ import { PlanAndFeed } from "@/components/run-progress";
 import { PlantStressStrip } from "@/components/sensing";
 import { ShotTimeline, shotKeyItems } from "@/components/shot-timeline";
 import { AlertCodeText } from "@/components/alert-code-text";
-import { roomScales, ZoneTrend } from "@/components/zone-trend";
+import { roomScales, TurnDetails, ZoneTrend } from "@/components/zone-trend";
 import { ChartKey } from "@/components/chart-key";
 import { QuickEditSheet } from "@/components/quick-edit-sheet";
 import { zoneAttention, type AttentionLevel, type AttentionReason, type ZoneFacts } from "@/lib/attention";
 import { growDay, type GrowDay } from "@/lib/day-timeline";
 import { formatEc, formatTemp } from "@/lib/display-units";
 import { pickKey } from "@/lib/facility";
-import { drinkLine, excludedProbes, isRescue, readingIssue, roomAttention, ZONE_MODE } from "@/lib/facility-view";
+import { drinkLine, excludedProbes, isRescue, readingIssue, roomAttention, steersOnRoomAverage, ZONE_MODE } from "@/lib/facility-view";
 import type { GaugeModel } from "@/lib/hmi";
 import { probeGaps } from "@/lib/hmi";
 import { decisionEntry } from "@/lib/controller-health";
@@ -1033,7 +1033,7 @@ function MobileZoneCard({
       data-mode={z.mode}
       data-attention={level ?? (troubled ? "warning" : undefined)}
       onClick={(event) => {
-        if ((event.target as HTMLElement | null)?.closest("button, a")) return;
+        if ((event.target as HTMLElement | null)?.closest("button, a, details")) return;
         open();
       }}
     >
@@ -1082,7 +1082,7 @@ function MobileZoneCard({
           </dd>
         </div>
         <div>
-          <dt>Dryback</dt>
+          <dt>{steersOnRoomAverage(states, room.room.prefix) ? "Room dryback" : "Dryback"}</dt>
           <dd>
             <strong>{z.drybackPoints === null ? "—" : `${number(z.drybackPoints, 0)} pt`}</strong>
             {dbTag && <span className="m-metric-tag" data-tone={dbTag.tone}>{dbTag.text}</span>}
@@ -1102,6 +1102,15 @@ function MobileZoneCard({
           at={at}
           onAt={onAt}
           titled
+          ecText={(value) => formatEc(value, 1).replace(/ mS\/cm$/, "")}
+        />
+      )}
+      {steer?.zones?.get(zone.id) && (
+        <TurnDetails
+          name={zone.name}
+          day={steer}
+          zone={steer.zones.get(zone.id)!}
+          timeZone={timeZone}
           ecText={(value) => formatEc(value, 1).replace(/ mS\/cm$/, "")}
         />
       )}

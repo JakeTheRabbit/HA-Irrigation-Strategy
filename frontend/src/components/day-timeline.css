@@ -173,6 +173,14 @@
 .day-timeline .ref-label.rescue {
   fill: var(--gd-red);
 }
+.zone-turns {
+  margin: 12px 20px 16px;
+}
+.zone-turns h3 {
+  margin: 0 0 4px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
 /* A value named on the measured line. */
 .day-timeline .line-value circle {
   fill: var(--surface);

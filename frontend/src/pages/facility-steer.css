@@ -142,11 +142,17 @@
   grid-area: chart;
   min-width: 0;
 }
+/* Level with the plot, past its axis. */
+@media (min-width: 721px) {
+  .steer-chart .turn-details {
+    margin-left: 40px;
+  }
+}
 /* A zone that is not being steered steps back. */
-.steer-zone[data-mode="paused"] .steer-chart,
-.steer-zone[data-mode="room-off"] .steer-chart,
-.steer-zone[data-mode="watering-off"] .steer-chart,
-.steer-zone[data-mode="offline"] .steer-chart {
+.steer-zone[data-mode="paused"] .steer-chart .zone-trend,
+.steer-zone[data-mode="room-off"] .steer-chart .zone-trend,
+.steer-zone[data-mode="watering-off"] .steer-chart .zone-trend,
+.steer-zone[data-mode="offline"] .steer-chart .zone-trend {
   opacity: 0.72;
 }
 
