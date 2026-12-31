@@ -170,22 +170,6 @@
   color: var(--muted-foreground);
   font-size: var(--text-xs);
 }
-.lane-flag {
-  position: absolute;
-  top: 2px;
-  max-width: 60%;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--warning-mark) 16%, var(--surface));
-  color: var(--foreground);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.lane-flag[data-level="critical"] {
-  background: color-mix(in srgb, var(--destructive) 16%, var(--surface));
-}
 .vwc-lane-shots {
   position: relative;
   height: 11px;
@@ -279,10 +263,5 @@
   }
   .day-rail-phase {
     padding: 4px 5px;
-  }
-  .lane-flag {
-    left: auto !important;
-    right: 0;
-    max-width: 70%;
   }
 }

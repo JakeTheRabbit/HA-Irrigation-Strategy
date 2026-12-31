@@ -25,6 +25,9 @@
   --gd-red: #f07b72;
   --gd-band: color-mix(in srgb, var(--primary) 16%, transparent);
 }
+.day-timeline .zone-day-chart .panel-heading h2 {
+  flex: none;
+}
 .day-timeline .timeline-heading-side {
   display: flex;
   flex-wrap: wrap;

@@ -273,7 +273,6 @@ function RoomCard({
                     lane?.shots ?? [],
                     !z.timer && z.rewater !== null && z.target !== null,
                     !!r.stage?.poreEc,
-                    z.problem ? (z.problemIsAlert ? "critical" : "warning") : null,
                   );
                 }),
               })}
@@ -410,8 +409,8 @@ function ZoneRow({
       s.health !== "not-counted" &&
       !z.problem?.toLowerCase().startsWith(`${sensorName(s, context).toLowerCase()} sensor`),
   );
-  // Pore EC out of band shows on its number, a probe's trouble on its sensor line, the problem on
-  // the curve.
+  // Pore EC out of band shows on its number, a probe's trouble on its sensor line, the problem
+  // first under the lanes, never over the curve.
   const others = z.attention.filter(
     (reason) => reason.rule !== "pore-ec" && reason.rule !== "probe" && reason.text !== z.problem,
   );
@@ -457,7 +456,7 @@ function ZoneRow({
         </p>
       </div>
       <div className="steer-lane">
-        {day ? (
+        {day && (
           <>
             <VwcLane
               span={day.span}
@@ -470,18 +469,6 @@ function ZoneRow({
               lightsOff={day.day.lightsOff}
               now={now}
               abnormal={state === "Low" || state === "High"}
-              flag={
-                z.problem
-                  ? {
-                      level: z.problemIsAlert ? "critical" : "warning",
-                      text: (
-                        <span data-facility-problem>
-                          <AlertCodeText text={z.problem} />
-                        </span>
-                      ),
-                    }
-                  : null
-              }
             />
             <EcLane
               span={day.span}
@@ -495,15 +482,14 @@ function ZoneRow({
               abnormal={outside(zone.ec.value, poreEc) !== null}
             />
           </>
-        ) : (
-          z.problem && (
-            <p className="facility-flag" data-level={level ?? "warning"} data-facility-problem>
-              <TriangleAlert size={14} aria-hidden="true" /> <AlertCodeText text={z.problem} />
-            </p>
-          )
         )}
-        {(z.queued || z.lastShotText || others.length > 0 || troubled.length > 0) && (
+        {(z.problem || z.queued || z.lastShotText || others.length > 0 || troubled.length > 0) && (
           <ul className="steer-notes">
+            {z.problem && (
+              <li data-level={z.problemIsAlert ? "critical" : "warning"} data-facility-problem>
+                <TriangleAlert size={13} aria-hidden="true" /> <AlertCodeText text={z.problem} />
+              </li>
+            )}
             {z.queued && (
               <li data-facility-queued>
                 <Clock size={13} aria-hidden="true" /> {queuedText(z.queued.place)}

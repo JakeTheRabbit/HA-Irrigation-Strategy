@@ -46,9 +46,9 @@
   grid-template-areas:
     "charts numbers"
     "charts why"
-    "shots why"
-    "shots suggest";
-  grid-template-rows: min-content min-content min-content 1fr;
+    "charts suggest"
+    "shots shots";
+  grid-template-rows: min-content min-content 1fr auto;
   align-items: start;
   gap: 16px;
 }
@@ -70,9 +70,9 @@
 .zone-layout > .zone-shot-log {
   grid-area: shots;
 }
-/* In the side column the facts under the gauges stack. */
+/* In the side column the facts under the gauges sit two by two. */
 .zone-layout .zone-numbers {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .zone-layout .zone-numbers > div + div {
   padding-left: 0;
